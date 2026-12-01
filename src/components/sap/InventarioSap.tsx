@@ -1,7 +1,7 @@
 'use client';
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, ArrowLeft, Check, ChevronRight, Hash, Loader2, Minus, Package, Search } from 'lucide-react';
-import type { ArticuloDetalle, ArticuloResumen, CampoArticulo } from '@/lib/sapInventario';
+import { AlertCircle, ArrowLeft, Check, ChevronRight, Copy, FileSpreadsheet, Hash, Loader2, Minus, Package, Search } from 'lucide-react';
+import type { ArticuloDetalle, ArticuloResumen, CampoArticulo, CeldaMaestra, TablaMaestra } from '@/lib/sapInventario';
 import { formatMoney } from './explorer/sapFormat';
 import { fetchConSesion } from '@/lib/fetchConSesion';
 
@@ -227,6 +227,125 @@ export function DetalleArticulo({ codigo, volver }: { codigo: string; volver?: (
   );
 }
 
+// ── Tabla maestra: búsqueda "*" ────────────────────────────────────────
+const LOTE_FILAS = 500;
+const celdaTexto = (v: CeldaMaestra) =>
+  v === null ? '' : typeof v === 'number' ? v.toLocaleString('es-CO', { useGrouping: false, maximumFractionDigits: 6 }) : v.replace(/[\t\r\n]+/g, ' ');
+
+function TablaMaestraArticulos({ abrir }: { abrir: (codigo: string) => void }) {
+  const [tabla, setTabla] = useState<TablaMaestra | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [filtro, setFiltro] = useState('');
+  const [visibles, setVisibles] = useState(LOTE_FILAS);
+  const [copiado, setCopiado] = useState(false);
+
+  useEffect(() => {
+    const control = new AbortController();
+    fetchConSesion('/api/sap/inventario?todos=1', { signal: control.signal })
+      .then((r) => r.json())
+      .then((j) => (j.success ? setTabla(j.tabla) : setError(j.error || 'No se pudo cargar la tabla de artículos.')))
+      .catch((e) => { if (e.name !== 'AbortError') setError('No se pudo conectar con SAP. Intenta de nuevo.'); });
+    return () => control.abort();
+  }, []);
+
+  const filas = useMemo(() => {
+    if (!tabla) return [];
+    const palabras = filtro.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (palabras.length === 0) return tabla.filas;
+    return tabla.filas.filter((f) => {
+      const linea = f.map(celdaTexto).join(' ').toLowerCase();
+      return palabras.every((p) => linea.includes(p));
+    });
+  }, [tabla, filtro]);
+
+  // Copia como texto separado por tabulaciones: se pega directo en Excel
+  const copiar = async () => {
+    if (!tabla) return;
+    const tsv = [tabla.columnas.map((c) => c.nombre), ...filas.map((f) => f.map(celdaTexto))].map((f) => f.join('\t')).join('\r\n');
+    await navigator.clipboard.writeText(tsv);
+    setCopiado(true);
+    setTimeout(() => setCopiado(false), 2000);
+  };
+
+  const descargar = async () => {
+    if (!tabla) return;
+    const XLSX = await import('xlsx');
+    const hoja = XLSX.utils.aoa_to_sheet([tabla.columnas.map((c) => c.nombre), ...filas.map((f) => f.map((v) => (v === null ? '' : v)))]);
+    hoja['!cols'] = tabla.columnas.map((c) => ({ wch: c.nombre === 'Descripción del artículo' ? 45 : Math.max(12, c.nombre.length + 2) }));
+    const libro = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(libro, hoja, 'Artículos');
+    XLSX.writeFile(libro, `Datos_maestros_articulos_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
+
+  if (error) return <div className={tarjeta}><Mensaje texto={error} /></div>;
+  if (!tabla) return <div className={tarjeta}><Mensaje icono={Loader2} girando texto="Cargando todos los artículos desde SAP… puede tardar unos segundos." /></div>;
+
+  const botonSecundario = 'inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border text-xs font-medium text-brand-dark hover:bg-cream-light cursor-pointer transition-colors';
+  return (
+    <div className={tarjeta}>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4 pb-3">
+        <p className="text-xs text-stone-500">
+          {filas.length.toLocaleString('es-CO')} artículo(s){filas.length !== tabla.filas.length ? ` de ${tabla.filas.length.toLocaleString('es-CO')}` : ''}
+          {filas.length > visibles ? ` · se muestran ${visibles.toLocaleString('es-CO')}; copiar y Excel llevan todos` : ''}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 h-9 px-3 rounded-lg border border-border">
+            <Search className="w-3.5 h-3.5 text-brand-light shrink-0" aria-hidden />
+            <span className="sr-only">Filtrar la tabla</span>
+            <input
+              value={filtro}
+              onChange={(e) => { setFiltro(e.target.value); setVisibles(LOTE_FILAS); }}
+              placeholder="Filtrar en la tabla"
+              className="w-44 bg-transparent outline-none text-xs text-brand-dark placeholder:text-stone-500"
+            />
+          </label>
+          <button type="button" onClick={copiar} className={botonSecundario}>
+            {copiado ? <Check className="w-3.5 h-3.5 text-[var(--c-oliva-texto)]" aria-hidden /> : <Copy className="w-3.5 h-3.5" aria-hidden />}
+            {copiado ? 'Copiada' : 'Copiar tabla'}
+          </button>
+          <button type="button" onClick={descargar} className={botonSecundario}>
+            <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden /> Descargar Excel
+          </button>
+        </div>
+      </div>
+      {tabla.avisos.length > 0 && (
+        <ul className="mx-5 mb-3 px-3 py-2 rounded-lg bg-amber-50 text-[11px] text-amber-800 space-y-0.5">
+          {tabla.avisos.map((a) => <li key={a}>{a}</li>)}
+        </ul>
+      )}
+      <div className="overflow-auto max-h-[70vh] border-t border-border">
+        <table className="w-full text-left text-xs whitespace-nowrap">
+          <thead className="sticky top-0 bg-white z-10">
+            <tr className="text-[11px] text-stone-500 border-b border-border">
+              {tabla.columnas.map((c, i) => (
+                <th key={c.nombre} className={`py-2 px-3 font-medium ${c.numerica ? 'text-right' : ''} ${i === 0 ? 'pl-5' : ''}`}>{c.nombre}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {filas.slice(0, visibles).map((f) => (
+              <tr key={String(f[0])} className="border-b border-border last:border-0 hover:bg-cream-light">
+                {f.map((v, i) => (
+                  <td key={i} className={`py-2 px-3 ${tabla.columnas[i].numerica ? 'text-right tabular-nums' : ''} ${i === 0 ? 'pl-5' : ''} ${i === 1 ? 'whitespace-normal min-w-[260px]' : ''}`}>
+                    {i === 0 ? (
+                      <button type="button" onClick={() => abrir(String(v))} className="font-medium text-brand-dark hover:text-brand cursor-pointer">{v}</button>
+                    ) : v === null ? <span className="text-stone-400">—</span> : typeof v === 'number' ? cantidad(v) : v}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {filas.length > visibles && (
+        <div className="p-3 text-center border-t border-border">
+          <button type="button" onClick={() => setVisibles((n) => n + LOTE_FILAS * 2)} className={botonSecundario}>Ver más filas</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Módulo Stock e inventario: Datos maestros de artículo de SAP, solo consulta. */
 export default function InventarioSap() {
   const [descripcion, setDescripcion] = useState('');
@@ -237,8 +356,11 @@ export default function InventarioSap() {
   const [error, setError] = useState<string | null>(null);
   const [seleccionado, setSeleccionado] = useState<string | null>(null);
 
+  // "*" en cualquiera de los dos campos trae la tabla maestra completa
+  const todos = consulta !== null && (consulta.descripcion === '*' || consulta.codigo === '*');
+
   useEffect(() => {
-    if (!consulta) return;
+    if (!consulta || consulta.descripcion === '*' || consulta.codigo === '*') return;
     const control = new AbortController();
     setCargando(true);
     setError(null);
@@ -266,7 +388,7 @@ export default function InventarioSap() {
             autoFocus
             value={descripcion}
             onChange={(e) => setDescripcion(e.target.value)}
-            placeholder="Descripción, ej.: lavamanos doha"
+            placeholder="Descripción, ej.: lavamanos doha (* para ver todos)"
             className="flex-1 min-w-0 bg-transparent outline-none text-sm text-brand-dark placeholder:text-stone-500"
           />
         </label>
@@ -280,12 +402,13 @@ export default function InventarioSap() {
             className="flex-1 min-w-0 bg-transparent outline-none text-sm text-brand-dark placeholder:text-stone-500"
           />
         </label>
-        <button type="submit" disabled={descripcion.trim().length < 2 && codigo.trim().length < 2} className="h-11 px-6 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-hover disabled:opacity-50 transition-colors cursor-pointer">
+        <button type="submit" disabled={descripcion.trim().length < 2 && codigo.trim().length < 2 && descripcion.trim() !== '*' && codigo.trim() !== '*'} className="h-11 px-6 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-hover disabled:opacity-50 transition-colors cursor-pointer">
           Buscar
         </button>
       </form>
 
-      <div className={tarjeta}>
+      {todos && <TablaMaestraArticulos abrir={setSeleccionado} />}
+      {!todos && <div className={tarjeta}>
         {cargando && <Mensaje icono={Loader2} girando texto={`Buscando “${[consulta?.descripcion, consulta?.codigo].filter(Boolean).join(' · ')}” en SAP…`} />}
         {error && <Mensaje texto={error} />}
         {!cargando && !error && articulos === null && <Mensaje icono={Package} texto="Busca un artículo por su descripción o por su código." />}
@@ -342,7 +465,7 @@ export default function InventarioSap() {
             </div>
           </>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

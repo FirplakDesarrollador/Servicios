@@ -182,6 +182,151 @@ async function camposDeUsuario(raw: any): Promise<CampoArticulo[]> {
   }));
 }
 
+// ── Tabla maestra (búsqueda "*") ───────────────────────────────────────
+// Todos los artículos con las columnas que usa el negocio, para copiar a Excel o descargar.
+export type CeldaMaestra = string | number | null;
+export interface TablaMaestra {
+  columnas: Array<{ nombre: string; numerica: boolean }>;
+  filas: CeldaMaestra[][];
+  avisos: string[];
+}
+
+const normalizar = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+/** Busca el campo de usuario por su descripción (o nombre técnico) en SAP, sin importar tildes ni mayúsculas. */
+function buscarCampoUsuario(definiciones: DefinicionCampo[], candidatos: string[], parcial = false): DefinicionCampo | null {
+  const claves = candidatos.map(normalizar);
+  const sinEspacios = (s: string) => s.replace(/ /g, '');
+  const exacto = definiciones.find((d) => claves.includes(normalizar(d.etiqueta)))
+    || definiciones.find((d) => claves.map(sinEspacios).includes(sinEspacios(normalizar(d.campo.slice(2)))));
+  if (exacto || !parcial) return exacto || null;
+  return definiciones.find((d) => claves.some((c) => normalizar(d.etiqueta).includes(c))) || null;
+}
+
+// "Último precio determinado" (Last Evaluated Price, OITM.LstEvlPric): el nombre en el Service Layer cambia según la versión
+const CANDIDATOS_ULTIMO_PRECIO = ['LastEvaluatedPrice', 'LastEvalPrice', 'LstEvlPric', 'LastRevaluatedPrice'];
+
+let copiaClavesItem: { en: number; claves: Set<string> } | null = null;
+async function clavesDeArticulo(): Promise<Set<string>> {
+  if (copiaClavesItem && Date.now() - copiaClavesItem.en < UNA_HORA) return copiaClavesItem.claves;
+  const datos = await sapGet<{ value: any[] }>('Items?$top=1', { maxPageSize: 1 });
+  const claves = new Set<string>(Object.keys(datos.value[0] || {}));
+  copiaClavesItem = { en: Date.now(), claves };
+  return claves;
+}
+
+const DIEZ_MINUTOS = 10 * 60 * 1000;
+let copiaTabla: { en: number; tabla: TablaMaestra } | null = null;
+let tablaEnCurso: Promise<TablaMaestra> | null = null;
+
+export async function obtenerTablaMaestra(): Promise<TablaMaestra> {
+  if (copiaTabla && Date.now() - copiaTabla.en < DIEZ_MINUTOS) return copiaTabla.tabla;
+  if (!tablaEnCurso) {
+    tablaEnCurso = construirTablaMaestra()
+      .then((tabla) => { copiaTabla = { en: Date.now(), tabla }; return tabla; })
+      .finally(() => { tablaEnCurso = null; });
+  }
+  return tablaEnCurso;
+}
+
+async function construirTablaMaestra(): Promise<TablaMaestra> {
+  const [claves, definiciones, gruposMapa] = await Promise.all([clavesDeArticulo(), definicionesCampos(), grupos()]);
+  const avisos: string[] = [];
+
+  const udf = (nombre: string, candidatos: string[], parcial = false) => {
+    const d = buscarCampoUsuario(definiciones, candidatos, parcial);
+    if (!d || !claves.has(d.campo)) {
+      avisos.push(`No se encontró en SAP el campo "${nombre}".`);
+      return null;
+    }
+    return d;
+  };
+  const typeOC = udf('TypeOC', ['TypeOC', 'Type OC']);
+  const molde = udf('Molde', ['Molde']);
+  const familia = udf('Familia', ['Familia']);
+  const grupo = udf('Grupo', ['Grupo']);
+  const descMolde = udf('Descripción molde', ['Descripción Molde', 'Decripción Molde', 'Descripcion del molde', 'Desc Molde', 'DescMolde'], true);
+  const plu = udf('PLU del artículo', ['PLU DEL ARTICULO', 'PLU', 'PLU articulo'], true);
+  const plantas = udf('Plantas', ['Plantas', 'Planta'], true);
+
+  const ultimoPrecio = CANDIDATOS_ULTIMO_PRECIO.find((c) => claves.has(c)) || null;
+  if (!ultimoPrecio) avisos.push('El Service Layer de SAP no expone el "Último precio determinado"; la columna sale vacía.');
+
+  const estandar = ['ItemCode', 'ItemName', 'QuantityOnStock', 'PurchaseUnit', 'LeadTime', 'Mainsupplier', 'MinInventory', 'ItemsGroupCode', 'SalesItem', 'SalesQtyPerPackUnit', 'SalesUnit', 'ForeignName'];
+  const usuario = [typeOC, molde, familia, grupo, descMolde, plu, plantas].filter((d): d is DefinicionCampo => !!d);
+  const select = [...estandar.filter((c) => claves.has(c)), ...(ultimoPrecio ? [ultimoPrecio] : []), ...usuario.map((d) => d.campo)];
+
+  // Valores legibles de los campos de usuario: lista de valores válidos o tabla vinculada
+  const tablas = new Map<string, Map<string, string>>();
+  await Promise.all(usuario.filter((d) => d.tablaVinculada).map(async (d) => tablas.set(d.campo, await valoresTabla(d.tablaVinculada as string))));
+  const valorUsuario = (raw: any, d: DefinicionCampo | null): string | null => {
+    if (!d) return null;
+    const crudo = raw[d.campo];
+    const v = crudo === null || crudo === undefined ? '' : String(crudo).trim();
+    if (!v) return null;
+    return d.valores.get(v) || tablas.get(d.campo)?.get(v) || v;
+  };
+  const num = (v: unknown): number | null => (v === null || v === undefined || v === '' ? null : numero(v));
+
+  // Todas las páginas de artículos
+  const PAGINA = 5000;
+  const crudos: any[] = [];
+  for (let skip = 0; ; skip += PAGINA) {
+    const parametros = new URLSearchParams({ $select: select.join(','), $orderby: 'ItemCode', $top: String(PAGINA), $skip: String(skip) });
+    const datos = await sapGet<{ value: any[] }>(`Items?${parametros}`.replace(/\+/g, '%20'), { maxPageSize: PAGINA, timeoutMs: 120000 });
+    crudos.push(...datos.value);
+    if (datos.value.length < PAGINA) break;
+  }
+
+  const columnas: TablaMaestra['columnas'] = [
+    { nombre: 'Código', numerica: false },
+    { nombre: 'Descripción del artículo', numerica: false },
+    { nombre: 'En stock', numerica: true },
+    { nombre: 'TypeOC', numerica: false },
+    { nombre: 'Unidad de medida de compras', numerica: false },
+    { nombre: 'Último precio determinado', numerica: true },
+    { nombre: 'Tiempo lead', numerica: true },
+    { nombre: 'Proveedor predeterminado', numerica: false },
+    { nombre: 'Nivel de stock mínimo', numerica: true },
+    { nombre: 'Grupo de artículos', numerica: false },
+    { nombre: 'Artículo de venta', numerica: false },
+    { nombre: 'Molde', numerica: false },
+    { nombre: 'Cantidad por empaque (ventas)', numerica: true },
+    { nombre: 'Familia', numerica: false },
+    { nombre: 'Grupo', numerica: false },
+    { nombre: 'Unidad de medida de ventas', numerica: false },
+    { nombre: 'Descripción molde', numerica: false },
+    { nombre: 'Nombre extranjero', numerica: false },
+    { nombre: 'PLU del artículo', numerica: false },
+    { nombre: 'Plantas', numerica: false },
+  ];
+
+  const filas: CeldaMaestra[][] = crudos.map((r) => [
+    r.ItemCode,
+    r.ItemName || null,
+    num(r.QuantityOnStock),
+    valorUsuario(r, typeOC),
+    texto(r.PurchaseUnit),
+    ultimoPrecio ? num(r[ultimoPrecio]) : null,
+    num(r.LeadTime),
+    texto(r.Mainsupplier),
+    num(r.MinInventory),
+    gruposMapa.get(String(r.ItemsGroupCode)) || null,
+    sino(r.SalesItem),
+    valorUsuario(r, molde),
+    num(r.SalesQtyPerPackUnit),
+    valorUsuario(r, familia),
+    valorUsuario(r, grupo),
+    texto(r.SalesUnit),
+    valorUsuario(r, descMolde),
+    texto(r.ForeignName),
+    valorUsuario(r, plu),
+    valorUsuario(r, plantas),
+  ]);
+
+  return { columnas, filas, avisos };
+}
+
 const campos = (lista: Array<[string, string | null | undefined]>): CampoArticulo[] =>
   lista.filter((c): c is [string, string] => !!c[1]).map(([etiqueta, valor]) => ({ etiqueta, valor }));
 
