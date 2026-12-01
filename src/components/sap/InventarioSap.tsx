@@ -1,7 +1,7 @@
 'use client';
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, ArrowLeft, Check, ChevronRight, Copy, FileSpreadsheet, Hash, Loader2, Minus, Package, Search } from 'lucide-react';
-import type { ArticuloDetalle, ArticuloResumen, CampoArticulo, CeldaMaestra, TablaMaestra } from '@/lib/sapInventario';
+import type { ArticuloDetalle, ArticuloResumen, CampoArticulo, CeldaMaestra, PaginaMaestra, TablaMaestra } from '@/lib/sapInventario';
 import { formatMoney } from './explorer/sapFormat';
 import { fetchConSesion } from '@/lib/fetchConSesion';
 
@@ -232,20 +232,46 @@ const LOTE_FILAS = 500;
 const celdaTexto = (v: CeldaMaestra) =>
   v === null ? '' : typeof v === 'number' ? v.toLocaleString('es-CO', { useGrouping: false, maximumFractionDigits: 6 }) : v.replace(/[\t\r\n]+/g, ' ');
 
+// La tabla completa se guarda 10 minutos en el navegador: volver desde la ficha de un artículo no la vuelve a pedir
+let copiaTablaMaestra: { en: number; tabla: TablaMaestra } | null = null;
+
 function TablaMaestraArticulos({ abrir }: { abrir: (codigo: string) => void }) {
-  const [tabla, setTabla] = useState<TablaMaestra | null>(null);
+  const enCopia = copiaTablaMaestra && Date.now() - copiaTablaMaestra.en < 10 * 60 * 1000 ? copiaTablaMaestra.tabla : null;
+  const [tabla, setTabla] = useState<TablaMaestra | null>(enCopia);
+  const [total, setTotal] = useState<number | null>(enCopia ? enCopia.filas.length : null);
+  const [completa, setCompleta] = useState(!!enCopia);
   const [error, setError] = useState<string | null>(null);
   const [filtro, setFiltro] = useState('');
   const [visibles, setVisibles] = useState(LOTE_FILAS);
   const [copiado, setCopiado] = useState(false);
 
   useEffect(() => {
+    if (enCopia) return;
     const control = new AbortController();
-    fetchConSesion('/api/sap/inventario?todos=1', { signal: control.signal })
-      .then((r) => r.json())
-      .then((j) => (j.success ? setTabla(j.tabla) : setError(j.error || 'No se pudo cargar la tabla de artículos.')))
-      .catch((e) => { if (e.name !== 'AbortError') setError('No se pudo conectar con SAP. Intenta de nuevo.'); });
+    // Página por página: la primera se ve enseguida y las demás se van sumando
+    (async () => {
+      const filas: CeldaMaestra[][] = [];
+      let acumulada: TablaMaestra | null = null;
+      let desde: number | null = 0;
+      while (desde !== null) {
+        const r = await fetchConSesion(`/api/sap/inventario?todos=1&desde=${desde}`, { signal: control.signal });
+        const j = await r.json();
+        if (!j.success) throw new Error(j.error || 'No se pudo cargar la tabla de artículos.');
+        const p: PaginaMaestra = j.pagina;
+        filas.push(...p.filas);
+        acumulada = { columnas: p.columnas, avisos: p.avisos, filas: [...filas] };
+        if (p.total !== null) setTotal(p.total);
+        setTabla(acumulada);
+        desde = p.siguiente;
+      }
+      if (acumulada) copiaTablaMaestra = { en: Date.now(), tabla: acumulada };
+      setCompleta(true);
+    })().catch((e) => {
+      if (e.name === 'AbortError') return;
+      setError(e instanceof TypeError ? 'No se pudo conectar con SAP. Intenta de nuevo.' : e.message);
+    });
     return () => control.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const filas = useMemo(() => {
@@ -278,11 +304,24 @@ function TablaMaestraArticulos({ abrir }: { abrir: (codigo: string) => void }) {
   };
 
   if (error) return <div className={tarjeta}><Mensaje texto={error} /></div>;
-  if (!tabla) return <div className={tarjeta}><Mensaje icono={Loader2} girando texto="Cargando todos los artículos desde SAP… puede tardar unos segundos." /></div>;
+  if (!tabla) return <div className={tarjeta}><Mensaje icono={Loader2} girando texto="Cargando los primeros artículos desde SAP…" /></div>;
 
-  const botonSecundario = 'inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border text-xs font-medium text-brand-dark hover:bg-cream-light cursor-pointer transition-colors';
+  const botonSecundario = 'inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border text-xs font-medium text-brand-dark hover:bg-cream-light cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-wait';
+  const cargadas = tabla.filas.length;
   return (
     <div className={tarjeta}>
+      {!completa && (
+        <div className="px-5 pt-4">
+          <div className="flex items-center gap-2 text-xs text-stone-600">
+            <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />
+            Cargando artículos desde SAP: {cargadas.toLocaleString('es-CO')}{total ? ` de ${total.toLocaleString('es-CO')}` : ''}
+            <span className="text-stone-500">· copiar y Excel se activan al terminar</span>
+          </div>
+          <div className="h-1.5 mt-2 rounded-full bg-stone-100 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={total || undefined} aria-valuenow={cargadas}>
+            <div className="h-full bg-brand transition-[width] duration-300" style={{ width: total ? `${Math.min(100, (cargadas / total) * 100)}%` : '10%' }} />
+          </div>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4 pb-3">
         <p className="text-xs text-stone-500">
           {filas.length.toLocaleString('es-CO')} artículo(s){filas.length !== tabla.filas.length ? ` de ${tabla.filas.length.toLocaleString('es-CO')}` : ''}
@@ -299,11 +338,11 @@ function TablaMaestraArticulos({ abrir }: { abrir: (codigo: string) => void }) {
               className="w-44 bg-transparent outline-none text-xs text-brand-dark placeholder:text-stone-500"
             />
           </label>
-          <button type="button" onClick={copiar} className={botonSecundario}>
+          <button type="button" onClick={copiar} disabled={!completa} className={botonSecundario}>
             {copiado ? <Check className="w-3.5 h-3.5 text-[var(--c-oliva-texto)]" aria-hidden /> : <Copy className="w-3.5 h-3.5" aria-hidden />}
             {copiado ? 'Copiada' : 'Copiar tabla'}
           </button>
-          <button type="button" onClick={descargar} className={botonSecundario}>
+          <button type="button" onClick={descargar} disabled={!completa} className={botonSecundario}>
             <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden /> Descargar Excel
           </button>
         </div>

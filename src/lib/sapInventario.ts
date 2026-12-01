@@ -215,21 +215,84 @@ async function clavesDeArticulo(): Promise<Set<string>> {
   return claves;
 }
 
-const DIEZ_MINUTOS = 10 * 60 * 1000;
-let copiaTabla: { en: number; tabla: TablaMaestra } | null = null;
-let tablaEnCurso: Promise<TablaMaestra> | null = null;
-
-export async function obtenerTablaMaestra(): Promise<TablaMaestra> {
-  if (copiaTabla && Date.now() - copiaTabla.en < DIEZ_MINUTOS) return copiaTabla.tabla;
-  if (!tablaEnCurso) {
-    tablaEnCurso = construirTablaMaestra()
-      .then((tabla) => { copiaTabla = { en: Date.now(), tabla }; return tabla; })
-      .finally(() => { tablaEnCurso = null; });
-  }
-  return tablaEnCurso;
+/** Una página de la tabla maestra. `total` y `siguiente` le dicen al navegador cuánto falta. */
+export interface PaginaMaestra extends TablaMaestra {
+  total: number | null;
+  siguiente: number | null;
 }
 
-async function construirTablaMaestra(): Promise<TablaMaestra> {
+// Páginas cortas: SAP atiende de a una petición por sesión y así cada respuesta llega rápido y no choca con el tiempo máximo de Vercel
+export const TAMANO_PAGINA_MAESTRA = 2000;
+const DIEZ_MINUTOS = 10 * 60 * 1000;
+
+interface PlanMaestro {
+  select: string;
+  avisos: string[];
+  aFila: (raw: any) => CeldaMaestra[];
+}
+
+// Qué campos pedir y cómo leerlos: sale de la definición de SAP y se reutiliza una hora
+let copiaPlan: { en: number; plan: PlanMaestro } | null = null;
+let planEnCurso: Promise<PlanMaestro> | null = null;
+function planMaestro(): Promise<PlanMaestro> {
+  if (copiaPlan && Date.now() - copiaPlan.en < UNA_HORA) return Promise.resolve(copiaPlan.plan);
+  if (!planEnCurso) {
+    planEnCurso = construirPlanMaestro()
+      .then((plan) => { copiaPlan = { en: Date.now(), plan }; return plan; })
+      .finally(() => { planEnCurso = null; });
+  }
+  return planEnCurso;
+}
+
+const copiasPaginas = new Map<number, { en: number; pagina: PaginaMaestra }>();
+
+export async function obtenerPaginaMaestra(skip: number): Promise<PaginaMaestra> {
+  const copia = copiasPaginas.get(skip);
+  if (copia && Date.now() - copia.en < DIEZ_MINUTOS) return copia.pagina;
+  const plan = await planMaestro();
+  const parametros = new URLSearchParams({
+    $select: plan.select,
+    $orderby: 'ItemCode',
+    $top: String(TAMANO_PAGINA_MAESTRA),
+    $skip: String(skip),
+    ...(skip === 0 ? { $inlinecount: 'allpages' } : {}),
+  });
+  const datos = await sapGet<{ value: any[]; 'odata.count'?: number | string }>(`Items?${parametros}`.replace(/\+/g, '%20'), { maxPageSize: TAMANO_PAGINA_MAESTRA, timeoutMs: 55000 });
+  const pagina: PaginaMaestra = {
+    columnas: COLUMNAS_MAESTRAS,
+    filas: datos.value.map(plan.aFila),
+    avisos: plan.avisos,
+    total: datos['odata.count'] !== undefined ? Number(datos['odata.count']) : null,
+    siguiente: datos.value.length < TAMANO_PAGINA_MAESTRA ? null : skip + TAMANO_PAGINA_MAESTRA,
+  };
+  copiasPaginas.set(skip, { en: Date.now(), pagina });
+  return pagina;
+}
+
+const COLUMNAS_MAESTRAS: TablaMaestra['columnas'] = [
+  { nombre: 'Código', numerica: false },
+  { nombre: 'Descripción del artículo', numerica: false },
+  { nombre: 'En stock', numerica: true },
+  { nombre: 'TypeOC', numerica: false },
+  { nombre: 'Unidad de medida de compras', numerica: false },
+  { nombre: 'Último precio determinado', numerica: true },
+  { nombre: 'Tiempo lead', numerica: true },
+  { nombre: 'Proveedor predeterminado', numerica: false },
+  { nombre: 'Nivel de stock mínimo', numerica: true },
+  { nombre: 'Grupo de artículos', numerica: false },
+  { nombre: 'Artículo de venta', numerica: false },
+  { nombre: 'Molde', numerica: false },
+  { nombre: 'Cantidad por empaque (ventas)', numerica: true },
+  { nombre: 'Familia', numerica: false },
+  { nombre: 'Grupo', numerica: false },
+  { nombre: 'Unidad de medida de ventas', numerica: false },
+  { nombre: 'Descripción molde', numerica: false },
+  { nombre: 'Nombre extranjero', numerica: false },
+  { nombre: 'PLU del artículo', numerica: false },
+  { nombre: 'Plantas', numerica: false },
+];
+
+async function construirPlanMaestro(): Promise<PlanMaestro> {
   const [claves, definiciones, gruposMapa] = await Promise.all([clavesDeArticulo(), definicionesCampos(), grupos()]);
   const avisos: string[] = [];
 
@@ -268,40 +331,7 @@ async function construirTablaMaestra(): Promise<TablaMaestra> {
   };
   const num = (v: unknown): number | null => (v === null || v === undefined || v === '' ? null : numero(v));
 
-  // Todas las páginas de artículos
-  const PAGINA = 5000;
-  const crudos: any[] = [];
-  for (let skip = 0; ; skip += PAGINA) {
-    const parametros = new URLSearchParams({ $select: select.join(','), $orderby: 'ItemCode', $top: String(PAGINA), $skip: String(skip) });
-    const datos = await sapGet<{ value: any[] }>(`Items?${parametros}`.replace(/\+/g, '%20'), { maxPageSize: PAGINA, timeoutMs: 120000 });
-    crudos.push(...datos.value);
-    if (datos.value.length < PAGINA) break;
-  }
-
-  const columnas: TablaMaestra['columnas'] = [
-    { nombre: 'Código', numerica: false },
-    { nombre: 'Descripción del artículo', numerica: false },
-    { nombre: 'En stock', numerica: true },
-    { nombre: 'TypeOC', numerica: false },
-    { nombre: 'Unidad de medida de compras', numerica: false },
-    { nombre: 'Último precio determinado', numerica: true },
-    { nombre: 'Tiempo lead', numerica: true },
-    { nombre: 'Proveedor predeterminado', numerica: false },
-    { nombre: 'Nivel de stock mínimo', numerica: true },
-    { nombre: 'Grupo de artículos', numerica: false },
-    { nombre: 'Artículo de venta', numerica: false },
-    { nombre: 'Molde', numerica: false },
-    { nombre: 'Cantidad por empaque (ventas)', numerica: true },
-    { nombre: 'Familia', numerica: false },
-    { nombre: 'Grupo', numerica: false },
-    { nombre: 'Unidad de medida de ventas', numerica: false },
-    { nombre: 'Descripción molde', numerica: false },
-    { nombre: 'Nombre extranjero', numerica: false },
-    { nombre: 'PLU del artículo', numerica: false },
-    { nombre: 'Plantas', numerica: false },
-  ];
-
-  const filas: CeldaMaestra[][] = crudos.map((r) => [
+  const aFila = (r: any): CeldaMaestra[] => [
     r.ItemCode,
     r.ItemName || null,
     num(r.QuantityOnStock),
@@ -322,9 +352,9 @@ async function construirTablaMaestra(): Promise<TablaMaestra> {
     texto(r.ForeignName),
     valorUsuario(r, plu),
     valorUsuario(r, plantas),
-  ]);
+  ];
 
-  return { columnas, filas, avisos };
+  return { select: select.join(','), avisos, aFila };
 }
 
 const campos = (lista: Array<[string, string | null | undefined]>): CampoArticulo[] =>
