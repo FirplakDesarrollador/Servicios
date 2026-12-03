@@ -29,10 +29,18 @@ const COLORS = {
 
 // Remove redundant parseDateSafe and calcularRiesgo
 
+// Meta diaria de cada agente (radicados y cierres)
+const META_DIARIA_AGENTE = 3;
+
+// Cierre del día = de quien lo registró (cerrado_por_id); los cierres anteriores a ese dato, del agente asignado
+const agenteDelCierre = (d: RegistroMAC): string => d._cerradoPorNombre || d._agenteNombre || 'Sin Asignar';
+
 export default function DetalleMac({ data, dataForMesPresupuesto, dataForMesCreacion, dataForEstadoRiesgo, dataForDiaCreacion, prevData, filters, setFilters, onFilterToggle }: Props) {
     const [searchTerm, setSearchTerm] = useState('');
     const [searchTipoProblema, setSearchTipoProblema] = useState('');
     const [searchResponsable, setSearchResponsable] = useState('');
+    // Tendencia diaria: '' = todo el equipo; o el nombre de un agente
+    const [agenteTendencia, setAgenteTendencia] = useState('');
 
     const deferredSearchTerm = useDeferredValue(searchTerm);
     const deferredTipoProblema = useDeferredValue(searchTipoProblema);
@@ -307,7 +315,10 @@ export default function DetalleMac({ data, dataForMesPresupuesto, dataForMesCrea
             }
             const fechaAccionCierre = d.fecha_cierre || d.fecha_verificacion;
             if (d.estado === 'Cerrado' && isToday(fechaAccionCierre)) {
-                agentMap[agent].cerradosHoy++;
+                // El cierre es de quien lo registró (p. ej. Aura cierra radicados asignados a otros)
+                const cerrador = agenteDelCierre(d);
+                if (!agentMap[cerrador]) agentMap[cerrador] = { radicadosHoy: 0, cerradosHoy: 0 };
+                agentMap[cerrador].cerradosHoy++;
                 cerradosTotalHoy++;
             }
         });
@@ -332,9 +343,20 @@ export default function DetalleMac({ data, dataForMesPresupuesto, dataForMesCrea
         };
     }, [data]);
 
+    // Agentes para el selector de la tendencia: quienes tienen radicados o registraron cierres
+    const agentesTendencia = useMemo(() => {
+        const nombres = new Set<string>();
+        data.forEach(d => {
+            if (d._agenteNombre && d._agenteNombre !== 'Sin Asignar') nombres.add(d._agenteNombre);
+            if (d._cerradoPorNombre) nombres.add(d._cerradoPorNombre);
+        });
+        return Array.from(nombres).sort((a, b) => a.localeCompare(b, 'es'));
+    }, [data]);
+    const metaTendencia = agenteTendencia ? META_DIARIA_AGENTE : 9;
+
     // Tendencia Diaria (Histórico Últimos 15 días con actividad)
     const tendenciaDiariaData = useMemo(() => {
-        const metaDiariaTotal = 9;
+        const metaDiariaTotal = metaTendencia;
         const daysMap: Record<string, { dateStr: string, timestamp: number, Radicados: number, Cerrados: number, Meta: number }> = {};
         
         const now = Date.now();
@@ -373,11 +395,12 @@ export default function DetalleMac({ data, dataForMesPresupuesto, dataForMesCrea
             daysMap[dateStr][type]++;
         };
 
+        // Equipo (vacío) o un agente: sus radicados creados y los cierres que él registró
         (dataForDiaCreacion || data).forEach(d => {
-            if (d.created_at) {
+            if (d.created_at && (!agenteTendencia || (d._agenteNombre || 'Sin Asignar') === agenteTendencia)) {
                 parseAndAdd(d.created_at, 'Radicados');
             }
-            if (d.estado === 'Cerrado') {
+            if (d.estado === 'Cerrado' && (!agenteTendencia || agenteDelCierre(d) === agenteTendencia)) {
                 const fechaAccionCierre = d.fecha_cierre || d.fecha_verificacion;
                 if (fechaAccionCierre) {
                     parseAndAdd(fechaAccionCierre, 'Cerrados');
@@ -400,7 +423,7 @@ export default function DetalleMac({ data, dataForMesPresupuesto, dataForMesCrea
             }
             return { ...d, dia: d.dateStr };
         });
-    }, [data, dataForDiaCreacion]);
+    }, [data, dataForDiaCreacion, agenteTendencia, metaTendencia]);
 
     const KpiCard = ({ title, value, prefix = '', suffix = '', subtitle = '' }: any) => (
         <div className="bg-white px-4 py-2 rounded-xl shadow-sm border border-border flex flex-col justify-center min-w-0 min-h-[70px] @container">
@@ -510,10 +533,21 @@ export default function DetalleMac({ data, dataForMesPresupuesto, dataForMesCrea
             {/* Tendencia y Rendimiento Diario */}
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
                 <div className="bg-white p-6 rounded-2xl shadow-sm border border-border xl:col-span-2">
-                    <h3 className="text-sm font-bold text-brand-dark mb-6 uppercase tracking-wider flex items-center gap-2">
-                        <TrendingUp className="w-4 h-4 text-brand" />
-                        Tendencia de Rendimiento Diario (Últimos 15 Días)
-                    </h3>
+                    <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+                        <h3 className="text-sm font-bold text-brand-dark uppercase tracking-wider flex items-center gap-2">
+                            <TrendingUp className="w-4 h-4 text-brand" />
+                            Tendencia de Rendimiento Diario (Últimos 15 Días)
+                        </h3>
+                        <select
+                            value={agenteTendencia}
+                            onChange={(e) => setAgenteTendencia(e.target.value)}
+                            aria-label="Agente de la tendencia diaria"
+                            className="bg-white border border-border rounded-lg px-3 py-1.5 text-xs font-semibold text-brand-dark outline-none focus:border-brand"
+                        >
+                            <option value="">Equipo</option>
+                            {agentesTendencia.map(a => <option key={a} value={a}>{a}</option>)}
+                        </select>
+                    </div>
                     <div className="h-64">
                         <ResponsiveContainer width="100%" height="100%">
                             <ComposedChart data={tendenciaDiariaData} margin={{ top: 20, right: 10, left: -20, bottom: 0 }}>
@@ -531,7 +565,7 @@ export default function DetalleMac({ data, dataForMesPresupuesto, dataForMesCrea
                                 <Bar isAnimationActive={false} dataKey="Cerrados" fill="var(--serie-oliva)" radius={[4, 4, 0, 0]} name="Cerrados al Día" className="cursor-pointer" onClick={(barData: any, _i: number, e: any) => barData?.payload?.dateStr && onFilterToggle('diaCreacion', barData.payload.dateStr, e)}>
                                     {tendenciaDiariaData.map(d => <Cell key={d.dateStr} fill="var(--serie-oliva)" fillOpacity={(filters.diaCreacion || []).length === 0 || (filters.diaCreacion || []).includes(d.dateStr) ? 1 : 0.3} />)}
                                 </Bar>
-                                <Line isAnimationActive={false} type="monotone" dataKey="Meta" stroke="var(--c-alerta)" strokeWidth={2} strokeDasharray="5 5" dot={false} name="Meta Equipo (9)" />
+                                <Line isAnimationActive={false} type="monotone" dataKey="Meta" stroke="var(--c-alerta)" strokeWidth={2} strokeDasharray="5 5" dot={false} name={agenteTendencia ? `Meta ${agenteTendencia} (${metaTendencia})` : `Meta Equipo (${metaTendencia})`} />
                             </ComposedChart>
                         </ResponsiveContainer>
                     </div>

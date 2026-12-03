@@ -19,6 +19,14 @@ import SelectorDireccionCliente from '@/components/solicitar-servicio/SelectorDi
 
 type TabType = 'informacion' | 'comentarios' | 'clasificacion' | 'servicios';
 
+// Id en Usuarios de quien está en sesión: se guarda como cerrado_por_id al cerrar (productividad del agente)
+const idUsuarioActual = async (): Promise<number | null> => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return null;
+    const { data } = await supabase.from('Usuarios').select('id').eq('user_id', session.user.id).maybeSingle();
+    return data?.id ?? null;
+};
+
 const handleDatePaste = (e: React.ClipboardEvent<HTMLInputElement>, onValidDate: (date: string) => void) => {
     const text = e.clipboardData.getData('text');
     if (!text) return;
@@ -607,13 +615,16 @@ export default function VerRegistroPage() {
                                         const newEstado = newCerrada ? 'Cerrado' : 'Abierto';
                                         const newFechaCierre = newCerrada ? new Date().toISOString() : null;
                                         try {
-                                            const { error } = await supabase.from('registro_solicitudes').update({ 
-                                                cerrada: newCerrada, 
+                                            // Quién cerró: cuenta en los cerrados del día de ese agente (Indicadores MAC)
+                                            const cerradoPorId = newCerrada ? await idUsuarioActual() : null;
+                                            const { error } = await supabase.from('registro_solicitudes').update({
+                                                cerrada: newCerrada,
                                                 estado: newEstado,
-                                                fecha_cierre: newFechaCierre
+                                                fecha_cierre: newFechaCierre,
+                                                cerrado_por_id: cerradoPorId
                                             }).eq('id', registro.id);
                                             if (error) throw error;
-                                            setRegistro((prev: any) => ({ ...prev, cerrada: newCerrada, estado: newEstado, fecha_cierre: newFechaCierre }));
+                                            setRegistro((prev: any) => ({ ...prev, cerrada: newCerrada, estado: newEstado, fecha_cierre: newFechaCierre, cerrado_por_id: cerradoPorId }));
                                             alert(newCerrada ? '¡Solicitud cerrada exitosamente! Se registró la fecha y hora de cierre en el sistema.' : 'Solicitud reabierta.');
                                         } catch (error) {
                                             console.error('Error toggling state:', error);
@@ -1584,9 +1595,14 @@ function ClasificacionTab({
                 }
             }
 
+            // Registrar la Fecha de Verificación cierra el radicado: guarda quién lo cerró si aún no está
+            const cierraAhora = !!globalClasificacion.fecha_verificacion && !registro.fecha_verificacion && !registro.cerrado_por_id;
+            const cerradoPor = cierraAhora ? { cerrado_por_id: await idUsuarioActual() } : {};
+
             const { error } = await supabase
                 .from('registro_solicitudes')
                 .update({
+                    ...cerradoPor,
                     // Guardar Familia/Planta con el texto exacto de las opciones
                     productos_novedad: editClasificacionProductos.map((p: any) => ({
                         ...p,

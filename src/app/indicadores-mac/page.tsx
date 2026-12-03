@@ -236,6 +236,7 @@ export default function IndicadoresMacPage() {
                         *,
                         Usuarios!registro_solicitudes_tratado_por_id_fkey(nombres, apellidos, rol),
                         AsesorMAC:Usuarios!registro_solicitudes_asesor_mac_id_fkey(nombres, apellidos),
+                        CerradoPor:Usuarios!registro_solicitudes_cerrado_por_id_fkey(nombres, apellidos),
                         Ubicaciones:cliente_id(id, cliente_id, nit, nombre, ciudad_id, ciudades:ciudad_id(ciudad, zona_id, zonas:zona_id(zona))),
                         Consumidores:cliente_final_id(ciudad_id, ciudades:ciudad_id(ciudad, zona_id, zonas:zona_id(zona)))
                     `)
@@ -500,6 +501,7 @@ export default function IndicadoresMacPage() {
                     _ciudad: ciudad,
                     _zona: zona,
                     _agenteNombre: agenteNombre,
+                    _cerradoPorNombre: r.CerradoPor ? (`${r.CerradoPor.nombres || ''} ${r.CerradoPor.apellidos || ''}`.trim() || undefined) : undefined,
                     _defectosNombres: Array.from(_defectosNombres),
                     _responsablesNombres: Array.from(_responsablesNombres),
                     _productosNombres: Array.from(_productosNombres),

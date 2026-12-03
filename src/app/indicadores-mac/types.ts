@@ -44,6 +44,8 @@ export interface RegistroMAC {
     _ciudad?: string;
     _zona?: string;
     _agenteNombre?: string;
+    /** Quién registró el cierre (cerrado_por_id). Solo para productividad del agente; vacío en cierres anteriores. */
+    _cerradoPorNombre?: string;
     _defectosNombres?: string[];
     _responsablesNombres?: string[];
     _productosNombres?: string[];
