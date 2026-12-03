@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { incumplimientosProductos, sinCategorizar, sinPlantaDeCatalogo } from '@/lib/reglasRadicado';
+import { camposFaltantesCierre, incumplimientosProductos, sinCategorizar, sinPlantaDeCatalogo } from '@/lib/reglasRadicado';
 import { motion } from 'framer-motion';
 import { 
     ArrowLeft, Loader2, FileText, Info, MessageSquare, Tag, 
@@ -576,15 +576,9 @@ export default function VerRegistroPage() {
                                         const isCurrentlyClosed = registro.cerrada || registro.estado === 'Cerrado';
                                         
                                         if (!isCurrentlyClosed) {
-                                            const missingFields = [];
-                                            if (!registro.orden_venta || String(registro.orden_venta).trim() === '') missingFields.push('Orden de Venta (OV)');
+                                            const missingFields: string[] = [];
                                             if (!registro.asesor_mac_id) missingFields.push('Asesor MAC');
                                             if (!registro.cliente_id && !registro.cliente_final_id) missingFields.push('Datos de Cliente');
-                                            if (!registro.vendedor_id) missingFields.push('Vendedor');
-                                            if (!registro.fecha_verificacion) missingFields.push('Fecha de Verificación');
-                                            if (registro.valor_servicio === null || registro.valor_servicio === undefined || String(registro.valor_servicio).trim() === '') missingFields.push('Valor Servicio');
-                                            if (registro.valor_flete === null || registro.valor_flete === undefined || String(registro.valor_flete).trim() === '') missingFields.push('Valor Flete');
-                                            if (registro.valor_producto === null || registro.valor_producto === undefined || String(registro.valor_producto).trim() === '') missingFields.push('Valor Producto');
 
                                             // Validar Comentarios
                                             const { count, error: commentsError } = await supabase.from('Comentarios_RegistroMAC')
@@ -597,39 +591,11 @@ export default function VerRegistroPage() {
 
                                             // Validar Productos, Defectos y Responsables
                                             missingFields.push(...incumplimientosProductos(registro.productos_compra, registro.productos_novedad));
-                                            const productos = registro.productos_novedad || [];
-                                            if (productos.length === 0) {
-                                                missingFields.push('Productos con Novedad (al menos uno)');
-                                            } else {
-                                                let hasProductError = false;
-                                                for (const prod of productos) {
-                                                    if (!prod.problemas || prod.problemas.length === 0) {
-                                                        hasProductError = true;
-                                                        break;
-                                                    }
-                                                    for (const prob of prod.problemas) {
-                                                        if (!prob.tipo_problema_id || !prob.responsable_problema_id) {
-                                                            hasProductError = true;
-                                                            break;
-                                                        }
-                                                    }
-                                                }
-                                                if (hasProductError) {
-                                                    missingFields.push('Defecto y Responsable por cada Producto de Novedad');
-                                                }
-
-                                                // Validar Familia y Planta con opciones válidas del clasificador
-                                                // Misma comparación que usan los selectores (sin mayúsculas ni espacios)
-                                                const faltaFamilia = (productos as any[]).some((p: any) => !matchOption(FAMILIA_OPTIONS, p.familia));
-                                                const faltaPlanta = (productos as any[]).some((p: any) => !matchOption(PLANTA_OPTIONS, p.planta));
-                                                if (faltaFamilia && faltaPlanta) {
-                                                    missingFields.push('Familia y Planta por cada Producto de Novedad (pestana Clasificacion)');
-                                                } else if (faltaFamilia) {
-                                                    missingFields.push('Familia por cada Producto de Novedad (pestana Clasificacion)');
-                                                } else if (faltaPlanta) {
-                                                    missingFields.push('Planta por cada Producto de Novedad (pestana Clasificacion)');
-                                                }
-                                            }
+                                            const productos: any[] = registro.productos_novedad || [];
+                                            if (productos.length === 0) missingFields.push('Productos con Novedad (al menos uno)');
+                                            // OV, Vendedor, Fecha de Verificación, valores y, por producto, fechas, Defecto y Responsable
+                                            missingFields.push(...camposFaltantesCierre(registro, productos));
+                                            missingFields.push(...faltantesFamiliaPlanta(productos));
 
                                             if (missingFields.length > 0) {
                                                 alert('No se puede cerrar la solicitud. Faltan los siguientes campos obligatorios:\n\n- ' + missingFields.join('\n- '));
@@ -1433,6 +1399,18 @@ const PLANTA_OPTIONS = [
 const matchOption = (options: string[], value: any): string =>
     options.find(o => o.toLowerCase() === String(value || '').trim().toLowerCase()) || '';
 
+// Familia y Planta deben ser opciones válidas del clasificador (misma comparación que los selectores)
+const faltantesFamiliaPlanta = (productos: any[]): string[] => {
+    const faltan: string[] = [];
+    productos.forEach((p: any, i: number) => {
+        const campos: string[] = [];
+        if (!matchOption(FAMILIA_OPTIONS, p?.familia)) campos.push('Familia');
+        if (!matchOption(PLANTA_OPTIONS, p?.planta)) campos.push('Planta');
+        if (campos.length > 0) faltan.push(`${campos.join(' y ')} del producto #${i + 1} (${p?.referencia || p?.sku || 'sin referencia'})`);
+    });
+    return faltan;
+};
+
 function ClasificacionTab({
     registro, 
     usuariosList, 
@@ -1577,13 +1555,14 @@ function ClasificacionTab({
             }
         }
 
-        // Validación: si se ingresa fecha de verificación (cierre), Familia y Planta son obligatorios
+        // La Fecha de Verificación deja el radicado cerrado: exige los mismos campos obligatorios del cierre
         if (globalClasificacion.fecha_verificacion) {
-            const missing = editClasificacionProductos.findIndex(
-                (p: any) => !p.familia || !p.planta
-            );
-            if (missing !== -1) {
-                alert(`El producto #${missing + 1} (${editClasificacionProductos[missing]?.referencia || editClasificacionProductos[missing]?.sku || 'Sin Referencia'}) requiere Familia y Planta para poder cerrar el radicado.`);
+            const faltan: string[] = [
+                ...camposFaltantesCierre({ ...globalClasificacion, orden_venta: registro.orden_venta }, editClasificacionProductos),
+                ...faltantesFamiliaPlanta(editClasificacionProductos),
+            ];
+            if (faltan.length > 0) {
+                alert('No se puede registrar la Fecha de Verificación (cierra el radicado). Faltan los siguientes campos obligatorios:\n\n- ' + faltan.join('\n- '));
                 return;
             }
         }

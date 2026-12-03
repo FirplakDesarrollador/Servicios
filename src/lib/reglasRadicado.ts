@@ -19,6 +19,51 @@ export function incumplimientosProductos(productosCompra: unknown, productosNove
     return [];
 }
 
+const vacio = (v: unknown): boolean => v === null || v === undefined || String(v).trim() === '';
+
+/** Datos del radicado que se exigen para cerrarlo (los de la pestaña Clasificación y la OV). */
+export interface DatosCierre {
+    orden_venta?: unknown;
+    vendedor_id?: unknown;
+    fecha_verificacion?: unknown;
+    valor_servicio?: unknown;
+    valor_flete?: unknown;
+    valor_producto?: unknown;
+}
+
+/**
+ * Campos obligatorios para cerrar un radicado (botón Cerrar o registrar la Fecha de Verificación):
+ * Orden de Venta, Vendedor, Fecha de Verificación, Valor Servicio, Valor Flete, Valor Producto (0 es
+ * un valor válido) y, por cada producto con novedad, Fecha de Compra, Fecha de Fabricación y al
+ * menos un Defecto con su Responsable. Familia y Planta se validan aparte contra las opciones del
+ * clasificador. Devuelve los incumplimientos, vacío si cumple.
+ */
+export function camposFaltantesCierre(datos: DatosCierre, productosNovedad: unknown): string[] {
+    const faltan: string[] = [];
+    if (vacio(datos.orden_venta)) faltan.push('Orden de Venta (OV)');
+    if (vacio(datos.vendedor_id)) faltan.push('Vendedor');
+    if (vacio(datos.fecha_verificacion)) faltan.push('Fecha de Verificación');
+    if (vacio(datos.valor_servicio)) faltan.push('Valor Servicio');
+    if (vacio(datos.valor_flete)) faltan.push('Valor Flete');
+    if (vacio(datos.valor_producto)) faltan.push('Valor Producto');
+
+    const productos: any[] = Array.isArray(productosNovedad) ? productosNovedad : [];
+    const nombre = (p: any, i: number) => `producto #${i + 1} (${p?.referencia || p?.sku || 'sin referencia'})`;
+    productos.forEach((p: any, i: number) => {
+        const campos: string[] = [];
+        if (vacio(p?.fecha_compra)) campos.push('Fecha de Compra');
+        if (vacio(p?.fecha_fabricacion)) campos.push('Fecha de Fabricación');
+        const problemas: any[] = Array.isArray(p?.problemas) ? p.problemas : [];
+        if (problemas.length === 0) campos.push('Defecto y Responsable');
+        else {
+            if (problemas.some((pr: any) => vacio(pr?.tipo_problema_id))) campos.push('Defecto');
+            if (problemas.some((pr: any) => vacio(pr?.responsable_problema_id))) campos.push('Responsable');
+        }
+        if (campos.length > 0) faltan.push(`${campos.join(', ')} del ${nombre(p, i)}`);
+    });
+    return faltan;
+}
+
 // ── Categorización: la Planta y la Familia las define cada agente ──────────────────────────────────
 // El catálogo de productos trae planta (en mayúsculas: MARMOL, FIBRA, MUEBLES). Ese dato no es una
 // categorización: un producto con novedad nace vacío hasta que el agente lo clasifique y guarde.
