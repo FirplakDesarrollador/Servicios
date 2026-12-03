@@ -2,7 +2,7 @@ import React, { useMemo, useState, useDeferredValue } from 'react';
 import { casosConSla, cierreInternacional, porcentajeCumplimiento, promedio, tiemposDeSolucion } from '../utils/metricas';
 import { TendenciaSlaCard } from '../components/ServicioCards';
 import { RegistroMAC, FilterState } from '../types';
-import { ComposedChart, BarChart, Line, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer, Cell, LabelList } from 'recharts';
+import { ComposedChart, BarChart, Line, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer, Cell, LabelList, ReferenceLine } from 'recharts';
 import { ArrowDownIcon, ArrowUpIcon, MinusIcon, DownloadIcon, SearchIcon, Target, TrendingUp } from 'lucide-react';
 import { addBusinessDays, getBusinessDaysDifference } from '../utils/businessDays';
 
@@ -487,6 +487,16 @@ export default function DetalleMac({ data, dataForMesPresupuesto, dataForMesCrea
                                     name="Cerradas en SLA"
                                     onClick={(data: any, index: number, e: any) => onFilterToggle('mesPresupuesto', data.payload?.mesKey || data.mesKey, e)}
                                     className="cursor-pointer hover:opacity-80 transition-opacity"
+                                />
+                                {/* Meta de cumplimiento SLA: 90% */}
+                                <ReferenceLine
+                                    yAxisId="right"
+                                    y={90}
+                                    stroke="#DC2626"
+                                    strokeWidth={2}
+                                    strokeDasharray="6 4"
+                                    ifOverflow="extendDomain"
+                                    label={{ value: 'Meta 90%', position: 'insideBottomRight', fill: '#DC2626', fontSize: 11, fontWeight: 'bold' }}
                                 />
                                 <Line isAnimationActive={false} yAxisId="right" type="monotone" dataKey="Cumplimiento" stroke="#000000" strokeWidth={3} dot={{ r: 4 }} name="% Cumplimiento">
                                     <LabelList dataKey="Cumplimiento" position="top" formatter={(val: any) => `${val}%`} style={{ fill: 'var(--c-tinta)', fontSize: 11, fontWeight: 'bold' }} offset={10} />
