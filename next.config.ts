@@ -7,6 +7,10 @@ const projectRoot = path.resolve(__dirname);
 
 const nextConfig: NextConfig = {
   outputFileTracingRoot: projectRoot,
+  // Versión de este build: el navegador la compara con /api/version para recargar tras un despliegue
+  env: {
+    NEXT_PUBLIC_VERSION_APP: process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_DEPLOYMENT_ID || "local",
+  },
   turbopack: {
     root: projectRoot,
   },
