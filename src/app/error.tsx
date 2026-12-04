@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { recargarSiVersionVieja, reintentar, esErrorDeVersionVieja } from '@/lib/versionNueva';
 import { AlertCircle, RefreshCw, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
@@ -12,6 +13,8 @@ export default function GlobalErrorBoundary({
     reset: () => void;
 }) {
     useEffect(() => {
+        // Pestaña abierta con una versión anterior: recargar trae la nueva
+        if (recargarSiVersionVieja(error)) return;
         console.error('Error no controlado en la aplicación:', error);
     }, [error]);
 
@@ -25,11 +28,13 @@ export default function GlobalErrorBoundary({
                     Ocurrió un inconveniente
                 </h2>
                 <p className="text-sm text-slate-500 mb-6">
-                    {error?.message || 'Hubo un error al cargar la página. Por favor intenta recargar o regresar al inicio.'}
+                    {esErrorDeVersionVieja(error)
+                        ? 'Hay una versión nueva de la aplicación. Recarga la página para continuar.'
+                        : (error?.message || 'Hubo un error al cargar la página. Por favor intenta recargar o regresar al inicio.')}
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3 w-full">
                     <button
-                        onClick={() => reset()}
+                        onClick={() => reintentar(error, reset)}
                         className="flex-1 bg-brand text-white py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-brand/90 transition-all shadow-md active:scale-95"
                     >
                         <RefreshCw className="w-4 h-4" />

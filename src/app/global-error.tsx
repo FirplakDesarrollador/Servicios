@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { recargarSiVersionVieja, reintentar } from '@/lib/versionNueva';
 
 // Reemplaza la pagina de error por defecto de Next ("This page couldn't load"),
 // que aparece cuando el error escapa de app/error.tsx (p. ej. en el layout raiz).
@@ -12,6 +13,8 @@ export default function GlobalError({
     reset: () => void;
 }) {
     useEffect(() => {
+        // Pestaña abierta con una versión anterior: recargar trae la nueva
+        if (recargarSiVersionVieja(error)) return;
         console.error('Error global no controlado:', error);
     }, [error]);
 
@@ -32,7 +35,7 @@ export default function GlobalError({
                                 Recargar
                             </button>
                             <button
-                                onClick={() => reset()}
+                                onClick={() => reintentar(error, reset)}
                                 style={{ flex: 1, padding: '12px 16px', borderRadius: 12, border: 0, background: '#f1f5f9', color: '#334155', fontWeight: 700, cursor: 'pointer' }}
                             >
                                 Reintentar
