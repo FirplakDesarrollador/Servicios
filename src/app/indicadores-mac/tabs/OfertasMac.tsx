@@ -1,12 +1,12 @@
 'use client';
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertCircleIcon, Loader2Icon, MailIcon, RefreshCwIcon } from 'lucide-react';
-import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { AlertCircleIcon, FilterIcon, Loader2Icon, MailIcon, RefreshCwIcon, XIcon } from 'lucide-react';
+import { Bar, CartesianGrid, Cell, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { fetchConSesion } from '@/lib/fetchConSesion';
 import { supabase } from '@/lib/supabase';
 import { iniciarSesionMicrosoft, leerEnviados, microsoftConfigurado, tokenVigente } from '@/lib/microsoftGraph';
 import {
-    aClave, porUsuario, resumenOfertas, serieOfertas, tiemposDesdeCorreo, vigentes,
+    aClave, claveGrupo, etiquetaGrupo, porUsuario, rangoGrupo, resumenOfertas, serieOfertas, tiemposDesdeCorreo, vigentes,
     type Agrupacion, type OfertaIndicador,
 } from '../utils/ofertasMetricas';
 import { filasDeCorreos, type FilaOfertaCorreo } from '../utils/ofertasCorreos';
@@ -37,6 +37,7 @@ const formatoHoras = (h: number | null) => {
 const tarjeta = 'bg-white rounded-xl border border-border';
 const th = 'px-3 py-2 text-[10px] font-bold text-stone-500 uppercase tracking-wider';
 const TODOS = 'todos';
+type Dimension = 'usuario' | 'periodo' | 'estado';
 
 const dinero = (v: number) => `$${Math.round(v).toLocaleString('es-CO')}`;
 const dineroCorto = (v: number) => {
@@ -48,13 +49,28 @@ const dineroCorto = (v: number) => {
 };
 const uno = (v: number) => v.toLocaleString('es-CO', { maximumFractionDigits: 1 });
 
-function Indicador({ titulo, valor, nota, tono }: { titulo: string; valor: string; nota?: string; tono?: 'alerta' }) {
-    return (
-        <div className={`${tarjeta} p-4 min-w-0`}>
+function Indicador({ titulo, valor, nota, tono, onClick, activo }: {
+    titulo: string; valor: string; nota?: string; tono?: 'alerta'; onClick?: () => void; activo?: boolean;
+}) {
+    const contenido = (
+        <>
             <p className="text-xs text-stone-500">{titulo}</p>
             <p className={`mt-1 text-2xl font-semibold tabular-nums truncate ${tono === 'alerta' ? 'text-[var(--c-alerta)]' : 'text-brand-dark'}`}>{valor}</p>
             {nota && <p className="mt-0.5 text-[11px] text-stone-500">{nota}</p>}
-        </div>
+        </>
+    );
+    if (!onClick) return <div className={`${tarjeta} p-4 min-w-0`}>{contenido}</div>;
+    // Tarjeta que filtra: se resalta cuando su filtro está activo
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            aria-pressed={!!activo}
+            title={activo ? 'Quitar filtro' : 'Filtrar por esto'}
+            className={`${tarjeta} p-4 min-w-0 text-left cursor-pointer transition-colors hover:border-[var(--c-navy)]/40 ${activo ? 'ring-2 ring-[var(--c-navy)] border-transparent' : ''}`}
+        >
+            {contenido}
+        </button>
     );
 }
 
@@ -64,7 +80,13 @@ export default function OfertasMac() {
     const [desde, setDesde] = useState(aClave(new Date(hoy.getFullYear(), hoy.getMonth() - 2, 1)));
     const [hasta, setHasta] = useState(aClave(hoy));
     const [usuario, setUsuario] = useState(TODOS);
-    const [agrupacion, setAgrupacion] = useState<Agrupacion>('semana');
+    const [agrupacion, setAgrupacionBase] = useState<Agrupacion>('semana');
+    const [periodo, setPeriodo] = useState<string | null>(null);
+    const [estado, setEstado] = useState<'Confirmada' | 'Pendiente' | null>(null);
+    const [cliente, setCliente] = useState<string | null>(null);
+    const [bloqueo, setBloqueo] = useState<'si' | 'no' | null>(null);
+    // El periodo elegido depende de la agrupación: al cambiarla se quita
+    const setAgrupacion = (g: Agrupacion) => { setAgrupacionBase(g); setPeriodo(null); };
     const [ofertas, setOfertas] = useState<OfertaIndicador[] | null>(null);
     const [usuarios, setUsuarios] = useState<Record<number, string>>({});
     const [campoEstado, setCampoEstado] = useState<string | null>(null);
@@ -146,22 +168,60 @@ export default function OfertasMac() {
         return [...conteo.entries()].sort((a, b) => b[1] - a[1]).map(([id, n]) => ({ id: String(id), nombre: usuarios[id] || `Usuario ${id}`, n }));
     }, [ofertas, usuarios]);
 
+    // ── Filtros cruzados: clic en una barra, tarjeta, usuario, cliente o bloqueo filtra todo lo demás.
+    // Cada gráfica ignora su propio filtro para seguir mostrando todas sus opciones (y resalta la elegida).
+    const filtroDe = (o: OfertaIndicador, excepto?: Dimension) =>
+        (excepto === 'usuario' || usuario === TODOS || String(o.usuario) === usuario) &&
+        (excepto === 'periodo' || periodo === null || claveGrupo(o.creacion, agrupacion) === periodo) &&
+        (excepto === 'estado' || estado === null || o.estado === estado) &&
+        (cliente === null || o.cliente === cliente) &&
+        (bloqueo === null || (bloqueo === 'si' ? o.bloqueada === true : o.bloqueada === false));
+
     const seleccion = useMemo(
-        () => (ofertas || []).filter((o) => usuario === TODOS || String(o.usuario) === usuario),
-        [ofertas, usuario],
+        () => (ofertas || []).filter((o) => filtroDe(o)),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [ofertas, usuario, periodo, estado, cliente, bloqueo, agrupacion],
     );
-    const resumen = useMemo(() => resumenOfertas(seleccion, desde, hasta), [seleccion, desde, hasta]);
-    const serie = useMemo(() => serieOfertas(seleccion, agrupacion, desde, hasta), [seleccion, agrupacion, desde, hasta]);
-    const tablaUsuarios = useMemo(() => porUsuario(ofertas || [], usuarios, desde, hasta), [ofertas, usuarios, desde, hasta]);
+    // Con un periodo elegido, los promedios por día/semana/mes se calculan sobre esos días
+    const [rDesde, rHasta] = periodo ? rangoGrupo(periodo, agrupacion, desde, hasta) : [desde, hasta];
+    const resumen = useMemo(() => resumenOfertas(seleccion, rDesde, rHasta), [seleccion, rDesde, rHasta]);
+    // Tarjetas Confirmadas / Pendientes: sin su propio filtro, para ver ambas aunque se elija una
+    const resumenEstados = useMemo(
+        () => resumenOfertas((ofertas || []).filter((o) => filtroDe(o, 'estado')), rDesde, rHasta),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [ofertas, usuario, periodo, cliente, bloqueo, agrupacion, rDesde, rHasta],
+    );
+    const serie = useMemo(
+        () => serieOfertas((ofertas || []).filter((o) => filtroDe(o, 'periodo')), agrupacion, desde, hasta),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [ofertas, usuario, estado, cliente, bloqueo, agrupacion, desde, hasta],
+    );
+    const tablaUsuarios = useMemo(
+        () => porUsuario((ofertas || []).filter((o) => filtroDe(o, 'usuario')), usuarios, rDesde, rHasta),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [ofertas, usuarios, periodo, estado, cliente, bloqueo, agrupacion, rDesde, rHasta],
+    );
     const pendientes = useMemo(
-        // Todas las pendientes del periodo (mismo número que la tarjeta Pendientes), la más antigua primero
+        // Todas las pendientes filtradas (mismo número que la tarjeta Pendientes), la más antigua primero
         () => vigentes(seleccion).filter((o) => o.estado === 'Pendiente').sort((a, b) => a.creacion.localeCompare(b.creacion)),
         [seleccion],
     );
 
+    const nombreUsuario = (id: string) => usuarios[Number(id)] || `Usuario ${id}`;
+    const chips: { texto: string; quitar: () => void }[] = [
+        ...(periodo ? [{ texto: `Periodo: ${etiquetaGrupo(periodo, agrupacion)}`, quitar: () => setPeriodo(null) }] : []),
+        ...(estado ? [{ texto: `Estado: ${estado === 'Confirmada' ? 'Confirmadas' : 'Pendientes'}`, quitar: () => setEstado(null) }] : []),
+        ...(usuario !== TODOS ? [{ texto: `Usuario: ${nombreUsuario(usuario)}`, quitar: () => setUsuario(TODOS) }] : []),
+        ...(cliente ? [{ texto: `Cliente: ${cliente}`, quitar: () => setCliente(null) }] : []),
+        ...(bloqueo ? [{ texto: bloqueo === 'si' ? 'Bloqueadas' : 'No bloqueadas', quitar: () => setBloqueo(null) }] : []),
+    ];
+    const limpiarFiltros = () => { setPeriodo(null); setEstado(null); setUsuario(TODOS); setCliente(null); setBloqueo(null); };
+    const alternar = <T,>(actual: T | null, valor: T, set: (v: T | null) => void) => set(actual === valor ? null : valor);
+
     const tiempos = useMemo(() => tiemposDesdeCorreo(seleccion, correos), [seleccion, correos]);
 
     const pct = (n: number) => (resumen.total ? `${Math.round((n / resumen.total) * 100)}%` : '—');
+    const pctEstados = (n: number) => (resumenEstados.total ? `${Math.round((n / resumenEstados.total) * 100)}%` : '—');
 
     return (
         <div className="space-y-6 animate-fade-in">
@@ -196,6 +256,29 @@ export default function OfertasMac() {
                 </p>
             </div>
 
+            {chips.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2" aria-label="Filtros cruzados activos">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[var(--c-oliva-texto)]">
+                        <FilterIcon className="w-3.5 h-3.5" /> Filtros
+                    </span>
+                    {chips.map((c) => (
+                        <button
+                            key={c.texto}
+                            type="button"
+                            onClick={c.quitar}
+                            title="Quitar filtro"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-3 py-1 text-xs text-brand-dark hover:bg-cream-light cursor-pointer max-w-[320px]"
+                        >
+                            <span className="truncate">{c.texto}</span>
+                            <XIcon className="w-3 h-3 flex-shrink-0" />
+                        </button>
+                    ))}
+                    <button type="button" onClick={limpiarFiltros} className="text-xs text-stone-500 underline hover:text-brand-dark cursor-pointer">
+                        Limpiar
+                    </button>
+                </div>
+            )}
+
             {error && (
                 <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
                     <AlertCircleIcon className="w-4 h-4 flex-shrink-0" /> No se pudieron leer las ofertas de SAP: {error}
@@ -221,8 +304,8 @@ export default function OfertasMac() {
                         <Indicador titulo="Promedio semanal" valor={uno(resumen.porSemana)} nota={dineroCorto(resumen.valorPorSemana) + ' / semana'} />
                         <Indicador titulo="Promedio mensual" valor={uno(resumen.porMes)} nota={dineroCorto(resumen.valorPorMes) + ' / mes'} />
                         <Indicador titulo="Valor antes de IVA" valor={dineroCorto(resumen.valor)} nota={`Ticket prom. ${dineroCorto(resumen.ticket)}`} />
-                        <Indicador titulo="Confirmadas" valor={resumen.confirmadas.toLocaleString('es-CO')} nota={pct(resumen.confirmadas)} />
-                        <Indicador titulo="Pendientes" valor={resumen.pendientes.toLocaleString('es-CO')} nota={`${pct(resumen.pendientes)} · ${dineroCorto(resumen.valorPendiente)}`} tono={resumen.pendientes ? 'alerta' : undefined} />
+                        <Indicador titulo="Confirmadas" valor={resumenEstados.confirmadas.toLocaleString('es-CO')} nota={pctEstados(resumenEstados.confirmadas)} onClick={() => alternar(estado, 'Confirmada', setEstado)} activo={estado === 'Confirmada'} />
+                        <Indicador titulo="Pendientes" valor={resumenEstados.pendientes.toLocaleString('es-CO')} nota={`${pctEstados(resumenEstados.pendientes)} · ${dineroCorto(resumenEstados.valorPendiente)}`} tono={resumenEstados.pendientes ? 'alerta' : undefined} onClick={() => alternar(estado, 'Pendiente', setEstado)} activo={estado === 'Pendiente'} />
                         <Indicador titulo="Días a confirmar" valor={resumen.diasConfirmar === null ? '—' : uno(resumen.diasConfirmar)} nota="Aprox. (última modificación)" />
                     </div>
 
@@ -262,7 +345,10 @@ export default function OfertasMac() {
                     {/* Tendencia */}
                     <div className={`${tarjeta} p-6`}>
                         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                            <h3 className="text-sm font-bold text-brand-dark uppercase tracking-wider">Ofertas ingresadas y valor</h3>
+                            <div>
+                                <h3 className="text-sm font-bold text-brand-dark uppercase tracking-wider">Ofertas ingresadas y valor</h3>
+                                <p className="text-[11px] text-stone-400">Clic en una barra para filtrar ese periodo</p>
+                            </div>
                             <div className="flex rounded-lg border border-border overflow-hidden text-xs">
                                 {(['dia', 'semana', 'mes'] as Agrupacion[]).map((g) => (
                                     <button
@@ -288,8 +374,22 @@ export default function OfertasMac() {
                                         formatter={(v: any, name: any) => (name === 'Valor antes de IVA' ? dinero(Number(v)) : v)}
                                     />
                                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                                    <Bar isAnimationActive={false} yAxisId="n" dataKey="Confirmadas" stackId="e" fill="var(--serie-oliva)" maxBarSize={40} />
-                                    <Bar isAnimationActive={false} yAxisId="n" dataKey="Pendientes" stackId="e" fill="var(--serie-arena)" radius={[6, 6, 0, 0]} maxBarSize={40} />
+                                    {(['Confirmadas', 'Pendientes'] as const).map((k) => (
+                                        <Bar
+                                            key={k}
+                                            isAnimationActive={false}
+                                            yAxisId="n"
+                                            dataKey={k}
+                                            stackId="e"
+                                            fill={k === 'Confirmadas' ? 'var(--serie-oliva)' : 'var(--serie-arena)'}
+                                            radius={k === 'Pendientes' ? [6, 6, 0, 0] : undefined}
+                                            maxBarSize={40}
+                                            className="cursor-pointer"
+                                            onClick={(d: any) => d?.payload?.clave && alternar(periodo, d.payload.clave as string, setPeriodo)}
+                                        >
+                                            {serie.map((p) => <Cell key={p.clave} fillOpacity={periodo === null || periodo === p.clave ? 1 : 0.3} />)}
+                                        </Bar>
+                                    ))}
                                     <Line isAnimationActive={false} yAxisId="v" type="monotone" dataKey="Valor" name="Valor antes de IVA" stroke="var(--serie-navy)" strokeWidth={2} dot={{ r: 2 }} />
                                 </ComposedChart>
                             </ResponsiveContainer>
@@ -313,8 +413,16 @@ export default function OfertasMac() {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {tablaUsuarios.map((u) => (
-                                            <tr key={u.nombre} className="border-b border-border">
+                                        {tablaUsuarios.map((u) => {
+                                            const id = u.id === null ? null : String(u.id);
+                                            const elegido = id !== null && usuario === id;
+                                            return (
+                                            <tr
+                                                key={u.nombre}
+                                                onClick={() => id !== null && setUsuario(elegido ? TODOS : id)}
+                                                title={elegido ? 'Quitar filtro' : 'Filtrar por este usuario'}
+                                                className={`border-b border-border cursor-pointer hover:bg-cream-light ${elegido ? 'bg-cream-light' : ''} ${usuario !== TODOS && !elegido ? 'opacity-40' : ''}`}
+                                            >
                                                 <td className="px-3 py-2 text-xs font-bold text-brand-dark">{u.nombre}</td>
                                                 <td className="px-3 py-2 text-xs text-right tabular-nums">{u.ofertas}</td>
                                                 <td className="px-3 py-2 text-xs text-right tabular-nums">{uno(u.porDia)}</td>
@@ -322,7 +430,8 @@ export default function OfertasMac() {
                                                 <td className="px-3 py-2 text-xs text-right tabular-nums text-[var(--c-oliva-texto)] font-bold">{u.confirmadas}</td>
                                                 <td className="px-3 py-2 text-xs text-right tabular-nums text-[var(--c-alerta)] font-bold">{u.pendientes}</td>
                                             </tr>
-                                        ))}
+                                            );
+                                        })}
                                         {tablaUsuarios.length === 0 && (
                                             <tr><td colSpan={6} className="px-3 py-6 text-center text-xs text-stone-400">Sin ofertas en el periodo</td></tr>
                                         )}
@@ -335,7 +444,7 @@ export default function OfertasMac() {
                         <div className={`${tarjeta} p-6`}>
                             <div className="flex items-baseline justify-between gap-3 mb-4">
                                 <h3 className="text-sm font-bold text-brand-dark uppercase tracking-wider">Ofertas pendientes ({pendientes.length})</h3>
-                                <span className="text-[11px] text-stone-500 tabular-nums">
+                                <span className="text-[11px] text-stone-500 tabular-nums" title="Clic en un cliente o en el bloqueo para filtrar">
                                     {pendientes.filter((o) => o.bloqueada).length} bloqueadas · {dinero(pendientes.reduce((a, o) => a + o.totalAntesIva, 0))}
                                 </span>
                             </div>
@@ -354,15 +463,29 @@ export default function OfertasMac() {
                                         {pendientes.map((o) => (
                                             <tr key={o.docEntry} className="border-b border-border">
                                                 <td className="px-3 py-2 text-xs font-bold text-brand-dark tabular-nums">{o.docNum}</td>
-                                                <td className="px-3 py-2 text-xs text-stone-700 truncate max-w-[220px]" title={o.cliente}>{o.cliente}</td>
+                                                <td className="px-3 py-2 text-xs text-stone-700 max-w-[220px]">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => alternar(cliente, o.cliente, setCliente)}
+                                                        title={cliente === o.cliente ? 'Quitar filtro' : `Filtrar por ${o.cliente}`}
+                                                        className={`block w-full truncate text-left cursor-pointer hover:underline ${cliente === o.cliente ? 'font-bold text-brand-dark' : ''}`}
+                                                    >
+                                                        {o.cliente}
+                                                    </button>
+                                                </td>
                                                 <td className="px-3 py-2 text-xs text-right tabular-nums">{dinero(o.totalAntesIva)}</td>
                                                 <td className="px-3 py-2 text-xs whitespace-nowrap">
                                                     {o.bloqueo == null ? (
                                                         <span className="text-stone-400">—</span>
                                                     ) : (
-                                                        <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${o.bloqueada ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}`}>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => alternar(bloqueo, o.bloqueada ? 'si' : 'no', setBloqueo)}
+                                                            title={o.bloqueo ? `SAP: ${o.bloqueo} · clic para filtrar` : 'Clic para filtrar'}
+                                                            className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold cursor-pointer ${o.bloqueada ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}`}
+                                                        >
                                                             {o.bloqueada ? 'Bloqueada' : 'No bloqueada'}
-                                                        </span>
+                                                        </button>
                                                     )}
                                                 </td>
                                                 <td className="px-3 py-2 text-xs tabular-nums text-stone-600">{o.creacion.split('-').reverse().join('/')}</td>

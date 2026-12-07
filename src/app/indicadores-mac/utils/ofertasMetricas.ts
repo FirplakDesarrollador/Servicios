@@ -54,6 +54,21 @@ export function claveGrupo(fecha: string, g: Agrupacion) {
     return fecha.slice(0, 7);
 }
 
+/** Días que cubre un grupo (día, semana o mes), recortados al periodo consultado. */
+export function rangoGrupo(clave: string, g: Agrupacion, desde: string, hasta: string): [string, string] {
+    let ini = clave;
+    let fin = clave;
+    if (g === 'semana') {
+        const f = aFecha(clave);
+        fin = aClave(new Date(f.getFullYear(), f.getMonth(), f.getDate() + 6));
+    } else if (g === 'mes') {
+        const [y, m] = clave.split('-').map(Number);
+        ini = `${clave}-01`;
+        fin = aClave(new Date(y, m, 0));
+    }
+    return [ini < desde ? desde : ini, fin > hasta ? hasta : fin];
+}
+
 export function etiquetaGrupo(clave: string, g: Agrupacion) {
     if (g === 'mes') {
         const [y, m] = clave.split('-');
@@ -130,6 +145,7 @@ export function porUsuario(ofertas: OfertaIndicador[], nombres: Record<number, s
     return [...grupos.entries()]
         .map(([nombre, xs]) => ({
             nombre,
+            id: xs[0]?.usuario ?? null,
             ofertas: xs.length,
             valor: xs.reduce((a, o) => a + o.totalAntesIva, 0),
             confirmadas: xs.filter((o) => o.estado === 'Confirmada').length,
