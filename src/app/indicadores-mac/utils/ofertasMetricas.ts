@@ -17,6 +17,9 @@ export interface OfertaIndicador {
     cancelada: boolean;
     cerrada: boolean;
     usuario: number | null;
+    /** Bloqueo de despacho (U_Bloqueado) como lo describe SAP; null si la base no tiene el campo. */
+    bloqueo?: string | null;
+    bloqueada?: boolean | null;
 }
 
 export type Agrupacion = 'dia' | 'semana' | 'mes';

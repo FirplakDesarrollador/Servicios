@@ -14,6 +14,8 @@ const CAMPOS_BASE = [
 ];
 // El campo de confirmación tiene dos nombres posibles según la base; se prueba en orden.
 const CAMPOS_ESTADO = ['U_Estado_Oferta_Venta', 'U_Estado_Oferta', null];
+// Bloqueo de despacho de la oferta (campo de usuario); si la base no lo tiene, se omite.
+const CAMPO_BLOQUEO = 'U_Bloqueado';
 const MAX_OFERTAS = 20000;
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -24,8 +26,8 @@ function estadoDe(raw: unknown): OfertaIndicador['estado'] {
   return 'Otro';
 }
 
-async function leerOfertas(desde: string, hasta: string, campoEstado: string | null) {
-  const select = [...CAMPOS_BASE, ...(campoEstado ? [campoEstado] : [])].join(',');
+async function leerOfertas(desde: string, hasta: string, campoEstado: string | null, conBloqueo: boolean) {
+  const select = [...CAMPOS_BASE, ...(campoEstado ? [campoEstado] : []), ...(conBloqueo ? [CAMPO_BLOQUEO] : [])].join(',');
   let path: string | null =
     `Quotations?$select=${select}&$filter=DocDate ge '${desde}' and DocDate le '${hasta}'&$orderby=DocEntry asc`;
   const filas: any[] = [];
@@ -36,6 +38,26 @@ async function leerOfertas(desde: string, hasta: string, campoEstado: string | n
     path = siguiente ? siguiente.replace(/^.*\/b1s\/v\d+\//, '').replace(/^\//, '') : null;
   }
   return filas;
+}
+
+/** Descripción de cada valor del bloqueo según SAP (p. ej. 01 = No Bloqueado). Vacío si no se puede leer. */
+async function valoresBloqueo(): Promise<Record<string, string>> {
+  try {
+    const res: any = await sapGet(`UserFieldsMD?$filter=TableName eq 'OQUT' and Name eq 'Bloqueado'&$select=ValidValuesMD`);
+    const valores: any[] = res.value?.[0]?.ValidValuesMD || [];
+    return Object.fromEntries(valores.map((v) => [String(v.Value), String(v.Description || v.Value)]));
+  } catch {
+    return {};
+  }
+}
+
+/** Texto y estado del bloqueo: la descripción de SAP si existe; si no, 01/1/vacío es "No bloqueada". */
+function bloqueoDe(raw: unknown, descripciones: Record<string, string>): { texto: string; bloqueada: boolean } {
+  const v = String(raw ?? '').trim();
+  const descripcion = descripciones[v];
+  if (descripcion) return { texto: descripcion, bloqueada: !/\bno\b/i.test(descripcion) };
+  const libre = v === '' || v === '01' || v === '1' || /^no/i.test(v);
+  return { texto: libre ? 'No bloqueada' : 'Bloqueada', bloqueada: !libre };
 }
 
 async function nombresDeUsuarios(ids: number[]) {
@@ -67,21 +89,27 @@ export async function GET(request: Request) {
   try {
     let filas: any[] = [];
     let campoEstado: string | null = null;
-    for (const campo of CAMPOS_ESTADO) {
-      try {
-        filas = await leerOfertas(desde, hasta, campo);
-        campoEstado = campo;
-        break;
-      } catch (e) {
-        // Campo de usuario inexistente en esta base: probar el siguiente
-        if (!(e instanceof SapRequestError && e.status === 400) || campo === null) throw e;
+    let conBloqueo = false;
+    leer: for (const campo of CAMPOS_ESTADO) {
+      for (const bloqueo of [true, false]) {
+        try {
+          filas = await leerOfertas(desde, hasta, campo, bloqueo);
+          campoEstado = campo;
+          conBloqueo = bloqueo;
+          break leer;
+        } catch (e) {
+          // Campo de usuario inexistente en esta base: probar la siguiente combinación
+          if (!(e instanceof SapRequestError && e.status === 400) || (campo === null && !bloqueo)) throw e;
+        }
       }
     }
+    const descripcionesBloqueo = conBloqueo ? await valoresBloqueo() : {};
 
     const ofertas: OfertaIndicador[] = filas.map((d) => {
       const total = Number(d.DocTotal) || 0;
       const iva = Number(d.VatSum) || 0;
       const estadoSap = campoEstado ? String(d[campoEstado] ?? '') : '';
+      const bloqueo = conBloqueo ? bloqueoDe(d[CAMPO_BLOQUEO], descripcionesBloqueo) : null;
       return {
         docEntry: d.DocEntry,
         docNum: d.DocNum,
@@ -97,6 +125,8 @@ export async function GET(request: Request) {
         cancelada: d.Cancelled === 'tYES',
         cerrada: d.DocumentStatus === 'bost_Close',
         usuario: typeof d.UserSign === 'number' ? d.UserSign : null,
+        bloqueo: bloqueo?.texto ?? null,
+        bloqueada: bloqueo?.bloqueada ?? null,
       };
     });
 

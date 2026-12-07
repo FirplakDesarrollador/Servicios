@@ -154,7 +154,8 @@ export default function OfertasMac() {
     const serie = useMemo(() => serieOfertas(seleccion, agrupacion, desde, hasta), [seleccion, agrupacion, desde, hasta]);
     const tablaUsuarios = useMemo(() => porUsuario(ofertas || [], usuarios, desde, hasta), [ofertas, usuarios, desde, hasta]);
     const pendientes = useMemo(
-        () => vigentes(seleccion).filter((o) => o.estado === 'Pendiente').sort((a, b) => a.creacion.localeCompare(b.creacion)).slice(0, 15),
+        // Todas las pendientes del periodo (mismo número que la tarjeta Pendientes), la más antigua primero
+        () => vigentes(seleccion).filter((o) => o.estado === 'Pendiente').sort((a, b) => a.creacion.localeCompare(b.creacion)),
         [seleccion],
     );
 
@@ -330,30 +331,45 @@ export default function OfertasMac() {
                             </div>
                         </div>
 
-                        {/* Pendientes más antiguas */}
+                        {/* Listado de pendientes */}
                         <div className={`${tarjeta} p-6`}>
-                            <h3 className="text-sm font-bold text-brand-dark uppercase tracking-wider mb-4">Pendientes más antiguas</h3>
-                            <div className="overflow-x-auto">
+                            <div className="flex items-baseline justify-between gap-3 mb-4">
+                                <h3 className="text-sm font-bold text-brand-dark uppercase tracking-wider">Ofertas pendientes ({pendientes.length})</h3>
+                                <span className="text-[11px] text-stone-500 tabular-nums">
+                                    {pendientes.filter((o) => o.bloqueada).length} bloqueadas · {dinero(pendientes.reduce((a, o) => a + o.totalAntesIva, 0))}
+                                </span>
+                            </div>
+                            <div className="overflow-auto max-h-[420px]">
                                 <table className="w-full text-left border-collapse">
-                                    <thead>
+                                    <thead className="sticky top-0">
                                         <tr className="bg-cream-light">
-                                            <th className={th}>Oferta</th>
-                                            <th className={th}>Creada</th>
+                                            <th className={th}># OF</th>
                                             <th className={th}>Cliente</th>
-                                            <th className={`${th} text-right`}>Antes de IVA</th>
+                                            <th className={`${th} text-right`}>Valor antes de IVA</th>
+                                            <th className={th}>Bloqueo</th>
+                                            <th className={th}>Creada</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {pendientes.map((o) => (
                                             <tr key={o.docEntry} className="border-b border-border">
                                                 <td className="px-3 py-2 text-xs font-bold text-brand-dark tabular-nums">{o.docNum}</td>
-                                                <td className="px-3 py-2 text-xs tabular-nums text-stone-600">{o.creacion.split('-').reverse().join('/')}</td>
                                                 <td className="px-3 py-2 text-xs text-stone-700 truncate max-w-[220px]" title={o.cliente}>{o.cliente}</td>
                                                 <td className="px-3 py-2 text-xs text-right tabular-nums">{dinero(o.totalAntesIva)}</td>
+                                                <td className="px-3 py-2 text-xs whitespace-nowrap">
+                                                    {o.bloqueo == null ? (
+                                                        <span className="text-stone-400">—</span>
+                                                    ) : (
+                                                        <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${o.bloqueada ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}`}>
+                                                            {o.bloqueada ? 'Bloqueada' : 'No bloqueada'}
+                                                        </span>
+                                                    )}
+                                                </td>
+                                                <td className="px-3 py-2 text-xs tabular-nums text-stone-600">{o.creacion.split('-').reverse().join('/')}</td>
                                             </tr>
                                         ))}
                                         {pendientes.length === 0 && (
-                                            <tr><td colSpan={4} className="px-3 py-6 text-center text-xs text-stone-400">No hay ofertas pendientes</td></tr>
+                                            <tr><td colSpan={5} className="px-3 py-6 text-center text-xs text-stone-400">No hay ofertas pendientes</td></tr>
                                         )}
                                     </tbody>
                                 </table>
