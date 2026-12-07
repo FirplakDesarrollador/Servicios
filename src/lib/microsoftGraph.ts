@@ -3,8 +3,10 @@
 // "Aplicación de página única" con redirección <origen>/auth/microsoft). No usa secretos:
 // el token vive solo en la sesión del navegador y lo usa quien inició sesión.
 
-const CLIENT_ID = process.env.NEXT_PUBLIC_MS_CLIENT_ID || '';
-const TENANT = process.env.NEXT_PUBLIC_MS_TENANT_ID || 'organizations';
+// Identificadores públicos de la app registrada en Azure (no son secretos: viajan en la URL de inicio de sesión).
+// Las variables de entorno, si existen, mandan.
+const CLIENT_ID = process.env.NEXT_PUBLIC_MS_CLIENT_ID || 'de03d265-8c5c-4f63-951b-2a66eb17ea81';
+const TENANT = process.env.NEXT_PUBLIC_MS_TENANT_ID || 'fa1de04f-4780-4d83-a942-93c7ae8dee9d';
 const AUTORIDAD = `https://login.microsoftonline.com/${TENANT}/oauth2/v2.0`;
 const SCOPES = 'openid profile offline_access User.Read Mail.Read';
 const CLAVE_TOKEN = 'ms_graph_token';
