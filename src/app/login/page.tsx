@@ -2,6 +2,7 @@
 
 import { useState, Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
+import { destinoSeguro } from '@/components/GuardaSesion';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { LogIn, Mail, Lock, AlertCircle, Loader2, ArrowRight, UserCircle } from 'lucide-react';
@@ -48,7 +49,7 @@ function LoginContent() {
                 localStorage.setItem('portalType', 'interno');
             }
 
-            router.push('/');
+            router.push(destinoSeguro(searchParams.get('next')));
             router.refresh();
         } catch (err: any) {
             setError(err.message || 'Ocurrió un error al iniciar sesión');

@@ -3,6 +3,7 @@ import { Outfit, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import AparienciaFlotante, { SCRIPT_APARIENCIA } from "@/components/Apariencia";
 import VersionNueva from "@/components/VersionNueva";
+import GuardaSesion from "@/components/GuardaSesion";
 
 const outfit = Outfit({
   variable: "--font-outfit",
@@ -54,7 +55,7 @@ export default function RootLayout({
         className={`${outfit.variable} ${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <div className="fondo-liquido" aria-hidden="true"><span /><span /><span /><span /></div>
-        {children}
+        <GuardaSesion>{children}</GuardaSesion>
         <AparienciaFlotante />
         <VersionNueva />
       </body>
