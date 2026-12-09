@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
+import { exigirSesion } from '@/lib/sesionApi';
 import { supabase } from '@/lib/supabase';
 
 export async function POST(request: Request) {
+  const rechazo = await exigirSesion(request);
+  if (rechazo) return rechazo;
+
   try {
     // Dos formas: JSON con el archivo ya subido a Storage por el navegador (adjuntos, sin límite de 4,5 MB
     // de Vercel) o formulario con el archivo (notas de voz, que son pequeñas).

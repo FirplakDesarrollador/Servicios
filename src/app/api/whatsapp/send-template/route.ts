@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
+import { exigirSesion } from '@/lib/sesionApi';
 import { supabase } from '@/lib/supabase';
 import { getNextAssignedAsesor, normalizePhoneNumber } from '@/lib/whatsappAssignment';
 
 export async function POST(request: Request) {
+  const rechazo = await exigirSesion(request);
+  if (rechazo) return rechazo;
+
   try {
     const { phone_number, template_name, parameters, template_text, language_code, responsable } = await request.json();
     // Solo llega cuando quien abre la conversación tiene rol MAC

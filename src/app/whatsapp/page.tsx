@@ -677,7 +677,7 @@ export default function WhatsAppPage() {
 
     setSending(true);
     try {
-      const res = await fetch('/api/whatsapp/send', {
+      const res = await fetchConSesion('/api/whatsapp/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ chat_id: activeChat.id, text_body: text, id: msgId, reply_to_wam_id: replyToWamId }),
@@ -701,7 +701,7 @@ export default function WhatsAppPage() {
         (acc, param, idx) => acc.replace(`{{${idx + 1}}}`, param),
         data.template.text
       );
-      const res = await fetch('/api/whatsapp/send-template', {
+      const res = await fetchConSesion('/api/whatsapp/send-template', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -782,7 +782,7 @@ export default function WhatsAppPage() {
         .uploadToSignedUrl(firma.path, firma.token, file, { contentType: file.type || 'application/octet-stream' });
       if (subidaError) throw new Error(`No se pudo subir el archivo: ${subidaError.message}`);
 
-      const res = await fetch('/api/whatsapp/send-media', {
+      const res = await fetchConSesion('/api/whatsapp/send-media', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -885,7 +885,7 @@ export default function WhatsAppPage() {
     formData.append('id', msgId);
 
     try {
-      const res = await fetch('/api/whatsapp/send-media', {
+      const res = await fetchConSesion('/api/whatsapp/send-media', {
         method: 'POST',
         body: formData,
       });
