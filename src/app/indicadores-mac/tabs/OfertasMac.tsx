@@ -10,6 +10,7 @@ import {
     type Agrupacion, type OfertaIndicador,
 } from '../utils/ofertasMetricas';
 import { filasDeCorreos, type FilaOfertaCorreo } from '../utils/ofertasCorreos';
+import { RANGOS_TIEMPO, esperandoOrden, horasEntre, resumenTiempos, serieTiempos, type TiempoOferta } from '../utils/ofertasTiempos';
 
 const BUZON = 'cotizaciones@firplak.com';
 
@@ -33,6 +34,14 @@ const formatoHoras = (h: number | null) => {
     if (h < 48) return `${h.toFixed(1)} h`;
     return `${(h / 24).toFixed(1)} días`;
 };
+
+/** Ahora en hora local, en el mismo formato que las fechas de SAP ('AAAA-MM-DDTHH:mm:ss'). */
+const ahoraLocal = () => {
+    const d = new Date();
+    const p = (n: number) => String(n).padStart(2, '0');
+    return `${aClave(d)}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+};
+const fechaHora = (s: string) => `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)} ${s.slice(11, 16)}`;
 
 const tarjeta = 'bg-white rounded-xl border border-border';
 const th = 'px-3 py-2 text-[10px] font-bold text-stone-500 uppercase tracking-wider';
@@ -110,6 +119,23 @@ export default function OfertasMac() {
             })
             .catch((e: Error) => vivo && setError(e.message))
             .finally(() => vivo && setCargando(false));
+        return () => { vivo = false; };
+    }, [desde, hasta, recarga]);
+
+    // ── Tiempo de confirmada a orden de venta (API SAP /tiempo) ──────────────
+    const [tiemposOf, setTiemposOf] = useState<TiempoOferta[] | null>(null);
+    const [errorTiempos, setErrorTiempos] = useState<string | null>(null);
+    useEffect(() => {
+        if (!desde || !hasta || desde > hasta) return;
+        let vivo = true;
+        setErrorTiempos(null);
+        fetchConSesion(`/api/sap/ofertas-tiempos?desde=${desde}&hasta=${hasta}`)
+            .then(async (r) => {
+                const j = await r.json();
+                if (!r.ok || !j.success) throw new Error(j.error || `Error ${r.status}`);
+                if (vivo) setTiemposOf(j.tiempos as TiempoOferta[]);
+            })
+            .catch((e: Error) => vivo && setErrorTiempos(e.message));
         return () => { vivo = false; };
     }, [desde, hasta, recarga]);
 
@@ -219,6 +245,35 @@ export default function OfertasMac() {
     const alternar = <T,>(actual: T | null, valor: T, set: (v: T | null) => void) => set(actual === valor ? null : valor);
 
     const tiempos = useMemo(() => tiemposDesdeCorreo(seleccion, correos), [seleccion, correos]);
+
+    // Confirmada → orden: el periodo se toma por fecha de confirmación; usuario, cliente y bloqueo,
+    // de la oferta (si la oferta se creó antes del periodo consultado, solo cuenta sin esos filtros).
+    const ofertaPorNumero = useMemo(() => new Map((ofertas || []).map((o) => [o.docNum, o])), [ofertas]);
+    const filtroTiempo = (t: TiempoOferta, excepto?: Dimension) => {
+        if (excepto !== 'periodo' && periodo !== null && claveGrupo(t.confirmada.slice(0, 10), agrupacion) !== periodo) return false;
+        if (usuario === TODOS && cliente === null && bloqueo === null) return true;
+        const o = ofertaPorNumero.get(t.docNum);
+        return !!o &&
+            (usuario === TODOS || String(o.usuario) === usuario) &&
+            (cliente === null || o.cliente === cliente) &&
+            (bloqueo === null || (bloqueo === 'si' ? o.bloqueada === true : o.bloqueada === false));
+    };
+    const ahora = useMemo(() => ahoraLocal(), [tiemposOf]);
+    const selTiempos = useMemo(
+        () => (tiemposOf || []).filter((t) => filtroTiempo(t)),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [tiemposOf, ofertaPorNumero, usuario, periodo, cliente, bloqueo, agrupacion],
+    );
+    const resTiempos = useMemo(() => resumenTiempos(selTiempos, ahora), [selTiempos, ahora]);
+    const serieTiempo = useMemo(
+        () => serieTiempos((tiemposOf || []).filter((t) => filtroTiempo(t, 'periodo')), agrupacion, desde, hasta),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [tiemposOf, ofertaPorNumero, usuario, cliente, bloqueo, agrupacion, desde, hasta],
+    );
+    const sinOrden = useMemo(
+        () => selTiempos.filter(esperandoOrden).sort((a, b) => a.confirmada.localeCompare(b.confirmada)),
+        [selTiempos],
+    );
 
     const pct = (n: number) => (resumen.total ? `${Math.round((n / resumen.total) * 100)}%` : '—');
     const pctEstados = (n: number) => (resumenEstados.total ? `${Math.round((n / resumenEstados.total) * 100)}%` : '—');
@@ -394,6 +449,113 @@ export default function OfertasMac() {
                                 </ComposedChart>
                             </ResponsiveContainer>
                         </div>
+                    </div>
+
+                    {/* Confirmada → orden de venta */}
+                    <div className={`${tarjeta} p-6 space-y-5`}>
+                        <div>
+                            <h3 className="text-sm font-bold text-brand-dark uppercase tracking-wider">De confirmada a orden de venta</h3>
+                            <p className="text-[11px] text-stone-400">
+                                Horas calendario desde que la oferta pasa a Confirmada en SAP hasta que se crea su orden de venta, por fecha de confirmación. Clic en una barra para filtrar ese periodo.
+                            </p>
+                        </div>
+
+                        {errorTiempos ? (
+                            <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                                <AlertCircleIcon className="w-4 h-4 flex-shrink-0" /> No se pudieron leer los tiempos de SAP: {errorTiempos}
+                            </div>
+                        ) : tiemposOf === null ? (
+                            <div className="flex items-center justify-center gap-2 py-10 text-sm text-stone-500">
+                                <Loader2Icon className="w-5 h-5 animate-spin" /> Leyendo cambios de estado de SAP…
+                            </div>
+                        ) : (
+                            <>
+                                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
+                                    <Indicador titulo="Tiempo típico (mediana)" valor={formatoHoras(resTiempos.mediana)} nota={`${resTiempos.conOrden.toLocaleString('es-CO')} órdenes creadas`} />
+                                    <Indicador titulo="Tiempo promedio" valor={formatoHoras(resTiempos.promedio)} nota="Lo suben los casos más demorados" />
+                                    <Indicador
+                                        titulo="Orden en 24 h o menos"
+                                        valor={resTiempos.conOrden ? `${Math.round((resTiempos.en24 / resTiempos.conOrden) * 100)}%` : '—'}
+                                        nota={`${resTiempos.en24.toLocaleString('es-CO')} de ${resTiempos.conOrden.toLocaleString('es-CO')}`}
+                                    />
+                                    <Indicador
+                                        titulo="Confirmadas sin orden"
+                                        valor={resTiempos.sinOrden.toLocaleString('es-CO')}
+                                        nota={resTiempos.esperaMaxima === null ? 'Todas tienen orden' : `La más antigua espera ${formatoHoras(resTiempos.esperaMaxima)}`}
+                                        tono={resTiempos.sinOrden ? 'alerta' : undefined}
+                                    />
+                                    <Indicador titulo="Orden antes de confirmar" valor={resTiempos.ordenAntes.toLocaleString('es-CO')} nota="Se creó antes del cambio a Confirmada" />
+                                </div>
+
+                                <div className="h-72">
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <ComposedChart data={serieTiempo} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--c-linea)" />
+                                            <XAxis dataKey="etiqueta" tick={{ fontSize: 11, fill: 'var(--c-apagado)' }} axisLine={false} tickLine={false} minTickGap={8} />
+                                            <YAxis yAxisId="n" allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--c-apagado)' }} axisLine={false} tickLine={false} />
+                                            <YAxis yAxisId="h" orientation="right" tickFormatter={(v: number) => `${v} h`} tick={{ fontSize: 11, fill: 'var(--c-apagado)' }} axisLine={false} tickLine={false} />
+                                            <Tooltip
+                                                contentStyle={{ borderRadius: 12, border: '1px solid #e8e2d5', fontSize: 12 }}
+                                                formatter={(v: any, name: any) => (name === 'Mediana (horas)' ? formatoHoras(v === null ? null : Number(v)) : `${v} órdenes`)}
+                                            />
+                                            <Legend wrapperStyle={{ fontSize: 11 }} />
+                                            {RANGOS_TIEMPO.map((r, i) => (
+                                                <Bar
+                                                    key={r.clave}
+                                                    isAnimationActive={false}
+                                                    yAxisId="n"
+                                                    dataKey={r.clave}
+                                                    stackId="t"
+                                                    fill={r.color}
+                                                    radius={i === RANGOS_TIEMPO.length - 1 ? [6, 6, 0, 0] : undefined}
+                                                    maxBarSize={40}
+                                                    className="cursor-pointer"
+                                                    onClick={(d: any) => d?.payload?.clave && alternar(periodo, d.payload.clave as string, setPeriodo)}
+                                                >
+                                                    {serieTiempo.map((p) => <Cell key={String(p.clave)} fillOpacity={periodo === null || periodo === p.clave ? 1 : 0.3} />)}
+                                                </Bar>
+                                            ))}
+                                            <Line isAnimationActive={false} yAxisId="h" type="monotone" dataKey="Mediana" name="Mediana (horas)" stroke="var(--c-navy)" strokeWidth={2} dot={{ r: 2 }} connectNulls />
+                                        </ComposedChart>
+                                    </ResponsiveContainer>
+                                </div>
+
+                                <div>
+                                    <h4 className="text-xs font-bold text-brand-dark uppercase tracking-wider mb-2">Confirmadas sin orden de venta ({sinOrden.length})</h4>
+                                    <div className="overflow-x-auto max-h-80 overflow-y-auto">
+                                        <table className="w-full text-left border-collapse">
+                                            <thead className="sticky top-0">
+                                                <tr className="bg-cream-light">
+                                                    <th className={th}># OF</th>
+                                                    <th className={th}>Cliente</th>
+                                                    <th className={`${th} text-right`}>Valor antes de IVA</th>
+                                                    <th className={th}>Confirmada</th>
+                                                    <th className={`${th} text-right`}>Esperando</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {sinOrden.map((t) => {
+                                                    const o = ofertaPorNumero.get(t.docNum);
+                                                    const espera = horasEntre(t.confirmada, ahora);
+                                                    return (
+                                                        <tr key={t.docNum} className="border-t border-border text-sm">
+                                                            <td className="px-3 py-2 font-semibold text-brand-dark tabular-nums">{t.docNum}</td>
+                                                            <td className="px-3 py-2 text-stone-600 truncate max-w-[260px]">{o?.cliente || '—'}</td>
+                                                            <td className="px-3 py-2 text-right tabular-nums">{o ? dinero(o.totalAntesIva) : '—'}</td>
+                                                            <td className="px-3 py-2 tabular-nums text-stone-600">{fechaHora(t.confirmada)}</td>
+                                                            <td className={`px-3 py-2 text-right tabular-nums font-semibold ${espera > 24 ? 'text-[var(--c-alerta)]' : 'text-brand-dark'}`}>{formatoHoras(espera)}</td>
+                                                        </tr>
+                                                    );
+                                                })}
+                                                {!sinOrden.length && (
+                                                    <tr><td colSpan={5} className="px-3 py-6 text-center text-xs text-stone-400">Todas las confirmadas tienen orden de venta</td></tr>
+                                                )}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </>
+                        )}
                     </div>
 
                     <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
