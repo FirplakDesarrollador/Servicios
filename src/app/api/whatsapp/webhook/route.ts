@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+
+// Clave de servidor: estas rutas no llevan la sesión del usuario a Supabase y las tablas de WhatsApp no aceptan escrituras anónimas.
+const db = () => getSupabaseAdmin();
 import { getNextAssignedAsesor } from '@/lib/whatsappAssignment';
 
 // Helper to download media from Meta Graph API and upload to Supabase Storage
@@ -66,7 +69,7 @@ async function downloadAndSaveWhatsAppMedia(mediaId: string, mimeTypeFallback?: 
     const filePath = `incoming/${Date.now()}_${mediaId}.${ext}`;
 
     // 4. Upload to Supabase Storage
-    const { error: uploadError } = await supabase.storage
+    const { error: uploadError } = await db().storage
       .from('whatsapp-media')
       .upload(filePath, arrayBuffer, {
         contentType: mimeType,
@@ -78,7 +81,7 @@ async function downloadAndSaveWhatsAppMedia(mediaId: string, mimeTypeFallback?: 
       return null;
     }
 
-    const { data: publicData } = supabase.storage
+    const { data: publicData } = db().storage
       .from('whatsapp-media')
       .getPublicUrl(filePath);
 
@@ -228,7 +231,7 @@ export async function POST(request: Request) {
               }
 
               // Check if message was already created by our system (outbound message/template sent by us)
-              const { data: existingWam } = await supabase
+              const { data: existingWam } = await db()
                 .from('whatsapp_messages')
                 .select('id, sender')
                 .eq('wam_id', wam_id)
@@ -240,7 +243,7 @@ export async function POST(request: Request) {
               }
 
               // Find or create chat
-              let { data: chat, error: chatFindError } = await supabase
+              let { data: chat, error: chatFindError } = await db()
                 .from('whatsapp_chats')
                 .select('id, unread_count, responsable')
                 .eq('phone_number', wa_id)
@@ -250,8 +253,8 @@ export async function POST(request: Request) {
 
               if (!chat) {
                 // If chat did not exist, it's an incoming customer message -> auto-assign Round-Robin
-                const autoAssignedResponsable = await getNextAssignedAsesor();
-                const { data: newChat, error: createError } = await supabase
+                const autoAssignedResponsable = await getNextAssignedAsesor(db());
+                const { data: newChat, error: createError } = await db()
                   .from('whatsapp_chats')
                   .insert([{
                     phone_number: wa_id,
@@ -272,10 +275,10 @@ export async function POST(request: Request) {
                 // AUTO-ASSIGN: If the chat currently has no responsable assigned, assign via Round-Robin
                 let updatedResponsable = chat.responsable;
                 if (!chat.responsable) {
-                  updatedResponsable = await getNextAssignedAsesor();
+                  updatedResponsable = await getNextAssignedAsesor(db());
                 }
 
-                await supabase
+                await db()
                   .from('whatsapp_chats')
                   .update({
                     contact_name: contactName !== 'Unknown' ? contactName : undefined,
@@ -289,7 +292,7 @@ export async function POST(request: Request) {
 
               // Insert message
               if (chatId) {
-                await supabase
+                await db()
                   .from('whatsapp_messages')
                   .insert([{
                     chat_id: chatId,
@@ -314,7 +317,7 @@ export async function POST(request: Request) {
               const wam_id = status.id;
               const msgStatus = status.status; // sent, delivered, read, failed
 
-              await supabase
+              await db()
                 .from('whatsapp_messages')
                 .update({ status: msgStatus })
                 .eq('wam_id', wam_id);
@@ -322,7 +325,7 @@ export async function POST(request: Request) {
               // Motivo de la falla, aparte: si la columna aún no existe, el estado ya quedó guardado
               const error = status.errors?.[0];
               if (msgStatus === 'failed' && error) {
-                const { error: errMotivo } = await supabase
+                const { error: errMotivo } = await db()
                   .from('whatsapp_messages')
                   .update({
                     error_codigo: typeof error.code === 'number' ? error.code : null,

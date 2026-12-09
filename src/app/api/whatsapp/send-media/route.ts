@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
+import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+
+// Clave de servidor: estas rutas no llevan la sesión del usuario a Supabase y las tablas de WhatsApp no aceptan escrituras anónimas.
+const db = () => getSupabaseAdmin();
 import { exigirSesion } from '@/lib/sesionApi';
-import { supabase } from '@/lib/supabase';
 
 export async function POST(request: Request) {
   const rechazo = await exigirSesion(request);
@@ -36,7 +39,7 @@ export async function POST(request: Request) {
     }
 
     // 1. Get phone number
-    const { data: chat, error: chatError } = await supabase
+    const { data: chat, error: chatError } = await db()
       .from('whatsapp_chats')
       .select('phone_number')
       .eq('id', chat_id)
@@ -60,7 +63,7 @@ export async function POST(request: Request) {
       filename = `outgoing/${Date.now()}.${ext}`;
       nombreOriginal = f.name;
       tipoCrudo = f.type;
-      const { error: uploadError } = await supabase.storage
+      const { error: uploadError } = await db().storage
         .from('whatsapp-media')
         .upload(filename, await f.arrayBuffer(), { contentType: f.type.split(';')[0].trim(), upsert: false });
       if (uploadError) {
@@ -68,7 +71,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const { data: publicData } = supabase.storage.from('whatsapp-media').getPublicUrl(filename);
+    const { data: publicData } = db().storage.from('whatsapp-media').getPublicUrl(filename);
     const publicUrl = publicData.publicUrl;
 
     // 3. Determine WhatsApp media type
@@ -119,7 +122,7 @@ export async function POST(request: Request) {
     // 5. Save message to Supabase
     const textLabel = waType === 'image' ? 'Imagen' : waType === 'audio' ? 'Audio' : waType === 'video' ? 'Video' : 'Documento';
 
-    const { data: message } = await supabase
+    const { data: message } = await db()
       .from('whatsapp_messages')
       .insert([{
         ...(id ? { id } : {}),
@@ -137,7 +140,7 @@ export async function POST(request: Request) {
       .single();
 
     // 6. Update chat preview
-    await supabase
+    await db()
       .from('whatsapp_chats')
       .update({ last_message: textLabel, last_message_time: new Date().toISOString() })
       .eq('id', chat_id);

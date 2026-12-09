@@ -1,4 +1,5 @@
-import { supabase } from '@/lib/supabase';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { supabase as supabaseNavegador } from '@/lib/supabase';
 
 const DEFAULT_ASESORES = ['Xime', 'Tati', 'Andrey'];
 
@@ -20,7 +21,8 @@ export function normalizePhoneNumber(phone: string): string {
  * Uses a persistent counter (`whatsapp_assignment_state`) to guarantee strict 1-by-1 order:
  * Asesor 1 -> Asesor 2 -> Asesor 3 -> Asesor 1 -> Asesor 2...
  */
-export async function getNextAssignedAsesor(): Promise<string> {
+/** En rutas del servidor, pasar el cliente con clave de servidor (`getSupabaseAdmin()`). */
+export async function getNextAssignedAsesor(supabase: SupabaseClient = supabaseNavegador): Promise<string> {
   try {
     // 1. Fetch active asesores ordered by creation time / name
     let asesorNames: string[] = [];

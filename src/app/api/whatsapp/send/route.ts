@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
+import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+
+// Clave de servidor: estas rutas no llevan la sesión del usuario a Supabase y las tablas de WhatsApp no aceptan escrituras anónimas.
+const db = () => getSupabaseAdmin();
 import { exigirSesion } from '@/lib/sesionApi';
-import { supabase } from '@/lib/supabase';
 
 export async function POST(request: Request) {
   const rechazo = await exigirSesion(request);
@@ -14,7 +17,7 @@ export async function POST(request: Request) {
     }
 
     // 1. Get the phone number from chat_id
-    const { data: chat, error: chatError } = await supabase
+    const { data: chat, error: chatError } = await db()
       .from('whatsapp_chats')
       .select('phone_number')
       .eq('id', chat_id)
@@ -56,7 +59,7 @@ export async function POST(request: Request) {
     const wam_id = waData.messages?.[0]?.id;
 
     // 3. Save message to Supabase
-    const { data: message, error: messageError } = await supabase
+    const { data: message, error: messageError } = await db()
       .from('whatsapp_messages')
       .insert([
         {
@@ -77,7 +80,7 @@ export async function POST(request: Request) {
     }
 
     // 4. Update chat last_message and time
-    await supabase
+    await db()
       .from('whatsapp_chats')
       .update({
         last_message: text_body,
