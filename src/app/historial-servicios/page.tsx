@@ -372,7 +372,7 @@ export default function HistorialServiciosPage() {
                         </div>
 
                         {/* Búsqueda avanzada */}
-                        <div className="flex-1 min-w-[300px]">
+                        <div className="flex-1 min-w-0 basis-full sm:basis-auto sm:min-w-[300px]">
                             <label className="block text-sm font-semibold text-[var(--c-navy-texto)] mb-2">
                                 Búsqueda avanzada
                             </label>
@@ -383,7 +383,7 @@ export default function HistorialServiciosPage() {
                                     onChange={(e) => setSearchText(e.target.value)}
                                     onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
                                     placeholder="Ingrese texto a buscar..."
-                                    className="flex-1 px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-[var(--c-navy-texto)] focus:ring-2 focus:ring-[var(--c-navy-texto)]/20 outline-none transition-all text-slate-900 font-semibold"
+                                    className="flex-1 min-w-0 px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-[var(--c-navy-texto)] focus:ring-2 focus:ring-[var(--c-navy-texto)]/20 outline-none transition-all text-slate-900 font-semibold"
                                 />
                                 <button
                                     onClick={handleSearch}

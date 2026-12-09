@@ -213,20 +213,20 @@ export default function RolesManagementPage() {
                                 </div>
 
                                 {/* Modules Grid */}
-                                <div className="bg-white rounded-[2.5rem] p-8 shadow-xl shadow-slate-200/50 border border-white">
-                                    <div className="flex items-center justify-between mb-8">
+                                <div className="bg-white rounded-[2.5rem] p-5 sm:p-8 shadow-xl shadow-slate-200/50 border border-white">
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
                                         <h4 className="text-xl font-black text-slate-800 flex items-center gap-2 uppercase tracking-tight">
                                             <LayoutGrid className="w-5 h-5 text-brand" />
                                             Módulos del Sistema
                                         </h4>
-                                        <div className="relative">
+                                        <div className="relative w-full sm:w-auto">
                                             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                                             <input 
                                                 type="text"
                                                 placeholder="Buscar módulo..."
                                                 value={searchTerm}
                                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                                className="pl-9 pr-4 py-2 bg-slate-100 rounded-xl text-xs font-medium focus:ring-2 focus:ring-brand/20 outline-none w-64"
+                                                className="pl-9 pr-4 py-2 bg-slate-100 rounded-xl text-xs font-medium focus:ring-2 focus:ring-brand/20 outline-none w-full sm:w-64"
                                             />
                                         </div>
                                     </div>
