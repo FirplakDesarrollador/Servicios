@@ -354,7 +354,7 @@ export default function OfertasMac() {
                     )}
 
                     {/* KPIs */}
-                    <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,170px))] gap-3">
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-3">
                         <Indicador titulo="Ofertas ingresadas" valor={resumen.total.toLocaleString('es-CO')} nota={resumen.canceladas ? `${resumen.canceladas} canceladas aparte` : 'En el periodo'} />
                         <Indicador titulo="Promedio por día" valor={uno(resumen.porDiaHabil)} nota="Por día hábil" />
                         <Indicador titulo="Promedio semanal" valor={uno(resumen.porSemana)} nota={dineroCorto(resumen.valorPorSemana) + ' / semana'} />
@@ -390,7 +390,7 @@ export default function OfertasMac() {
                         )}
                         {errorCorreos && <p className="mb-3 text-xs text-red-700">{errorCorreos}</p>}
                         {avisoSync && <p className="mb-3 text-xs text-[var(--c-oliva-texto)]">{avisoSync}</p>}
-                        <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,170px))] gap-3">
+                        <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-3">
                             <Indicador titulo="Respuesta al asesor" valor={formatoHoras(tiempos.horasRespuesta)} nota={`Promedio · ${tiempos.medidas} medidas`} />
                             <Indicador titulo="Correo → creada en SAP" valor={tiempos.diasSap === null ? '—' : `${uno(tiempos.diasSap)} días`} nota="Días hábiles promedio" />
                             <Indicador titulo="Ofertas con correo" valor={tiempos.conCorreo.toLocaleString('es-CO')} nota={pct(tiempos.conCorreo)} />
@@ -471,7 +471,7 @@ export default function OfertasMac() {
                             </div>
                         ) : (
                             <>
-                                <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,170px))] gap-3">
+                                <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-3">
                                     <Indicador titulo="Tiempo típico (mediana)" valor={formatoHoras(resTiempos.mediana)} nota={`${resTiempos.conOrden.toLocaleString('es-CO')} órdenes creadas`} />
                                     <Indicador titulo="Tiempo promedio" valor={formatoHoras(resTiempos.promedio)} nota="Lo suben los casos más demorados" />
                                     <Indicador
