@@ -58,25 +58,18 @@ const dineroCorto = (v: number) => {
 };
 const uno = (v: number) => v.toLocaleString('es-CO', { maximumFractionDigits: 1 });
 
-function Indicador({ titulo, valor, nota, tono, onClick, activo, compacta }: {
+function Indicador({ titulo, valor, nota, tono, onClick, activo }: {
     titulo: string; valor: string; nota?: string; tono?: 'alerta'; onClick?: () => void; activo?: boolean;
-    /** Más pequeña y con el contenido centrado. */
-    compacta?: boolean;
 }) {
     const contenido = (
         <>
-            <p className={compacta ? 'text-[11px] text-stone-500' : 'text-xs text-stone-500'}>{titulo}</p>
-            <p className={`mt-1 ${compacta ? 'text-xl' : 'text-2xl'} font-semibold tabular-nums truncate ${tono === 'alerta' ? 'text-[var(--c-alerta)]' : 'text-brand-dark'}`}>{valor}</p>
-            {nota && <p className={`mt-0.5 ${compacta ? 'text-[10px] leading-snug' : 'text-[11px]'} text-stone-500`}>{nota}</p>}
+            <p className="text-[11px] text-stone-500">{titulo}</p>
+            <p className={`mt-1 max-w-full text-xl font-semibold tabular-nums truncate ${tono === 'alerta' ? 'text-[var(--c-alerta)]' : 'text-brand-dark'}`}>{valor}</p>
+            {nota && <p className="mt-0.5 text-[10px] leading-snug text-stone-500">{nota}</p>}
         </>
     );
-    if (!onClick) {
-        return (
-            <div className={`${tarjeta} min-w-0 ${compacta ? 'px-3 py-3 text-center flex flex-col items-center justify-center' : 'p-4'}`}>
-                {contenido}
-            </div>
-        );
-    }
+    const base = `${tarjeta} min-w-0 px-3 py-3 text-center flex flex-col items-center justify-center`;
+    if (!onClick) return <div className={base}>{contenido}</div>;
     // Tarjeta que filtra: se resalta cuando su filtro está activo
     return (
         <button
@@ -84,7 +77,7 @@ function Indicador({ titulo, valor, nota, tono, onClick, activo, compacta }: {
             onClick={onClick}
             aria-pressed={!!activo}
             title={activo ? 'Quitar filtro' : 'Filtrar por esto'}
-            className={`${tarjeta} p-4 min-w-0 text-left cursor-pointer transition-colors hover:border-[var(--c-navy)]/40 ${activo ? 'ring-2 ring-[var(--c-navy)] border-transparent' : ''}`}
+            className={`${base} cursor-pointer transition-colors hover:border-[var(--c-navy)]/40 ${activo ? 'ring-2 ring-[var(--c-navy)] border-transparent' : ''}`}
         >
             {contenido}
         </button>
@@ -479,20 +472,20 @@ export default function OfertasMac() {
                         ) : (
                             <>
                                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                                    <Indicador compacta titulo="Tiempo típico (mediana)" valor={formatoHoras(resTiempos.mediana)} nota={`${resTiempos.conOrden.toLocaleString('es-CO')} órdenes creadas`} />
-                                    <Indicador compacta titulo="Tiempo promedio" valor={formatoHoras(resTiempos.promedio)} nota="Lo suben los casos más demorados" />
+                                    <Indicador titulo="Tiempo típico (mediana)" valor={formatoHoras(resTiempos.mediana)} nota={`${resTiempos.conOrden.toLocaleString('es-CO')} órdenes creadas`} />
+                                    <Indicador titulo="Tiempo promedio" valor={formatoHoras(resTiempos.promedio)} nota="Lo suben los casos más demorados" />
                                     <Indicador
-                                        compacta titulo="Orden en 24 h o menos"
+                                        titulo="Orden en 24 h o menos"
                                         valor={resTiempos.conOrden ? `${Math.round((resTiempos.en24 / resTiempos.conOrden) * 100)}%` : '—'}
                                         nota={`${resTiempos.en24.toLocaleString('es-CO')} de ${resTiempos.conOrden.toLocaleString('es-CO')}`}
                                     />
                                     <Indicador
-                                        compacta titulo="Confirmadas sin orden"
+                                        titulo="Confirmadas sin orden"
                                         valor={resTiempos.sinOrden.toLocaleString('es-CO')}
                                         nota={resTiempos.esperaMaxima === null ? 'Todas tienen orden' : `La más antigua espera ${formatoHoras(resTiempos.esperaMaxima)}`}
                                         tono={resTiempos.sinOrden ? 'alerta' : undefined}
                                     />
-                                    <Indicador compacta titulo="Orden antes de confirmar" valor={resTiempos.ordenAntes.toLocaleString('es-CO')} nota="Se creó antes del cambio a Confirmada" />
+                                    <Indicador titulo="Orden antes de confirmar" valor={resTiempos.ordenAntes.toLocaleString('es-CO')} nota="Se creó antes del cambio a Confirmada" />
                                 </div>
 
                                 <div className="h-72">
