@@ -498,7 +498,7 @@ export default function OfertasMac() {
                                                 contentStyle={{ borderRadius: 12, border: '1px solid #e8e2d5', fontSize: 12 }}
                                                 formatter={(v: any, name: any) => (name === 'Mediana (horas)' ? formatoHoras(v === null ? null : Number(v)) : `${v} órdenes`)}
                                             />
-                                            <Legend wrapperStyle={{ fontSize: 11 }} />
+                                            <Legend wrapperStyle={{ fontSize: 11 }} itemSorter={null} />
                                             {RANGOS_TIEMPO.map((r, i) => (
                                                 <Bar
                                                     key={r.clave}
