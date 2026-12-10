@@ -2,11 +2,11 @@
 // La URL del túnel cambia cuando se reinicia cloudflared: se actualiza en API_SAP_URL, no en el código.
 export async function fetchApiSap(path: string, timeoutMs = 120000): Promise<any[]> {
   const baseUrl = process.env.API_SAP_URL;
-  // La llave va en CONEXION_CON_SAP (con "Bearer " delante). API_SAP_KEY queda como respaldo
+  // La llave va en SAP_TIEMPO (con "Bearer " delante). API_SAP_KEY queda como respaldo
   // mientras se cambia el nombre en Vercel.
-  const apiKey = process.env.CONEXION_CON_SAP || process.env.API_SAP_KEY;
+  const apiKey = process.env.SAP_TIEMPO || process.env.API_SAP_KEY;
   if (!baseUrl || !apiKey) {
-    throw new Error('Faltan las variables API_SAP_URL o CONEXION_CON_SAP');
+    throw new Error('Faltan las variables API_SAP_URL o SAP_TIEMPO');
   }
 
   const res = await fetch(`${baseUrl.replace(/\/+$/, '')}${path}`, {
