@@ -49,7 +49,8 @@ function LoginContent() {
                 localStorage.setItem('portalType', 'interno');
             }
 
-            router.push(destinoSeguro(searchParams.get('next')));
+            // replace: que el login no quede en el historial y "atrás" no regrese a él
+            router.replace(destinoSeguro(searchParams.get('next')));
             router.refresh();
         } catch (err: any) {
             setError(err.message || 'Ocurrió un error al iniciar sesión');

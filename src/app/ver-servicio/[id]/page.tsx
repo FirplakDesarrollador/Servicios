@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
+import { createPortal } from 'react-dom';
 import { supabase } from '@/lib/supabase';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format, startOfWeek, addDays, subDays, isSameDay, isWithinInterval } from 'date-fns';
@@ -709,7 +710,18 @@ export default function VerServicioPage() {
                 <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
                     <div className="flex items-center gap-4">
                         <button
-                            onClick={() => router.back()}
+                            onClick={() => {
+                                // Si se llegó navegando dentro de la app, volver atrás. Si esta página fue la
+                                // que se cargó en la pestaña (pestaña nueva, enlace directo o tras el login),
+                                // no hay a dónde volver dentro de la app: ir al listado.
+                                const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+                                const cargaDirecta = !nav || new URL(nav.name).pathname === window.location.pathname;
+                                if (!cargaDirecta && window.history.length > 1) {
+                                    router.back();
+                                } else {
+                                    router.push(service.estado === false ? '/servicios-cerrados' : '/servicios-abiertos');
+                                }
+                            }}
                             className="p-2 hover:bg-slate-100 rounded-md transition-colors"
                         >
                             <ArrowLeft className="w-5 h-5 text-slate-500" />
@@ -1908,20 +1920,51 @@ function AgendamientoTab({ service, technicians, currentUser, onRefresh }: { ser
         return getNextDays(selectedWeekStart, 4);
     }, [selectedWeekStart]);
 
-    const isSlotOccupied = (day: Date, timeStr: string) => {
+    const getSlotVisitas = (day: Date, timeStr: string): Visita[] => {
         const [h, m] = timeStr.split(':').map(Number);
         const slotStart = new Date(day);
         slotStart.setHours(h, m, 0, 0);
         const slotEnd = new Date(slotStart.getTime() + 30 * 60000);
 
         const dayVisitas = filterVisitasByDate(techVisitas, day);
-        return dayVisitas.some(v => {
+        return dayVisitas.filter(v => {
             if (!v.fecha_hora_inicio || !v.fecha_hora_fin) return false;
             const vStart = parseLocalTimestamp(v.fecha_hora_inicio);
             const vEnd = parseLocalTimestamp(v.fecha_hora_fin);
             if (!vStart || !vEnd) return false;
             return (slotStart < vEnd && slotEnd > vStart);
         });
+    };
+
+    const isSlotOccupied = (day: Date, timeStr: string) => getSlotVisitas(day, timeStr).length > 0;
+
+    // Detalle del servicio que bloquea un horario ocupado
+    const [bloqueoInfo, setBloqueoInfo] = useState<{
+        slotLabel: string;
+        visitas: Visita[];
+        servicios: Record<number, any>;
+        loading: boolean;
+    } | null>(null);
+
+    const handleOccupiedSlotClick = async (day: Date, timeStr: string) => {
+        const visitas = getSlotVisitas(day, timeStr);
+        if (visitas.length === 0) return;
+        const slotLabel = `${format(day, "EEEE d 'de' MMMM", { locale: es })} · ${timeStr}`;
+        setBloqueoInfo({ slotLabel, visitas, servicios: {}, loading: true });
+
+        const servicioIds: number[] = Array.from(
+            new Set(visitas.map(v => v.servicio_id).filter((sid): sid is number => sid != null))
+        );
+        const servicios: Record<number, any> = {};
+        if (servicioIds.length > 0) {
+            const { data, error } = await supabase
+                .from('query_servicios')
+                .select('id, consecutivo, tipo_de_servicio, cliente_nombre, consumidor_contacto, consumidor_ciudad, estado')
+                .in('id', servicioIds);
+            if (error) console.error('Error fetching blocking services:', error);
+            (data || []).forEach((s: any) => { servicios[s.id] = s; });
+        }
+        setBloqueoInfo(prev => prev && prev.slotLabel === slotLabel ? { ...prev, servicios, loading: false } : prev);
     };
 
     const handleSelectSlot = (day: Date, timeStr: string) => {
@@ -2513,10 +2556,14 @@ function AgendamientoTab({ service, technicians, currentUser, onRefresh }: { ser
                                                             const isHour = m === 0;
 
                                                             return (
-                                                                <button key={tIdx} disabled={occupied || isClosed} onClick={() => handleSelectSlot(day, time)}
+                                                                <button key={tIdx} disabled={!occupied && isClosed}
+                                                                    onClick={() => occupied ? handleOccupiedSlotClick(day, time) : handleSelectSlot(day, time)}
+                                                                    title={occupied ? 'Ver el servicio que ocupa este horario' : undefined}
                                                                     className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition-all group ${
-                                                                        occupied || isClosed
-                                                                            ? 'bg-red-50/80 cursor-not-allowed' 
+                                                                        occupied
+                                                                            ? 'bg-red-50/80 cursor-pointer hover:bg-red-100/80'
+                                                                            : isClosed
+                                                                            ? 'bg-red-50/80 cursor-not-allowed'
                                                                             : isSelected 
                                                                                 ? `${color.light} ring-1 ring-inset ring-current/10 ${color.accent}` 
                                                                                 : 'hover:bg-slate-50 active:bg-slate-100'
@@ -2555,6 +2602,80 @@ function AgendamientoTab({ service, technicians, currentUser, onRefresh }: { ser
                             </div>
                         )}
 
+                        {bloqueoInfo && typeof document !== 'undefined' && createPortal(
+                            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4"
+                                onClick={() => setBloqueoInfo(null)}>
+                                <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden"
+                                    onClick={e => e.stopPropagation()}>
+                                    <div className="px-5 py-4 bg-red-50 border-b border-red-100 flex items-start justify-between gap-3">
+                                        <div className="flex items-start gap-3">
+                                            <div className="w-9 h-9 rounded-xl bg-red-100 flex items-center justify-center flex-shrink-0">
+                                                <Lock className="w-4 h-4 text-red-500" />
+                                            </div>
+                                            <div>
+                                                <p className="text-[10px] font-bold text-red-400 uppercase tracking-widest">Horario ocupado</p>
+                                                <p className="text-sm font-black text-slate-700 capitalize">{bloqueoInfo.slotLabel}</p>
+                                            </div>
+                                        </div>
+                                        <button onClick={() => setBloqueoInfo(null)} className="text-slate-400 hover:text-slate-600" aria-label="Cerrar">
+                                            <XCircle className="w-5 h-5" />
+                                        </button>
+                                    </div>
+                                    <div className="p-4 space-y-3 max-h-[60vh] overflow-y-auto">
+                                        {bloqueoInfo.loading ? (
+                                            <div className="flex items-center justify-center gap-2 py-6 text-slate-400">
+                                                <Loader2 className="w-4 h-4 animate-spin" />
+                                                <span className="text-xs font-bold uppercase tracking-widest">Cargando...</span>
+                                            </div>
+                                        ) : bloqueoInfo.visitas.map(v => {
+                                            const s = v.servicio_id != null ? bloqueoInfo.servicios[v.servicio_id] : null;
+                                            const vStart = v.fecha_hora_inicio ? parseLocalTimestamp(v.fecha_hora_inicio) : null;
+                                            const vEnd = v.fecha_hora_fin ? parseLocalTimestamp(v.fecha_hora_fin) : null;
+                                            const rango = vStart && vEnd ? `${format(vStart, 'HH:mm')} - ${format(vEnd, 'HH:mm')}` : '';
+                                            const esEste = v.servicio_id === service.id;
+                                            const href = s ? `/ver-servicio/${encodeURIComponent(s.consecutivo || s.id)}` : v.servicio_id != null ? `/ver-servicio/${v.servicio_id}` : null;
+
+                                            const contenido = (
+                                                <>
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <p className="text-sm font-black text-slate-700">
+                                                            {s?.consecutivo || (v.servicio_id != null ? `Servicio ${v.servicio_id}` : (v.nombre || (v.personal ? 'Bloqueo personal' : 'Bloqueo de agenda')))}
+                                                        </p>
+                                                        {href && <ExternalLink className="w-4 h-4 text-brand flex-shrink-0" />}
+                                                    </div>
+                                                    {esEste && <p className="text-[10px] font-bold text-amber-600 uppercase tracking-widest">Es este mismo servicio</p>}
+                                                    {s?.tipo_de_servicio && <p className="text-xs text-slate-500">{s.tipo_de_servicio}</p>}
+                                                    {(s?.cliente_nombre || s?.consumidor_contacto) && (
+                                                        <p className="text-xs text-slate-500">
+                                                            {[s.consumidor_contacto, s.cliente_nombre].filter(Boolean).join(' · ')}
+                                                            {s.consumidor_ciudad ? ` · ${s.consumidor_ciudad}` : ''}
+                                                        </p>
+                                                    )}
+                                                    {!s && v.servicio_id == null && v.nombre && v.personal && <p className="text-xs text-slate-500">Bloqueo personal</p>}
+                                                    {rango && (
+                                                        <p className="text-[11px] font-mono font-bold text-slate-400 flex items-center gap-1">
+                                                            <Clock className="w-3 h-3" /> {rango}
+                                                        </p>
+                                                    )}
+                                                </>
+                                            );
+
+                                            return href ? (
+                                                <a key={v.id} href={href} target="_blank" rel="noopener noreferrer"
+                                                    className="block rounded-xl border border-slate-100 p-3 space-y-1 hover:border-brand/40 hover:bg-slate-50 transition-colors">
+                                                    {contenido}
+                                                </a>
+                                            ) : (
+                                                <div key={v.id} className="rounded-xl border border-slate-100 p-3 space-y-1">
+                                                    {contenido}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            </div>,
+                            document.body
+                        )}
 
                     </motion.div>
                 ) : (
