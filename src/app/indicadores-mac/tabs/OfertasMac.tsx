@@ -84,6 +84,29 @@ function Indicador({ titulo, valor, nota, tono, onClick, activo }: {
     );
 }
 
+// Última respuesta de SAP guardada en el navegador por rango de fechas: la hoja la muestra al instante
+// y la refresca por detrás (leer de SAP tarda varios segundos, más si hay que iniciar sesión).
+const CACHE_OFERTAS = 'ofertas_mac_cache_v1';
+function leerCache<T>(clave: string): T | null {
+    try {
+        const todo = JSON.parse(localStorage.getItem(CACHE_OFERTAS) || '{}');
+        return (todo[clave] as T) ?? null;
+    } catch {
+        return null;
+    }
+}
+function guardarCache(clave: string, valor: unknown) {
+    try {
+        const todo = JSON.parse(localStorage.getItem(CACHE_OFERTAS) || '{}');
+        todo[clave] = valor;
+        localStorage.setItem(CACHE_OFERTAS, JSON.stringify(todo));
+    } catch {
+        // Sin espacio o sin localStorage: se borra la caché y se sigue sin ella
+        try { localStorage.removeItem(CACHE_OFERTAS); } catch { /* nada */ }
+    }
+}
+interface CacheOfertas { ofertas: OfertaIndicador[]; usuarios: Record<number, string>; campoEstado: string | null }
+
 /** Hoja Ofertas: ingreso de ofertas de venta en SAP (cuántas, por cuánto y cuántas quedan confirmadas o pendientes). */
 export default function OfertasMac() {
     const hoy = new Date();
@@ -109,6 +132,13 @@ export default function OfertasMac() {
         let vivo = true;
         setCargando(true);
         setError(null);
+        const clave = `ofertas|${desde}|${hasta}`;
+        const guardado = leerCache<CacheOfertas>(clave);
+        if (guardado) {
+            setOfertas(guardado.ofertas);
+            setUsuarios(guardado.usuarios);
+            setCampoEstado(guardado.campoEstado);
+        }
         fetchConSesion(`/api/sap/ofertas-indicadores?desde=${desde}&hasta=${hasta}`)
             .then(async (r) => {
                 const j = await r.json();
@@ -117,6 +147,7 @@ export default function OfertasMac() {
                 setOfertas(j.ofertas as OfertaIndicador[]);
                 setUsuarios(j.usuarios || {});
                 setCampoEstado(j.campoEstado ?? null);
+                guardarCache(clave, { ofertas: j.ofertas, usuarios: j.usuarios || {}, campoEstado: j.campoEstado ?? null });
             })
             .catch((e: Error) => vivo && setError(e.message))
             .finally(() => vivo && setCargando(false));
@@ -130,11 +161,16 @@ export default function OfertasMac() {
         if (!desde || !hasta || desde > hasta) return;
         let vivo = true;
         setErrorTiempos(null);
+        const clave = `tiempos|${desde}|${hasta}`;
+        const guardado = leerCache<TiempoOferta[]>(clave);
+        if (guardado) setTiemposOf(guardado);
         fetchConSesion(`/api/sap/ofertas-tiempos?desde=${desde}&hasta=${hasta}`)
             .then(async (r) => {
                 const j = await r.json();
                 if (!r.ok || !j.success) throw new Error(j.error || `Error ${r.status}`);
-                if (vivo) setTiemposOf(j.tiempos as TiempoOferta[]);
+                if (!vivo) return;
+                setTiemposOf(j.tiempos as TiempoOferta[]);
+                guardarCache(clave, j.tiempos);
             })
             .catch((e: Error) => vivo && setErrorTiempos(e.message));
         return () => { vivo = false; };
@@ -305,7 +341,7 @@ export default function OfertasMac() {
                     className="h-9 px-3 rounded-lg border border-border text-sm text-brand-dark hover:bg-cream-light inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer"
                 >
                     {cargando ? <Loader2Icon className="w-4 h-4 animate-spin" /> : <RefreshCwIcon className="w-4 h-4" />}
-                    Actualizar desde SAP
+                    {cargando && ofertas !== null ? 'Actualizando desde SAP…' : 'Actualizar desde SAP'}
                 </button>
                 <p className="text-[11px] text-stone-400 ml-auto max-w-md">
                     Ofertas de venta de SAP por fecha de creación. Valores antes de IVA; las canceladas no cuentan.
