@@ -427,7 +427,7 @@ export default function OfertasMac() {
                         {errorCorreos && <p className="mb-3 text-xs text-red-700">{errorCorreos}</p>}
                         {avisoSync && <p className="mb-3 text-xs text-[var(--c-oliva-texto)]">{avisoSync}</p>}
                         <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-3">
-                            <Indicador titulo="Respuesta al asesor" valor={formatoHoras(tiempos.horasRespuesta)} nota={`Promedio · ${tiempos.medidas} medidas`} />
+                            <Indicador titulo="Respuesta al asesor" valor={formatoHoras(tiempos.horasRespuesta)} nota={`Horas hábiles (8 a. m.–4 p. m.) · ${tiempos.medidas} medidas`} />
                             <Indicador titulo="Correo → creada en SAP" valor={tiempos.diasSap === null ? '—' : `${uno(tiempos.diasSap)} días`} nota="Días hábiles promedio" />
                             <Indicador titulo="Ofertas con correo" valor={tiempos.conCorreo.toLocaleString('es-CO')} nota={pct(tiempos.conCorreo)} />
                             <Indicador titulo="Ofertas sin correo" valor={tiempos.sinCorreo.toLocaleString('es-CO')} nota="No se encontró la respuesta" />

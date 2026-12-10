@@ -161,9 +161,32 @@ const HORA_MS = 3600000;
 /** Fecha 'AAAA-MM-DD' en hora de Colombia (UTC-5) de un instante ISO. */
 const fechaColombia = (iso: string) => new Date(new Date(iso).getTime() - 5 * HORA_MS).toISOString().slice(0, 10);
 
+// Jornada de cotizaciones: lunes a viernes sin festivos, de 8:00 a 16:00 (hora Colombia).
+// Lo que llega después de las 16:00 empieza a contar al día hábil siguiente a las 8:00.
+const INICIO_JORNADA = 8;
+const FIN_JORNADA = 16;
+
+/** Horas hábiles de la jornada de cotizaciones entre dos instantes ISO. */
+export function horasHabiles(desdeIso: string, hastaIso: string): number {
+    // Corridos a hora Colombia: los campos UTC de estas fechas son la hora local
+    const a = new Date(desdeIso).getTime() - 5 * HORA_MS;
+    const b = new Date(hastaIso).getTime() - 5 * HORA_MS;
+    if (!(b > a)) return 0;
+    let total = 0;
+    for (let dia = Math.floor(a / DIA_MS) * DIA_MS; dia < b; dia += DIA_MS) {
+        const f = new Date(dia);
+        if (!isBusinessDay(new Date(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate()))) continue;
+        const ini = Math.max(a, dia + INICIO_JORNADA * HORA_MS);
+        const fin = Math.min(b, dia + FIN_JORNADA * HORA_MS);
+        if (fin > ini) total += fin - ini;
+    }
+    return total / HORA_MS;
+}
+
 /**
  * Cruza cada oferta con la primera respuesta "Oferta de venta n° ####" de cotizaciones@.
- * - Respuesta: horas calendario desde que el asesor envió el correo hasta la respuesta.
+ * - Respuesta: horas hábiles (8:00–16:00, lunes a viernes sin festivos) desde que el asesor envió el correo
+ *   hasta la respuesta.
  * - Ingreso a SAP: días hábiles desde el día del correo hasta el día de creación de la oferta.
  */
 export function tiemposDesdeCorreo(ofertas: OfertaIndicador[], correos: FilaOfertaCorreo[]) {
@@ -180,8 +203,9 @@ export function tiemposDesdeCorreo(ofertas: OfertaIndicador[], correos: FilaOfer
         if (!c) continue;
         conCorreo++;
         if (!c.fecha_correo_asesor) continue;
-        const horas = (new Date(c.fecha_respuesta).getTime() - new Date(c.fecha_correo_asesor).getTime()) / HORA_MS;
-        if (horas >= 0 && horas < 24 * 60) horasRespuesta.push(horas); // fuera de rango = fecha mal leída
+        const corridas = (new Date(c.fecha_respuesta).getTime() - new Date(c.fecha_correo_asesor).getTime()) / HORA_MS;
+        // Fuera de rango = fecha mal leída
+        if (corridas >= 0 && corridas < 24 * 60) horasRespuesta.push(horasHabiles(c.fecha_correo_asesor, c.fecha_respuesta));
         const desde = aFecha(fechaColombia(c.fecha_correo_asesor));
         const hasta = aFecha(o.creacion);
         if (hasta >= desde) diasSap.push(getBusinessDaysDifference(desde, hasta));
