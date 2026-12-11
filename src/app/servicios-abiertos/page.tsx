@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, Suspense } from 'react';
+import { useEffect, useMemo, useState, Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -56,6 +56,7 @@ function ServiciosAbiertosContent() {
     const [filterStatus, setFilterStatus] = useState(searchParams.get('st') || '');
     const [filterTechnician, setFilterTechnician] = useState(searchParams.get('tech') || '');
     const [filterMacAdvisor, setFilterMacAdvisor] = useState(searchParams.get('mac') || '');
+    const [filterCoordinator, setFilterCoordinator] = useState(searchParams.get('coord') || '');
     const [showUnassignedOnly, setShowUnassignedOnly] = useState(searchParams.get('unassigned') === 'true');
     const [assigningMacService, setAssigningMacService] = useState<any>(null);
     const [isUpdatingMac, setIsUpdatingMac] = useState(false);
@@ -76,6 +77,7 @@ function ServiciosAbiertosContent() {
         if (filterStatus) params.set('st', filterStatus);
         if (filterTechnician) params.set('tech', filterTechnician);
         if (filterMacAdvisor) params.set('mac', filterMacAdvisor);
+        if (filterCoordinator) params.set('coord', filterCoordinator);
         if (showUnassignedOnly) params.set('unassigned', 'true');
         if (currentPage > 1) params.set('p', currentPage.toString());
 
@@ -86,7 +88,7 @@ function ServiciosAbiertosContent() {
             const nextUrl = nextQuery ? `?${nextQuery}` : '/servicios-abiertos';
             router.replace(nextUrl, { scroll: false });
         }
-    }, [searchTerm, filterDateStart, filterDateEnd, filterStatus, filterTechnician, filterMacAdvisor, showUnassignedOnly, currentPage, router, searchParams]);
+    }, [searchTerm, filterDateStart, filterDateEnd, filterStatus, filterTechnician, filterMacAdvisor, filterCoordinator, showUnassignedOnly, currentPage, router, searchParams]);
 
     useEffect(() => {
         const init = async () => {
@@ -166,6 +168,16 @@ function ServiciosAbiertosContent() {
         init();
     }, []);
 
+    // Coordinadoras presentes en los servicios cargados (sin repetir, orden alfabético)
+    const coordinators = useMemo(() => {
+        const nombres = new Map<string, string>();
+        services.forEach((s: any) => {
+            const nombre = String(s.coordinadorNombre || '').trim();
+            if (nombre && !nombres.has(nombre.toLowerCase())) nombres.set(nombre.toLowerCase(), nombre);
+        });
+        return Array.from(nombres.values()).sort((a, b) => a.localeCompare(b, 'es'));
+    }, [services]);
+
     // Filtering logic
     useEffect(() => {
         let result = [...services];
@@ -216,6 +228,12 @@ function ServiciosAbiertosContent() {
             );
         }
 
+        if (filterCoordinator) {
+            result = result.filter(s =>
+                (s.coordinadorNombre || '').toLowerCase().trim() === filterCoordinator.toLowerCase().trim()
+            );
+        }
+
         if (showUnassignedOnly) {
             // Filter by warranty/broken service types without MAC advisor assigned
             const warrantyTypes = [
@@ -235,7 +253,7 @@ function ServiciosAbiertosContent() {
 
         setFilteredServices(result);
         setCurrentPage(1); // Reset to first page on filter change
-    }, [searchTerm, filterDateStart, filterDateEnd, filterStatus, filterTechnician, filterMacAdvisor, showUnassignedOnly, services]);
+    }, [searchTerm, filterDateStart, filterDateEnd, filterStatus, filterTechnician, filterMacAdvisor, filterCoordinator, showUnassignedOnly, services]);
 
     const handleClearFilters = () => {
         setSearchTerm('');
@@ -244,6 +262,7 @@ function ServiciosAbiertosContent() {
         setFilterStatus('');
         setFilterTechnician('');
         setFilterMacAdvisor('');
+        setFilterCoordinator('');
         setShowUnassignedOnly(false);
         setCurrentPage(1);
         setFilterKey(prev => prev + 1); // Forzar re-render de los inputs
@@ -460,6 +479,21 @@ function ServiciosAbiertosContent() {
                                 <option value="">Todos los asesores MAC</option>
                                 {macAdvisors.map(mac => (
                                     <option key={mac.id} value={mac.id}>{mac.display_name}</option>
+                                ))}
+                            </select>
+                        </div>
+
+                        {/* Coordinator */}
+                        <div className="flex flex-col gap-2">
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider ml-1">Filtrar por coordinadora</label>
+                            <select
+                                className="w-full bg-slate-50 border-none rounded-2xl py-3 px-4 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-brand/20 transition-all appearance-none cursor-pointer"
+                                value={filterCoordinator}
+                                onChange={(e) => setFilterCoordinator(e.target.value)}
+                            >
+                                <option value="">Todas las coordinadoras</option>
+                                {coordinators.map(nombre => (
+                                    <option key={nombre} value={nombre}>{nombre}</option>
                                 ))}
                             </select>
                         </div>
