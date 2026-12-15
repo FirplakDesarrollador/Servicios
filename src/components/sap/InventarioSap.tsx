@@ -113,12 +113,97 @@ function TablaAlmacenes({ articulo }: { articulo: ArticuloDetalle }) {
   );
 }
 
-type Pestana = 'stock' | 'general' | 'ventas' | 'planificacion';
+interface LineaLdm {
+  Codigo: string;
+  Descripcion: string;
+  UnidadMedida: string;
+  Nivel: number;
+  Cantidad: number;
+}
+
+/** Lista de materiales multinivel del artículo (estructura de SAP, sin costos). Se pide al abrir la pestaña. */
+function ListaMateriales({ codigo }: { codigo: string }) {
+  const [lineas, setLineas] = useState<LineaLdm[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [soloPrimerNivel, setSoloPrimerNivel] = useState(false);
+
+  useEffect(() => {
+    const control = new AbortController();
+    setLineas(null);
+    setError(null);
+    const c = encodeURIComponent(codigo);
+    fetchConSesion(`/api/sap/ldm-costos?code1=${c}&code2=${c}&costos=0`, { signal: control.signal })
+      .then(async (r) => {
+        const j = await r.json();
+        if (!r.ok || !Array.isArray(j)) throw new Error(j?.error || 'No se pudo cargar la lista de materiales.');
+        // La primera fila es el propio artículo
+        setLineas((j as LineaLdm[]).slice(1));
+      })
+      .catch((e) => { if (e.name !== 'AbortError') setError(e.message || 'No se pudo conectar con SAP. Intenta de nuevo.'); });
+    return () => control.abort();
+  }, [codigo]);
+
+  if (error) return <Mensaje texto={error} />;
+  if (!lineas) return <Mensaje icono={Loader2} girando texto="Cargando lista de materiales desde SAP…" />;
+  if (lineas.length === 0) return <p className="py-8 text-sm text-center text-stone-500">Este artículo no tiene lista de materiales en SAP.</p>;
+
+  const tieneSubniveles = lineas.some((l) => l.Nivel > 2);
+  const visibles = soloPrimerNivel ? lineas.filter((l) => l.Nivel === 2) : lineas;
+  const primerNivel = lineas.filter((l) => l.Nivel === 2).length;
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <p className="text-xs text-stone-500">
+          {primerNivel} componente{primerNivel === 1 ? '' : 's'} directo{primerNivel === 1 ? '' : 's'}
+          {tieneSubniveles ? ` · ${lineas.length} líneas con subensambles` : ''} · cantidades por 1 unidad
+        </p>
+        {tieneSubniveles && (
+          <label className="inline-flex items-center gap-2 text-xs text-stone-600 cursor-pointer">
+            <input type="checkbox" checked={soloPrimerNivel} onChange={(e) => setSoloPrimerNivel(e.target.checked)} />
+            Solo primer nivel
+          </label>
+        )}
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr className="text-[11px] text-stone-500 border-b border-border">
+              <th className="py-2 pr-4 font-medium">Componente</th>
+              <th className="py-2 px-3 font-medium text-center">Nivel</th>
+              <th className="py-2 px-3 font-medium text-right">Cantidad</th>
+              <th className="py-2 pl-3 font-medium">Unidad</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visibles.map((l, i) => {
+              const esSubensamble = (visibles[i + 1]?.Nivel ?? 0) > l.Nivel;
+              return (
+                <tr key={`${l.Codigo}-${i}`} className={`border-b border-border ${esSubensamble ? 'bg-stone-50' : ''}`}>
+                  <td className="py-2.5 pr-4 min-w-[260px]" style={{ paddingLeft: `${(l.Nivel - 2) * 1.25}rem` }}>
+                    <span className={`text-brand-dark ${esSubensamble ? 'font-semibold' : 'font-medium'}`}>{l.Descripcion || '—'}</span>
+                    <span className="block text-[11px] text-stone-500">{l.Codigo}{esSubensamble ? ' · Subensamble' : ''}</span>
+                  </td>
+                  <td className="py-2.5 px-3 text-center tabular-nums text-stone-600">{l.Nivel - 1}</td>
+                  <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-brand-dark whitespace-nowrap">{l.Cantidad.toLocaleString('es-CO', { maximumFractionDigits: 6 })}</td>
+                  <td className="py-2.5 pl-3 text-stone-600 whitespace-nowrap">{l.UnidadMedida || '—'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+type Pestana = 'stock' | 'general' | 'ventas' | 'planificacion' | 'materiales';
 const PESTANAS: Array<{ id: Pestana; nombre: string }> = [
   { id: 'stock', nombre: 'Stock por almacén' },
   { id: 'general', nombre: 'General' },
   { id: 'ventas', nombre: 'Precios' },
   { id: 'planificacion', nombre: 'Planificación' },
+  { id: 'materiales', nombre: 'Lista de materiales' },
 ];
 
 export function DetalleArticulo({ codigo, volver }: { codigo: string; volver?: () => void }) {
@@ -220,6 +305,7 @@ export function DetalleArticulo({ codigo, volver }: { codigo: string; volver?: (
               </ul>
             ))}
             {pestana === 'planificacion' && <ListaCampos campos={articulo.planificacion} vacio="Sin datos de planificación." />}
+            {pestana === 'materiales' && <ListaMateriales codigo={articulo.codigo} />}
           </div>
         </div>
       )}
