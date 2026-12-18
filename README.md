@@ -19,6 +19,7 @@ Sistema integral de gestión de servicios postventa, atención al cliente (MAC),
 6. [Variables de Entorno (.env)](#-variables-de-entorno-env)
 7. [Instalación y Puesta en Marcha](#-instalación-y-puesta-en-marcha)
 8. [Estrategia de Ramas y Despliegue](#-estrategia-de-ramas-y-despliegue)
+9. [Reglas de la rama main](#-reglas-de-la-rama-main)
 
 ---
 
@@ -196,8 +197,8 @@ API_SAP_KEY=tu_api_key
 # App registrada en Azure como "Aplicación de página única" con redirección
 # https://<dominio>/auth/microsoft y permiso delegado Mail.Read. No lleva secreto.
 # -----------------------------------------------------------------------------
-NEXT_PUBLIC_MS_CLIENT_ID=00000000-0000-0000-0000-000000000000
-NEXT_PUBLIC_MS_TENANT_ID=organizations
+NEXT_PUBLIC_MS_CLIENT_ID=<client-id>
+NEXT_PUBLIC_MS_TENANT_ID=<tu-tenant-o-organizations>
 
 # -----------------------------------------------------------------------------
 # WHATSAPP CLOUD API (META)
@@ -269,21 +270,32 @@ npm run build
 
 ## 🌿 Estrategia de Ramas y Despliegue
 
-* **`mayerly`**: Rama principal de trabajo y validación de funcionalidades activas.
-* **`main`**: Rama de producción conectada a despliegue automático en **Vercel**.
-* **Flujo habitual de sincronización:**
-  ```powershell
-  # 1. Comitear y subir a la rama de trabajo
-  git add .
-  git commit -m "Descripción clara del cambio"
-  git push origin mayerly
+* **`mayerly`**: Rama habitual de trabajo y validación.
+* **`main`**: Producción. Cada actualización de `main` despliega en **Vercel**.
+* Los cambios llegan a `main` solo por pull request. El detalle está en [Reglas de la rama main](#-reglas-de-la-rama-main).
 
-  # 2. Fusionar a main para desplegar
-  git checkout main
-  git merge mayerly
-  git push origin main
-  git checkout mayerly
-  ```
+---
+
+## 🔒 Reglas de la rama main
+
+`main` no acepta cambios directos. No hay excepción, tampoco para administradores.
+
+* No se puede hacer push directo a `main`. Todo entra por un pull request desde otra rama.
+* Para fusionar tienen que pasar los checks `npm-audit`, `framework-version`, `secret-scan` y `env-files`.
+* El force push y el borrado de `main` están bloqueados.
+* Dependabot abre pull requests cada lunes (zona `America/Bogota`): npm en la raíz, con tope de 5 PRs abiertos y minors/patches agrupados, y GitHub Actions cada semana.
+
+El workflow está en `.github/workflows/security.yml`. En local:
+
+```bash
+npm ci --ignore-scripts
+npm audit --audit-level=low
+node scripts/ci/framework-version.mjs
+node scripts/ci/env-files.mjs
+gitleaks detect --no-git --source . --config .gitleaks.toml --redact --verbose
+```
+
+`gitleaks` se instala desde su release oficial (el workflow fija la 8.30.1), no con gitleaks-action. `detect --no-git` revisa el árbol de archivos y no el historial. En la 8.30 el equivalente es `gitleaks dir .`.
 
 ---
 
