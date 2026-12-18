@@ -16,10 +16,15 @@ const supabase = createClient(
 );
 
 async function main() {
+    const scratchPassword = envConfig.SCRATCH_LOGIN_PASSWORD;
+    if (!scratchPassword) {
+        console.error('Falta SCRATCH_LOGIN_PASSWORD en .env');
+        return;
+    }
     // 1. Login
     const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
         email: 'blanca.ordonez@firplak.com',
-        password: 'Neggan123'
+        password: scratchPassword
     });
 
     if (authError) {

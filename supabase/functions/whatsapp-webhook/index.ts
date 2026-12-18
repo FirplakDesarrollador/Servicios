@@ -7,8 +7,13 @@ const supabase = createClient(
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
 );
 
-const VERIFY_TOKEN = Deno.env.get("WHATSAPP_WEBHOOK_VERIFY_TOKEN") ?? "Frp!2026_wH4ts4p_v3r1fy_T0k3n";
-const WA_PERMANENT_TOKEN = Deno.env.get("WHATSAPP_PERMANENT_TOKEN") ?? "EAGJBa2zR4FgBSa4NtnItcwOKvxUutCKK0aShm98StSSkkxJZBVg0Cbr7ZCC94AMXf8HG955HwfSfaHesLU23wl50O1XrATZANFZBUPdIYGOWbpsZCVZBL0yVWsv2yriQU1o1bZBptDqCdtZBYXXIGAW5ZARHrQIw5Wcq8kjinXeiVujGTiDnv5wsZCKsdxBMSGzj3yZBgZDZD";
+function requireEnv(name: string): string {
+  const value = Deno.env.get(name);
+  if (!value) throw new Error(`Falta la variable de entorno ${name}`);
+  return value;
+}
+const VERIFY_TOKEN = requireEnv("WHATSAPP_WEBHOOK_VERIFY_TOKEN");
+const WA_PERMANENT_TOKEN = requireEnv("WHATSAPP_PERMANENT_TOKEN");
 
 const DEFAULT_ASESORES = ['Xime', 'Tati', 'Andrey'];
 

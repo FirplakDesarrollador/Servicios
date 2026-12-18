@@ -1,0 +1,83 @@
+name: security
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  npm-audit:
+    name: npm-audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci --ignore-scripts
+      - name: Auditar vulnerabilidades
+        run: |
+          set -euo pipefail
+          if ! npm audit --audit-level=low; then
+            echo "npm-audit falló: hay vulnerabilidades conocidas (nivel low o superior) en dependencias de producción o de desarrollo."
+            exit 1
+          fi
+          echo "npm-audit: no hay vulnerabilidades conocidas."
+
+  framework-version:
+    name: framework-version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Verificar next y eslint-config-next
+        run: node scripts/ci/framework-version.mjs
+
+  secret-scan:
+    name: secret-scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Instalar gitleaks
+        run: |
+          set -euo pipefail
+          version=8.30.1
+          file="gitleaks_${version}_linux_x64.tar.gz"
+          url="https://github.com/gitleaks/gitleaks/releases/download/v${version}/${file}"
+          curl -fsSL -o "$file" "$url"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  ${file}" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf "$file" -C "$HOME/.local/bin" gitleaks
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/gitleaks" version
+      - name: Escanear el árbol de archivos
+        run: |
+          set -euo pipefail
+          if ! gitleaks detect --no-git --source . --config .gitleaks.toml --redact --no-banner --verbose; then
+            echo "secret-scan falló: hay secretos en el árbol de archivos. Arriba está el archivo y la línea; el valor no se muestra."
+            exit 1
+          fi
+          echo "secret-scan: no hay secretos en el árbol actual."
+
+  env-files:
+    name: env-files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Revisar archivos de entorno
+        run: node scripts/ci/env-files.mjs
