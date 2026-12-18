@@ -89,12 +89,11 @@ export default function LDMCostos({ onMinimizeChange }: LDMCostosProps) {
       'Costo_Total': r.Costo_Total
     }));
 
-    const XLSX = await import('xlsx');
-    const worksheet = XLSX.utils.json_to_sheet(worksheetData);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Costos LDM");
-    
-    XLSX.writeFile(workbook, `LDM_Costos_${code1}.xlsx`);
+    const { descargarExcel } = await import('@/lib/descargarExcel');
+    await descargarExcel(`LDM_Costos_${code1}.xlsx`, [{
+      nombre: 'Costos LDM',
+      objetos: worksheetData,
+    }]);
   };
 
   const handleMinimize = () => {
