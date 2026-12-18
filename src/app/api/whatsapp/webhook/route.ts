@@ -103,7 +103,11 @@ export async function GET(request: Request) {
   const token = searchParams.get('hub.verify_token');
   const challenge = searchParams.get('hub.challenge');
 
-  const verifyToken = process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN || 'my_super_secret_verify_token_123';
+  const verifyToken = process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN;
+  if (!verifyToken) {
+    console.error('WHATSAPP_WEBHOOK_VERIFY_TOKEN is not defined');
+    return new NextResponse('Forbidden', { status: 403 });
+  }
 
   if (mode === 'subscribe' && token === verifyToken) {
     console.log('WEBHOOK_VERIFIED');

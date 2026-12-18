@@ -1,4 +1,8 @@
-const token = "EAGJBa2zR4FgBR3PGGBwZC0f5ZAgqZBAo8h9vwRwLzboEvPIzbSsFiWq1ZAnZAh8eJYDXZBdCZCnTHCx6qAGwDj3tBZBQ2FIv27Yuc1qgNS3nACcdfE6gTape7QYnhS3PZA6ZAXQpCOjzpLA6fSOZAeZCBpRpirYK5bCP4F5G2w0G9VL33Ty4Hnca00dzlmFcT4ZBoabSZAdgZDZD";
+const token = process.env.WHATSAPP_PERMANENT_TOKEN;
+if (!token) {
+  console.error('Falta WHATSAPP_PERMANENT_TOKEN');
+  process.exit(1);
+}
 const phoneId = "1248348921691642";
 const to = "573218722817";
 
