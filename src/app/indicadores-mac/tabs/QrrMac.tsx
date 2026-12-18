@@ -233,11 +233,8 @@ export default function QrrMac({ data, prevData, filters, qrrRecords, setQrrReco
             'Última Actualización': r.ultimaActualizacion,
             'Observaciones': r.observaciones,
         }));
-        const XLSX = await import('xlsx');
-        const ws = XLSX.utils.json_to_sheet(rows);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, 'QRR');
-        XLSX.writeFile(wb, `QRR_${today()}.xlsx`);
+        const { descargarExcel } = await import('@/lib/descargarExcel');
+        await descargarExcel(`QRR_${today()}.xlsx`, [{ nombre: 'QRR', objetos: rows }]);
     }, [qrrRecords]);
 
     // ── Registros asociados ─────────────────────────────────────────────────

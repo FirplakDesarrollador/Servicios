@@ -62,17 +62,17 @@ export default function CostosComercializados() {
 
   const exportarExcel = async () => {
     if (filtrados.length === 0) return;
-    const XLSX = await import('xlsx');
-    const hoja = XLSX.utils.json_to_sheet(filtrados.map((c) => ({
-      ItemCode: c.codigo,
-      ItemName: c.descripcion,
-      Warehouse: c.bodega,
-      WhsName: c.nombreBodega,
-      AvgPrice: c.costoPromedio,
-    })));
-    const libro = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(libro, hoja, 'Costos Comercializados');
-    XLSX.writeFile(libro, `Costos_Comercializados_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    const { descargarExcel } = await import('@/lib/descargarExcel');
+    await descargarExcel(`Costos_Comercializados_${new Date().toISOString().slice(0, 10)}.xlsx`, [{
+      nombre: 'Costos Comercializados',
+      objetos: filtrados.map((c) => ({
+        ItemCode: c.codigo,
+        ItemName: c.descripcion,
+        Warehouse: c.bodega,
+        WhsName: c.nombreBodega,
+        AvgPrice: c.costoPromedio,
+      })),
+    }]);
   };
 
   return (

@@ -228,22 +228,18 @@ export async function exportarInformeExhibiciones(salas: QueryUbicacionesRow[]):
         { 'Indicador': 'Zonas', 'Valor': new Set(salas.map(s => txt(s.zona)).filter(Boolean)).size },
     ]
 
-    const XLSX = await import('xlsx')
-    const libro = XLSX.utils.book_new()
-    const agregar = (filas: Record<string, string | number>[], nombre: string) => {
-        const hoja = XLSX.utils.json_to_sheet(filas)
-        hoja['!cols'] = anchoColumnas(filas)
-        if (filas.length > 0) {
-            const rango = XLSX.utils.decode_range(hoja['!ref'] || 'A1')
-            hoja['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rango.e.r, c: rango.e.c } }) }
-        }
-        XLSX.utils.book_append_sheet(libro, hoja, nombre)
-    }
-    agregar(resumen, 'Resumen')
-    agregar(detalle, 'Detalle exhibición')
-    agregar(hojaSalas, 'Salas')
-    agregar(hojaSku, 'Por SKU')
-    agregar(hojaCiudad, 'Por ciudad y zona')
-
-    XLSX.writeFile(libro, `Informe_Exhibiciones_${new Date().toISOString().slice(0, 10)}.xlsx`)
+    const { descargarExcel } = await import('@/lib/descargarExcel')
+    const hoja = (filas: Record<string, string | number>[], nombre: string) => ({
+        nombre,
+        objetos: filas,
+        anchos: anchoColumnas(filas).map((c) => c.wch),
+        autofiltro: filas.length > 0,
+    })
+    await descargarExcel(`Informe_Exhibiciones_${new Date().toISOString().slice(0, 10)}.xlsx`, [
+        hoja(resumen, 'Resumen'),
+        hoja(detalle, 'Detalle exhibición'),
+        hoja(hojaSalas, 'Salas'),
+        hoja(hojaSku, 'Por SKU'),
+        hoja(hojaCiudad, 'Por ciudad y zona'),
+    ])
 }

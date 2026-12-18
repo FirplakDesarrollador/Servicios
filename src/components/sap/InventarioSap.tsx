@@ -295,12 +295,12 @@ function TablaMaestraArticulos({ abrir }: { abrir: (codigo: string) => void }) {
 
   const descargar = async () => {
     if (!tabla) return;
-    const XLSX = await import('xlsx');
-    const hoja = XLSX.utils.aoa_to_sheet([tabla.columnas.map((c) => c.nombre), ...filas.map((f) => f.map((v) => (v === null ? '' : v)))]);
-    hoja['!cols'] = tabla.columnas.map((c) => ({ wch: c.nombre === 'Descripción del artículo' ? 45 : Math.max(12, c.nombre.length + 2) }));
-    const libro = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(libro, hoja, 'Artículos');
-    XLSX.writeFile(libro, `Datos_maestros_articulos_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    const { descargarExcel } = await import('@/lib/descargarExcel');
+    await descargarExcel(`Datos_maestros_articulos_${new Date().toISOString().slice(0, 10)}.xlsx`, [{
+      nombre: 'Artículos',
+      aoa: [tabla.columnas.map((c) => c.nombre), ...filas.map((f) => f.map((v) => (v === null ? '' : v)))],
+      anchos: tabla.columnas.map((c) => (c.nombre === 'Descripción del artículo' ? 45 : Math.max(12, c.nombre.length + 2))),
+    }]);
   };
 
   if (error) return <div className={tarjeta}><Mensaje texto={error} /></div>;
