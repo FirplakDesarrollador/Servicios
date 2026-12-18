@@ -1,7 +1,4 @@
-import { cookies } from 'next/headers';
-
-// Evitar errores de certificado autofirmado en desarrollo (muy común en SAP B1)
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+import { requireSapEnv, sapFetch } from '@/lib/sapTls';
 
 export interface SapCredentials {
   CompanyDB: string;
@@ -9,28 +6,22 @@ export interface SapCredentials {
   UserName?: string;
 }
 
-// Variables de entorno
-const SAP_BASE_URL = process.env.SAP_BASE_URL;
-const DEFAULT_CREDENTIALS = {
-  CompanyDB: process.env.SAP_COMPANY_DB || '',
-  Password: process.env.SAP_PASSWORD || '',
-  UserName: process.env.SAP_USERNAME || '',
-};
-
-// Singleton para mantener la sesión en memoria si se requiere, o podemos basarlo en cookies/fetch
 let b1Session: string | null = null;
 let routeId: string | null = null;
 
 export async function loginToSAP(): Promise<{ sessionId: string, routeId: string }> {
-  if (!SAP_BASE_URL) throw new Error("Falta SAP_BASE_URL en .env");
+  const { baseUrl, companyDb, username, password } = requireSapEnv();
 
-  const response = await fetch(`${SAP_BASE_URL}/Login`, {
+  const response = await sapFetch(`${baseUrl}/Login`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify(DEFAULT_CREDENTIALS),
-    // next: { revalidate: 3600 } // opcional para no loguearse cada vez si se maneja caché
+    body: JSON.stringify({
+      CompanyDB: companyDb,
+      Password: password,
+      UserName: username,
+    }),
   });
 
   if (!response.ok) {
@@ -40,8 +31,7 @@ export async function loginToSAP(): Promise<{ sessionId: string, routeId: string
 
   const data = await response.json();
   const setCookieHeader = response.headers.get('set-cookie') || '';
-  
-  // Extraer cookies B1SESSION y ROUTEID
+
   const b1SessionMatch = setCookieHeader.match(/B1SESSION=([^;]+)/);
   const routeIdMatch = setCookieHeader.match(/ROUTEID=([^;]+)/);
 
@@ -54,10 +44,9 @@ export async function loginToSAP(): Promise<{ sessionId: string, routeId: string
   };
 }
 
-export async function querySAP(endpoint: string, method: string = 'GET', body?: any) {
-  if (!SAP_BASE_URL) throw new Error("Falta SAP_BASE_URL en .env");
+export async function querySAP(endpoint: string, method: string = 'GET', body?: unknown) {
+  const { baseUrl } = requireSapEnv();
 
-  // Si no hay sesión, loguearse primero
   if (!b1Session) {
     await loginToSAP();
   }
@@ -67,19 +56,18 @@ export async function querySAP(endpoint: string, method: string = 'GET', body?: 
     'Cookie': `B1SESSION=${b1Session};${routeId ? ` ROUTEID=${routeId};` : ''}`
   };
 
-  let response = await fetch(`${SAP_BASE_URL}/${endpoint}`, {
+  let response = await sapFetch(`${baseUrl}/${endpoint}`, {
     method,
     headers,
     body: body ? JSON.stringify(body) : undefined,
   });
 
-  // Si da 401 Unauthorized, la sesión pudo expirar
   if (response.status === 401) {
     console.log("Sesión SAP expirada, reintentando login...");
     await loginToSAP();
     headers['Cookie'] = `B1SESSION=${b1Session};${routeId ? ` ROUTEID=${routeId};` : ''}`;
-    
-    response = await fetch(`${SAP_BASE_URL}/${endpoint}`, {
+
+    response = await sapFetch(`${baseUrl}/${endpoint}`, {
       method,
       headers,
       body: body ? JSON.stringify(body) : undefined,

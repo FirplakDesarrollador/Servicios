@@ -176,10 +176,14 @@ SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi...
 # -----------------------------------------------------------------------------
 # SAP BUSINESS ONE SERVICE LAYER
 # -----------------------------------------------------------------------------
-SAP_BASE_URL=https://<ip-o-dominio-sap>:50000/b1s/v1
-SAP_COMPANY_DB=Firplak_SA
-SAP_USERNAME=manager
+SAP_BASE_URL=https://HOST:PUERTO/b1s/v1
+SAP_COMPANY_DB=tu_company_db
+SAP_USERNAME=tu_usuario_sap
 SAP_PASSWORD=tu_password_sap
+# Huella SHA-256 del certificado (AA:BB:...). Vacía = verificación TLS del sistema.
+SAP_SL_CERT_SHA256=
+# Solo la función Supabase sync-sap-products, y solo si SAP_SL_CERT_SHA256 está definida.
+# SAP_SL_CA_PEM="-----BEGIN CERTIFICATE-----..."
 
 # -----------------------------------------------------------------------------
 # API SAP COMPLEMENTARIA (Opcional si aplica)
@@ -207,6 +211,26 @@ WHATSAPP_WEBHOOK_VERIFY_TOKEN=token_verificacion_seguro_firplak
 # -----------------------------------------------------------------------------
 CRON_SECRET=tu_secreto_para_cron_jobs
 ```
+
+### Certificado del Service Layer
+
+La conexión no desactiva la verificación TLS. Si `SAP_SL_CERT_SHA256` no está definida, la app avisa por consola y usa la verificación del sistema. Un certificado autofirmado del Service Layer falla hasta configurar la huella.
+
+Huella SHA-256 (el valor `AA:BB:...`, sin el prefijo):
+
+```bash
+openssl s_client -connect HOST:PUERTO </dev/null | openssl x509 -noout -fingerprint -sha256
+```
+
+En Node (`src/lib/sapTls.ts`) esa huella se compara con `cert.fingerprint256` en el evento `secureConnect`. `rejectUnauthorized: false` solo se usa en ese camino, junto con la comparación: si la huella no coincide, se cierra el socket.
+
+La función de Supabase `sync-sap-products` no puede leer la huella del servidor dentro de `fetch`. Si `SAP_SL_CERT_SHA256` está definida, hace falta también `SAP_SL_CA_PEM` con el PEM del mismo certificado. La función comprueba que el SHA-256 del PEM coincide con la huella y crea el cliente con `Deno.createHttpClient({ caCerts })`, así la verificación sigue activa. El PEM se obtiene con:
+
+```bash
+openssl s_client -connect HOST:PUERTO </dev/null | openssl x509
+```
+
+Esas variables van en Vercel (`SAP_BASE_URL`, `SAP_USERNAME`, `SAP_PASSWORD`, `SAP_COMPANY_DB`, `SAP_SL_CERT_SHA256`) y, para la función, en los secretos de Supabase (las mismas, más `SAP_SL_CA_PEM` cuando se fija la huella).
 
 ---
 
