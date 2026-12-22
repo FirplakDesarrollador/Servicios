@@ -5,14 +5,13 @@ import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import {
   LogOut as LogOutIcon,
-  Bell,
-  BellPlus,
   CheckCircle2,
   Link
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { modulosVisibles, nombreDe, rutaDe } from '@/lib/modulos';
 import { borrarBorradores } from '@/lib/useBorrador';
+import BotonesNotificaciones from '@/components/notificaciones/BotonesNotificaciones';
 import { CargaCasita, CasitaGrande, CasitaPlana } from '@/components/casita/Casita';
 
 // Como en el Dock de Mac: los iconos cercanos al cursor crecen y se encienden (--k va de 0 a 1)
@@ -168,12 +167,7 @@ export default function Home() {
         </div>
         <span className="text-base font-medium tabular-nums">{currentTime}</span>
         <div className="flex items-center justify-end gap-1">
-          <button className="w-11 h-11 flex items-center justify-center rounded-full">
-            <BellPlus className="w-[18px] h-[18px]" strokeWidth={1.6} />
-          </button>
-          <button className="w-11 h-11 flex items-center justify-center rounded-full">
-            <Bell className="w-[18px] h-[18px]" strokeWidth={1.6} />
-          </button>
+          <BotonesNotificaciones />
           <button onClick={handleSignOut} aria-label="Cerrar sesión" className="w-11 h-11 flex items-center justify-center rounded-full">
             <LogOutIcon className="w-[18px] h-[18px]" strokeWidth={1.6} />
           </button>

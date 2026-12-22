@@ -32,6 +32,21 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# scripts sueltos de diagnóstico SAP (no se versionan)
+/scratch/
+/diag*.mjs
+/chk_*.ts
+/check_sap_item.js
+/scratch_get_sap.js
+/final_reg.ts
+/recreate.ts
+/reg_ldm*.ts
+/reg_ldm_query.mjs
+/update_ldm_q.ts
+/test_po*.ts
+/test_vban03.ts
 
 # vercel
 .vercel

@@ -8,6 +8,7 @@ import { RefreshCw, Eraser, FileSpreadsheet } from 'lucide-react'
 import Encabezado from '@/components/Encabezado'
 import PanelFiltros from '@/components/PanelFiltros'
 import SalaCard from '@/components/exhibiciones/SalaCard'
+import { cargarSalas } from './cargarSalas'
 import { QueryUbicacionesRow } from '@/types/supabase'
 import { exportarInformeExhibiciones } from './exportarExhibiciones'
 import { CargaEnLinea } from '@/components/casita/Casita';
@@ -23,6 +24,7 @@ export default function ExhibicionesPage() {
 
     const [loading, setLoading] = useState(true)
     const [salas, setSalas] = useState<QueryUbicacionesRow[]>([])
+    const [errorCarga, setErrorCarga] = useState(false)
     const [asesores, setAsesores] = useState<Usuario[]>([])
 
     // User info
@@ -109,31 +111,19 @@ export default function ExhibicionesPage() {
         let isActive = true
         async function loadSalas() {
             setLoading(true)
+            setErrorCarga(false)
             try {
-                let query = supabase
-                    .from('query_ubicaciones')
-                    .select('*')
-                    .eq('activo', estadoActivo)
-                    .in('cliente_tipo', ['Distribuidor', 'Propio'])
+                const soloSuyas = ['comercial', 'promotor', 'asesor_tecnico'].includes(userRole)
+                const asesorIds = soloSuyas ? [userId!, ...(userColaboradores || [])] : null
+                const salasData = await cargarSalas(estadoActivo, asesorIds)
 
-                if (['comercial', 'promotor', 'asesor_tecnico'].includes(userRole)) {
-                    const validIds = [userId!, ...(userColaboradores || [])]
-                    query = query.in('asesor_id', validIds)
-                }
-
-                const { data: salasData, error: salasError } = await query.limit(3000)
-
-                if (salasError) {
-                    console.error('[Exhibiciones] Error loading salas:', salasError)
-                    if (isActive) setLoading(false)
-                    return
-                }
-
-                if (isActive) {
-                    setSalas(salasData || [])
-                }
+                if (isActive) setSalas(salasData)
             } catch (error) {
-                console.error('[Exhibiciones] Unexpected salas error:', error)
+                console.error('[Exhibiciones] Error loading salas:', error)
+                if (isActive) {
+                    setSalas([])
+                    setErrorCarga(true)
+                }
             } finally {
                 if (isActive) setLoading(false)
             }
@@ -333,7 +323,7 @@ export default function ExhibicionesPage() {
                 <div className="flex justify-between items-center mb-4">
                     <p className="text-sm text-gray-700">
                         <span className="font-medium text-[var(--c-navy-texto)]">Salas encontradas: </span>
-                        <span className="text-sm">{filteredSalas.length}</span>
+                        <span className="text-sm">{errorCarga ? '—' : filteredSalas.length}</span>
                     </p>
                     <div className="flex items-center gap-4">
                         {busqueda && (
@@ -343,7 +333,7 @@ export default function ExhibicionesPage() {
                         )}
                         <button
                             onClick={handleExportar}
-                            disabled={exportando || loading}
+                            disabled={exportando || loading || errorCarga}
                             className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                             title="Descarga clientes, salas y unidades en exhibición de las salas filtradas"
                         >
@@ -359,7 +349,20 @@ export default function ExhibicionesPage() {
                 ) : (
                     /* Salas list */
                     <div className="space-y-3">
-                        {filteredSalas.length === 0 ? (
+                        {errorCarga ? (
+                            <div role="alert" className="text-center py-20 px-4">
+                                <p className="font-medium text-red-600">No se pudieron cargar las salas</p>
+                                <p className="mt-1 text-sm text-gray-600">
+                                    La consulta falló o tardó demasiado. Las salas siguen guardadas; intente de nuevo.
+                                </p>
+                                <button
+                                    onClick={handleRefresh}
+                                    className="boton mt-4"
+                                >
+                                    Reintentar
+                                </button>
+                            </div>
+                        ) : filteredSalas.length === 0 ? (
                             <div className="text-center py-20 text-gray-500">
                                 No se encontraron salas con los filtros aplicados
                             </div>

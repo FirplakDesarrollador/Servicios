@@ -8,6 +8,7 @@ import NavMovil from "@/components/NavMovil";
 import EstadoConexion from "@/components/EstadoConexion";
 import TablasMovil from "@/components/TablasMovil";
 import LuzCursor from "@/components/LuzCursor";
+import AvisosNotificaciones from "@/components/notificaciones/AvisosNotificaciones";
 
 const outfit = Outfit({
   variable: "--font-outfit",
@@ -71,6 +72,7 @@ export default function RootLayout({
         <NavMovil />
         <AparienciaFlotante />
         <EstadoConexion />
+        <AvisosNotificaciones />
         <TablasMovil />
         <LuzCursor />
         <VersionNueva />

@@ -1,9 +1,14 @@
 const https = require('https');
 
 async function testFunction() {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (!supabaseUrl) {
+        console.error('Falta NEXT_PUBLIC_SUPABASE_URL');
+        process.exit(1);
+    }
     const start = Date.now();
     try {
-        const res = await fetch("https://lnphhmowklqiomownurw.supabase.co/functions/v1/sync-sap-orders", {
+        const res = await fetch(`${supabaseUrl}/functions/v1/sync-sap-orders`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'

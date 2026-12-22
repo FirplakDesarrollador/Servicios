@@ -1,35 +1,6 @@
-if (typeof process !== 'undefined') {
-  process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-}
+import { getSapBaseUrl, requireSapEnv, sapFetch } from './sapTls';
 
-import { getSupabaseAdmin } from './supabaseAdmin';
-
-// Conexión a SAP: de las variables de entorno si están completas; si no, de la tabla privada sap_conexion
-// (supabase/create_sap_conexion.sql), que solo se lee en el servidor. Nunca va escrita en el código.
-let SAP_BASE_URL = process.env.SAP_BASE_URL;
-let SAP_COMPANY_DB = process.env.SAP_COMPANY_DB || 'Firplak_SA';
-let SAP_USERNAME = process.env.SAP_USERNAME;
-let SAP_PASSWORD = process.env.SAP_PASSWORD;
-const conexionPorVariables = Boolean(SAP_BASE_URL && SAP_USERNAME && SAP_PASSWORD);
-let conexionCargada = conexionPorVariables;
-
-async function cargarConexion(): Promise<void> {
-  if (conexionCargada) return;
-  const { data, error } = await getSupabaseAdmin()
-    .from('sap_conexion')
-    .select('base_url, company_db, usuario, clave')
-    .eq('id', 1)
-    .maybeSingle();
-  if (error) throw new Error(`No se pudo leer la conexión a SAP en Supabase: ${error.message}`);
-  if (!data) throw new Error('Falta la conexión a SAP: la tabla sap_conexion está vacía');
-  SAP_BASE_URL = data.base_url;
-  SAP_COMPANY_DB = data.company_db;
-  SAP_USERNAME = data.usuario;
-  SAP_PASSWORD = data.clave;
-  conexionCargada = true;
-}
-
-export { SAP_BASE_URL };
+export { getSapBaseUrl };
 
 // El Login del Service Layer tarda entre 2 y 10 s, mientras que una consulta tarda ~50 ms.
 // Por eso la sesión se reutiliza al máximo: se comparte entre peticiones de la misma instancia,
@@ -41,18 +12,18 @@ let sessionTimeoutMs = 30 * 60 * 1000;
 let loginInFlight: Promise<string> | null = null;
 
 async function loginToServiceLayer(): Promise<string> {
-  await cargarConexion();
+  const { baseUrl, companyDb, username, password } = requireSapEnv();
 
-  const loginUrl = `${SAP_BASE_URL}/Login`;
+  const loginUrl = `${baseUrl}/Login`;
   console.log('[SAP Service Layer] Authenticating with:', loginUrl);
 
-  const res = await fetch(loginUrl, {
+  const res = await sapFetch(loginUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      CompanyDB: SAP_COMPANY_DB,
-      UserName: SAP_USERNAME,
-      Password: SAP_PASSWORD
+      CompanyDB: companyDb,
+      UserName: username,
+      Password: password
     }),
     signal: AbortSignal.timeout(30000),
     cache: 'no-store'
@@ -61,8 +32,6 @@ async function loginToServiceLayer(): Promise<string> {
   if (!res.ok) {
     const errText = await res.text();
     console.error('[SAP Service Layer] Login failed:', res.status, errText);
-    // Si la clave cambió en Supabase, el siguiente intento la vuelve a leer
-    conexionCargada = conexionPorVariables;
     throw new Error(`Error autenticando en SAP Service Layer (${res.status}): ${errText}`);
   }
 
@@ -130,7 +99,7 @@ async function withSapSlot<T>(fn: () => Promise<T>): Promise<T> {
  * El timeout empieza a contar cuando la petición sale, no mientras espera turno.
  */
 export function sapQueuedFetch(url: string, init: RequestInit = {}, timeoutMs = 30000): Promise<Response> {
-  return withSapSlot(() => fetch(url, { cache: 'no-store', ...init, signal: AbortSignal.timeout(timeoutMs) }));
+  return withSapSlot(() => sapFetch(url, { cache: 'no-store', ...init, signal: AbortSignal.timeout(timeoutMs) }));
 }
 
 /**
@@ -140,10 +109,10 @@ export function sapQueuedFetch(url: string, init: RequestInit = {}, timeoutMs = 
 export async function sapGetRaw(path: string, timeoutMs = 60000): Promise<Response> {
   // La sesión primero: el login es el que deja lista la dirección de SAP
   const cookie = await getSapSessionCookie();
-  let res = await sapQueuedFetch(`${SAP_BASE_URL}/${path}`, { headers: { Cookie: cookie } }, timeoutMs);
+  let res = await sapQueuedFetch(`${getSapBaseUrl()}/${path}`, { headers: { Cookie: cookie } }, timeoutMs);
   if (res.status === 401) {
     const nueva = await getSapSessionCookie(true);
-    res = await sapQueuedFetch(`${SAP_BASE_URL}/${path}`, { headers: { Cookie: nueva } }, timeoutMs);
+    res = await sapQueuedFetch(`${getSapBaseUrl()}/${path}`, { headers: { Cookie: nueva } }, timeoutMs);
   }
   return res;
 }
@@ -164,7 +133,7 @@ export async function sapGet<T = any>(path: string, opts: { maxPageSize?: number
   const doRequest = async (cookie: string) => {
     const headers: Record<string, string> = { Cookie: cookie, Accept: 'application/json' };
     if (opts.maxPageSize) headers.Prefer = `odata.maxpagesize=${opts.maxPageSize}`;
-    return sapQueuedFetch(`${SAP_BASE_URL}/${path}`, { headers }, opts.timeoutMs);
+    return sapQueuedFetch(`${getSapBaseUrl()}/${path}`, { headers }, opts.timeoutMs);
   };
 
   let res = await doRequest(await getSapSessionCookie());
@@ -229,7 +198,7 @@ export async function fetchSapSalesPersonName(code: number | string): Promise<st
   if (!code || code === -1) return '-Ningún empleado del departamento-';
   try {
     const cookie = await getSapSessionCookie();
-    const res = await sapQueuedFetch(`${SAP_BASE_URL}/SalesPersons(${code})`, { headers: { 'Cookie': cookie } });
+    const res = await sapQueuedFetch(`${getSapBaseUrl()}/SalesPersons(${code})`, { headers: { 'Cookie': cookie } });
     if (res.ok) {
       const data = await res.json();
       return data.SalesEmployeeName || String(code);
@@ -247,7 +216,7 @@ export async function fetchSapContactPersonName(cardCode: string, contactCode: n
   if (!cardCode || !contactCode) return '';
   try {
     const cookie = await getSapSessionCookie();
-    const res = await sapQueuedFetch(`${SAP_BASE_URL}/BusinessPartners('${encodeURIComponent(cardCode)}')?$select=ContactEmployees`, { headers: { 'Cookie': cookie } });
+    const res = await sapQueuedFetch(`${getSapBaseUrl()}/BusinessPartners('${encodeURIComponent(cardCode)}')?$select=ContactEmployees`, { headers: { 'Cookie': cookie } });
     if (res.ok) {
       const data = await res.json();
       const contacts = data.ContactEmployees || [];
@@ -269,7 +238,7 @@ export async function fetchSapEmployeeName(empID: number | string): Promise<stri
   if (!empID) return '';
   try {
     const cookie = await getSapSessionCookie();
-    const res = await sapQueuedFetch(`${SAP_BASE_URL}/EmployeesInfo(${empID})`, { headers: { 'Cookie': cookie } });
+    const res = await sapQueuedFetch(`${getSapBaseUrl()}/EmployeesInfo(${empID})`, { headers: { 'Cookie': cookie } });
     if (res.ok) {
       const data = await res.json();
       if (data.LastName && data.FirstName) {
@@ -300,7 +269,7 @@ export async function fetchSapQuotationByDocNum(
   if (preferType === 'CreditNote') {
     // Nota de crédito de clientes (ORIN): documento aparte de la factura
     if (isNumeric) {
-      const ncRes = await sapQueuedFetch(`${SAP_BASE_URL}/CreditNotes?$filter=DocNum eq ${target}`, { headers: { 'Cookie': cookie } });
+      const ncRes = await sapQueuedFetch(`${getSapBaseUrl()}/CreditNotes?$filter=DocNum eq ${target}`, { headers: { 'Cookie': cookie } });
       if (ncRes.ok) {
         const ncData = await ncRes.json();
         if (ncData.value && ncData.value.length > 0) {
@@ -312,7 +281,7 @@ export async function fetchSapQuotationByDocNum(
   } else if (preferType === 'Invoice') {
     // 1. Try Invoices (OINV) first
     if (isNumeric) {
-      const iUrl = `${SAP_BASE_URL}/Invoices?$filter=DocNum eq ${target}`;
+      const iUrl = `${getSapBaseUrl()}/Invoices?$filter=DocNum eq ${target}`;
       console.log('[SAP Service Layer] Querying Invoices filter:', iUrl);
       const iRes = await sapQueuedFetch(iUrl, { headers: { 'Cookie': cookie } });
       if (iRes.ok) {
@@ -325,7 +294,7 @@ export async function fetchSapQuotationByDocNum(
     }
     // 2. Fallback to DeliveryNotes
     if (!docData && isNumeric) {
-      const dUrl = `${SAP_BASE_URL}/DeliveryNotes?$filter=DocNum eq ${target}`;
+      const dUrl = `${getSapBaseUrl()}/DeliveryNotes?$filter=DocNum eq ${target}`;
       console.log('[SAP Service Layer] Querying DeliveryNotes filter:', dUrl);
       const dRes = await sapQueuedFetch(dUrl, { headers: { 'Cookie': cookie } });
       if (dRes.ok) {
@@ -339,7 +308,7 @@ export async function fetchSapQuotationByDocNum(
   } else if (preferType === 'Delivery') {
     // 1. Try DeliveryNotes (ODLN) first
     if (isNumeric) {
-      const dUrl = `${SAP_BASE_URL}/DeliveryNotes?$filter=DocNum eq ${target}`;
+      const dUrl = `${getSapBaseUrl()}/DeliveryNotes?$filter=DocNum eq ${target}`;
       console.log('[SAP Service Layer] Querying DeliveryNotes filter:', dUrl);
       const dRes = await sapQueuedFetch(dUrl, { headers: { 'Cookie': cookie } });
       if (dRes.ok) {
@@ -352,7 +321,7 @@ export async function fetchSapQuotationByDocNum(
     }
     // 2. Fallback to Orders
     if (!docData && isNumeric) {
-      const oUrl = `${SAP_BASE_URL}/Orders?$filter=DocNum eq ${target}`;
+      const oUrl = `${getSapBaseUrl()}/Orders?$filter=DocNum eq ${target}`;
       console.log('[SAP Service Layer] Querying Orders filter:', oUrl);
       const oRes = await sapQueuedFetch(oUrl, { headers: { 'Cookie': cookie } });
       if (oRes.ok) {
@@ -366,7 +335,7 @@ export async function fetchSapQuotationByDocNum(
   } else if (preferType === 'ProductionOrder') {
     // 1. Try ProductionOrders (OWOR)
     if (isNumeric) {
-      const poUrl = `${SAP_BASE_URL}/ProductionOrders?$filter=DocumentNumber eq ${target}`;
+      const poUrl = `${getSapBaseUrl()}/ProductionOrders?$filter=DocumentNumber eq ${target}`;
       console.log('[SAP Service Layer] Querying ProductionOrders filter:', poUrl);
       const poRes = await sapQueuedFetch(poUrl, { headers: { 'Cookie': cookie } });
       if (poRes.ok) {
@@ -398,7 +367,7 @@ export async function fetchSapQuotationByDocNum(
     }
     // 1b. Try by AbsoluteEntry if DocumentNumber didn't match
     if (!docData && isNumeric) {
-      const poUrl2 = `${SAP_BASE_URL}/ProductionOrders(${target})`;
+      const poUrl2 = `${getSapBaseUrl()}/ProductionOrders(${target})`;
       console.log('[SAP Service Layer] Querying ProductionOrders by entry:', poUrl2);
       const poRes2 = await sapQueuedFetch(poUrl2, { headers: { 'Cookie': cookie } });
       if (poRes2.ok) {
@@ -413,7 +382,7 @@ export async function fetchSapQuotationByDocNum(
   } else if (preferType === 'Order') {
     // 1. Try Orders (ORDR) first
     if (isNumeric) {
-      const oUrl = `${SAP_BASE_URL}/Orders?$filter=DocNum eq ${target}`;
+      const oUrl = `${getSapBaseUrl()}/Orders?$filter=DocNum eq ${target}`;
       console.log('[SAP Service Layer] Querying Orders filter:', oUrl);
       const oRes = await sapQueuedFetch(oUrl, { headers: { 'Cookie': cookie } });
       if (oRes.ok) {
@@ -426,7 +395,7 @@ export async function fetchSapQuotationByDocNum(
     }
     // 2. Fallback to Quotations (OQUT)
     if (!docData && isNumeric) {
-      const qUrl = `${SAP_BASE_URL}/Quotations?$filter=DocNum eq ${target}`;
+      const qUrl = `${getSapBaseUrl()}/Quotations?$filter=DocNum eq ${target}`;
       console.log('[SAP Service Layer] Querying Quotations filter:', qUrl);
       const qRes = await sapQueuedFetch(qUrl, { headers: { 'Cookie': cookie } });
       if (qRes.ok) {
@@ -440,7 +409,7 @@ export async function fetchSapQuotationByDocNum(
   } else {
     // 1. Try Quotations (OQUT) first
     if (isNumeric) {
-      const qUrl = `${SAP_BASE_URL}/Quotations?$filter=DocNum eq ${target}`;
+      const qUrl = `${getSapBaseUrl()}/Quotations?$filter=DocNum eq ${target}`;
       console.log('[SAP Service Layer] Querying Quotations filter:', qUrl);
       const qRes = await sapQueuedFetch(qUrl, { headers: { 'Cookie': cookie } });
       if (qRes.ok) {
@@ -454,7 +423,7 @@ export async function fetchSapQuotationByDocNum(
 
     // 2. Try Orders (ORDR)
     if (!docData && isNumeric) {
-      const oUrl = `${SAP_BASE_URL}/Orders?$filter=DocNum eq ${target}`;
+      const oUrl = `${getSapBaseUrl()}/Orders?$filter=DocNum eq ${target}`;
       console.log('[SAP Service Layer] Querying Orders filter:', oUrl);
       const oRes = await sapQueuedFetch(oUrl, { headers: { 'Cookie': cookie } });
       if (oRes.ok) {
@@ -469,7 +438,7 @@ export async function fetchSapQuotationByDocNum(
 
   // 3. Fallback: try fetching by internal DocEntry
   if (!docData && isNumeric) {
-    const directQRes = await sapQueuedFetch(`${SAP_BASE_URL}/Quotations(${target})`, { headers: { 'Cookie': cookie } });
+    const directQRes = await sapQueuedFetch(`${getSapBaseUrl()}/Quotations(${target})`, { headers: { 'Cookie': cookie } });
     if (directQRes.ok) {
       const directQData = await directQRes.json();
       if (directQData && directQData.DocNum) {
@@ -499,14 +468,14 @@ export async function fetchSapQuotationByDocNum(
       try {
         const cookie2 = await getSapSessionCookie();
         // Try Users endpoint first (SBO_SP_Users)
-        const userRes = await sapQueuedFetch(`${SAP_BASE_URL}/Users(${docData.UserSignature})`, { headers: { 'Cookie': cookie2 } });
+        const userRes = await sapQueuedFetch(`${getSapBaseUrl()}/Users(${docData.UserSignature})`, { headers: { 'Cookie': cookie2 } });
         if (userRes.ok) {
           const userData = await userRes.json();
           docData._UserSignatureName = userData.UserName || userData.FullName || String(docData.UserSignature);
           console.log('[SAP PO] User name resolved:', docData._UserSignatureName);
         } else {
           // Fallback to EmployeesInfo
-          const empRes = await sapQueuedFetch(`${SAP_BASE_URL}/EmployeesInfo(${docData.UserSignature})`, { headers: { 'Cookie': cookie2 } });
+          const empRes = await sapQueuedFetch(`${getSapBaseUrl()}/EmployeesInfo(${docData.UserSignature})`, { headers: { 'Cookie': cookie2 } });
           if (empRes.ok) {
             const empData = await empRes.json();
             const fullName = [empData.FirstName, empData.LastName].filter(Boolean).join(' ');
@@ -542,9 +511,9 @@ export async function createSapQuotation(quotationData: {
   }>;
 }) {
   const cookie = await getSapSessionCookie();
-  const url = `${SAP_BASE_URL}/Quotations`;
+  const url = `${getSapBaseUrl()}/Quotations`;
 
-  const res = await fetch(url, {
+  const res = await sapFetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -585,7 +554,7 @@ export async function searchSapDocumentsList(query: string, docType: string) {
   }
 
   // Use a select to minimize payload and optimize
-  const url = `${SAP_BASE_URL}/${endpoint}?` + new URLSearchParams({
+  const url = `${getSapBaseUrl()}/${endpoint}?` + new URLSearchParams({
     $filter: filterStr,
     $select: endpoint === 'ProductionOrders' 
       ? 'DocumentNumber,ItemNo,ProductDescription,PlannedQuantity,CustomerCode,PostingDate,DueDate,ProductionOrderStatus' 

@@ -1,0 +1,51 @@
+# Extiende las reglas oficiales de gitleaks y agrega patrones de este repo.
+# El workflow escanea el árbol actual (gitleaks detect --no-git), no el historial.
+title = "FIRPLAK Servicios"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "password-literal"
+description = "Contraseña asignada como literal (password=, Password: o \"Password\")"
+regex = '''(?i)(?:"password"|\bpassword\b)\s*[=:]\s*["']([^"'\s,;()]{6,})["']'''
+keywords = ["password"]
+
+[[rules]]
+id = "username-literal"
+description = "Usuario asignado como literal (username=, UserName: o \"UserName\")"
+regex = '''(?i)(?:"username"|\busername\b)\s*[=:]\s*["']([^"'\s,;()]{3,})["']'''
+keywords = ["username"]
+
+[[rules]]
+id = "sap-companydb-literal"
+description = "CompanyDB de SAP Service Layer con valor literal"
+regex = '''(?i)(?:"companydb"|\bcompanydb\b)\s*[=:]\s*["']([^"'\s,;()]{2,})["']'''
+keywords = ["companydb"]
+
+[[rules]]
+id = "supabase-service-role-jwt"
+description = "JWT de Supabase con rol service_role"
+regex = '''\b(ey[A-Za-z0-9_-]{17,}\.[A-Za-z0-9_-]*InNlcnZpY2Vfcm9sZSI[A-Za-z0-9_-]*\.[A-Za-z0-9_-]{10,})(?:[\x60'"\s;]|\\[nr]|$)'''
+keywords = ["eyj"]
+
+[[rules]]
+id = "meta-whatsapp-token"
+description = "Token de acceso de Meta o WhatsApp Cloud API"
+regex = '''\b(EAA[A-Za-z0-9]{80,}|EAG[A-Za-z0-9]{80,})(?:[\x60'"\s;]|\\[nr]|$)'''
+keywords = ["eaa", "eag"]
+
+[[allowlists]]
+description = "Exclusiones pedidas: ejemplo de entorno, lockfile y dependencias"
+paths = [
+  '''(?:^|/)\.env\.example$''',
+  '''(?:^|/)package-lock\.json$''',
+  '''(?:^|/)node_modules(?:/.*)?$''',
+]
+
+[[allowlists]]
+description = "El iframe público de Power BI (Publish to web) empieza por eyJrIjoi y la regla grafana-api-key lo confunde con una clave. No es una credencial."
+condition = "AND"
+paths = ['''(?:^|/)src/app/bi/page\.tsx$''']
+regexTarget = "line"
+regexes = ['''https://app\.powerbi\.com/view\?r=''']

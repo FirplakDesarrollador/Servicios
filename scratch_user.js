@@ -17,6 +17,11 @@ const supabase = createClient(
 );
 
 async function main() {
+    const scratchPassword = envConfig.SCRATCH_LOGIN_PASSWORD;
+    if (!scratchPassword) {
+        console.error('Falta SCRATCH_LOGIN_PASSWORD en .env');
+        return;
+    }
     // 1. Get the user from public.Usuarios to find the Auth user_id
     const { data: userData, error: userError } = await supabase
         .from('Usuarios')
@@ -34,7 +39,7 @@ async function main() {
     // 2. Change password using Auth Admin API
     const { data, error } = await supabase.auth.admin.updateUserById(
       userData.user_id,
-      { password: 'Neggan123' }
+      { password: scratchPassword }
     );
     
     if (error) {

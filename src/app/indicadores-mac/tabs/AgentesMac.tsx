@@ -122,11 +122,8 @@ export default function AgentesMac({ data, prevData, filters, onFilterToggle, da
             'Estado Riesgo': d._estadoRiesgo,
             'Observaciones': observaciones[d.id] || ''
         }));
-        const XLSX = await import('xlsx');
-        const worksheet = XLSX.utils.json_to_sheet(rows);
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Seguimiento");
-        XLSX.writeFile(workbook, "Seguimiento_Agente.xlsx");
+        const { descargarExcel } = await import('@/lib/descargarExcel');
+        await descargarExcel('Seguimiento_Agente.xlsx', [{ nombre: 'Seguimiento', objetos: rows }]);
     };
 
     const KpiCard = ({ title, value, suffix = '', prefix = '' }: any) => (

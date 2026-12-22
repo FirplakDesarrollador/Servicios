@@ -1,12 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-
-// ─── SAP B1 Config ───────────────────────────────────────────────
-// Puerto HTTP (50001) para evitar error de certificado SSL
-const SAP_BASE_URL = "http://200.7.96.194:50001/b1s/v1";
-const SAP_COMPANY  = "Firplak_SA";
-const SAP_USER     = "manager";
-const SAP_PASS     = "2023Fir#.*";
+import { sapConfig, sapFetch } from "./sap_tls.ts";
 
 // ─── Supabase Config ─────────────────────────────────────────────
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -68,14 +62,15 @@ function resolveGroup(itemCode: string, uGrupo?: string): string {
 
 // ─── SAP Login ───────────────────────────────────────────────────
 async function loginSAP(): Promise<string> {
-  console.log(`[SAP] Logging in to ${SAP_BASE_URL}/Login`);
-  const res = await fetch(`${SAP_BASE_URL}/Login`, {
+  const { baseUrl, companyDb, username, password } = sapConfig();
+  console.log(`[SAP] Logging in to ${baseUrl}/Login`);
+  const res = await sapFetch(`${baseUrl}/Login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      CompanyDB: SAP_COMPANY,
-      UserName:  SAP_USER,
-      Password:  SAP_PASS,
+      CompanyDB: companyDb,
+      UserName: username,
+      Password: password,
     }),
   });
 
@@ -90,12 +85,13 @@ async function loginSAP(): Promise<string> {
 
 // ─── Fetch SAP Items (paginated) ─────────────────────────────────
 async function fetchSAPItems(cookies: string, skip: number, top: number): Promise<any[]> {
+  const { baseUrl } = sapConfig();
   // Solo items válidos, no congelados, que empiecen con V (productos de venta)
   const filter = `startswith(ItemCode,'V') and Valid eq 'tYES' and Frozen eq 'tNO'`;
   const select = `ItemCode,ItemName,BarCode,ItemsGroupCode,ItemPrices,U_Grupo`;
-  const url = `${SAP_BASE_URL}/Items?$filter=${encodeURIComponent(filter)}&$select=${select}&$orderby=ItemCode&$top=${top}&$skip=${skip}`;
+  const url = `${baseUrl}/Items?$filter=${encodeURIComponent(filter)}&$select=${select}&$orderby=ItemCode&$top=${top}&$skip=${skip}`;
 
-  const res = await fetch(url, {
+  const res = await sapFetch(url, {
     method: "GET",
     headers: {
       "Cookie": cookies,
