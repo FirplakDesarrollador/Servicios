@@ -5,7 +5,9 @@ import { useEffect, useState, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { ArrowLeft, RefreshCw, Eraser, FileSpreadsheet } from 'lucide-react'
+import PanelFiltros from '@/components/PanelFiltros'
 import SalaCard from '@/components/exhibiciones/SalaCard'
+import { cargarSalas } from './cargarSalas'
 import { QueryUbicacionesRow } from '@/types/supabase'
 import { exportarInformeExhibiciones } from './exportarExhibiciones'
 
@@ -20,6 +22,7 @@ export default function ExhibicionesPage() {
 
     const [loading, setLoading] = useState(true)
     const [salas, setSalas] = useState<QueryUbicacionesRow[]>([])
+    const [errorCarga, setErrorCarga] = useState(false)
     const [asesores, setAsesores] = useState<Usuario[]>([])
 
     // User info
@@ -106,31 +109,19 @@ export default function ExhibicionesPage() {
         let isActive = true
         async function loadSalas() {
             setLoading(true)
+            setErrorCarga(false)
             try {
-                let query = supabase
-                    .from('query_ubicaciones')
-                    .select('*')
-                    .eq('activo', estadoActivo)
-                    .in('cliente_tipo', ['Distribuidor', 'Propio'])
+                const soloSuyas = ['comercial', 'promotor', 'asesor_tecnico'].includes(userRole)
+                const asesorIds = soloSuyas ? [userId!, ...(userColaboradores || [])] : null
+                const salasData = await cargarSalas(estadoActivo, asesorIds)
 
-                if (['comercial', 'promotor', 'asesor_tecnico'].includes(userRole)) {
-                    const validIds = [userId!, ...(userColaboradores || [])]
-                    query = query.in('asesor_id', validIds)
-                }
-
-                const { data: salasData, error: salasError } = await query.limit(3000)
-
-                if (salasError) {
-                    console.error('[Exhibiciones] Error loading salas:', salasError)
-                    if (isActive) setLoading(false)
-                    return
-                }
-
-                if (isActive) {
-                    setSalas(salasData || [])
-                }
+                if (isActive) setSalas(salasData)
             } catch (error) {
-                console.error('[Exhibiciones] Unexpected salas error:', error)
+                console.error('[Exhibiciones] Error loading salas:', error)
+                if (isActive) {
+                    setSalas([])
+                    setErrorCarga(true)
+                }
             } finally {
                 if (isActive) setLoading(false)
             }
@@ -226,20 +217,22 @@ export default function ExhibicionesPage() {
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-50 via-brand/5 to-slate-100">
             {/* Header */}
-            <div className="bg-gradient-to-r from-brand to-brand-dark text-white shadow-lg">
-                <div className="max-w-7xl mx-auto px-4 py-4">
+            <div className="max-lg:sticky max-lg:top-0 max-lg:z-30 bg-gradient-to-r from-brand to-brand-dark text-white shadow-lg">
+                <div className="max-w-7xl mx-auto px-3 py-2 md:px-4 md:py-4">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-4">
                             <button
                                 onClick={() => router.push('/')}
+                                aria-label="Volver al inicio"
                                 className="p-2 hover:bg-white/10 rounded-lg transition-colors"
                             >
                                 <ArrowLeft className="w-6 h-6" />
                             </button>
-                            <h1 className="text-2xl font-semibold">Clientes y almacenes</h1>
+                            <h1 className="text-lg md:text-2xl font-semibold">Clientes y almacenes</h1>
                         </div>
                         <button
                             onClick={handleRefresh}
+                            aria-label="Actualizar"
                             className="p-2 hover:bg-white/10 rounded-lg transition-colors"
                         >
                             <RefreshCw className="w-5 h-5" />
@@ -252,21 +245,6 @@ export default function ExhibicionesPage() {
             <div className="max-w-7xl mx-auto px-4 py-6">
                 <div className="bg-white rounded-lg shadow-md p-4 mb-6">
                     <div className="flex flex-wrap gap-4 items-end">
-                        {/* Estado */}
-                        <div className="flex-shrink-0">
-                            <label className="block text-xs font-medium text-brand mb-1">
-                                Estado del cliente
-                            </label>
-                            <select
-                                value={estadoActivo ? 'true' : 'false'}
-                                onChange={(e) => setEstadoActivo(e.target.value === 'true')}
-                                className="w-36 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-brand"
-                            >
-                                <option value="true">Activo</option>
-                                <option value="false">Inactivo</option>
-                            </select>
-                        </div>
-
                         {/* Búsqueda */}
                         <div className="flex-grow min-w-[200px]">
                             <label className="block text-xs font-medium text-[var(--c-navy-texto)] mb-1">
@@ -281,6 +259,27 @@ export default function ExhibicionesPage() {
                             />
                         </div>
 
+                        <PanelFiltros
+                            className="w-full md:contents"
+                            interior="flex flex-col gap-4 md:contents"
+                            activos={[!estadoActivo, asesorId, mantenimiento].filter(Boolean).length}
+                        >
+                        {/* Estado */}
+                        <div className="flex-shrink-0 md:-order-1">
+                            <label className="block text-xs font-medium text-brand mb-1">
+                                Estado del cliente
+                            </label>
+                            <select
+                                value={estadoActivo ? 'true' : 'false'}
+                                onChange={(e) => setEstadoActivo(e.target.value === 'true')}
+                                className="w-full md:w-36 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-brand"
+                            >
+                                <option value="true">Activo</option>
+                                <option value="false">Inactivo</option>
+                            </select>
+                        </div>
+
+
                         {/* Filtro por asesor - Now for everyone */}
                         {true && (
 
@@ -291,7 +290,7 @@ export default function ExhibicionesPage() {
                                 <select
                                     value={asesorId || ''}
                                     onChange={(e) => setAsesorId(e.target.value ? parseInt(e.target.value) : null)}
-                                    className="w-56 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[var(--c-navy-texto)] focus:border-[var(--c-navy-texto)]"
+                                    className="w-full md:w-56 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[var(--c-navy-texto)] focus:border-[var(--c-navy-texto)]"
                                 >
                                     <option value="">Todos los asesores...</option>
                                     {asesores.map(asesor => (
@@ -311,7 +310,7 @@ export default function ExhibicionesPage() {
                             <select
                                 value={mantenimiento}
                                 onChange={(e) => setMantenimiento(e.target.value)}
-                                className="w-56 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[var(--c-navy-texto)] focus:border-[var(--c-navy-texto)]"
+                                className="w-full md:w-56 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[var(--c-navy-texto)] focus:border-[var(--c-navy-texto)]"
                             >
                                 <option value="">Todos...</option>
                                 <option value="No registra">No registra</option>
@@ -322,11 +321,14 @@ export default function ExhibicionesPage() {
                             </select>
                         </div>
 
+                        </PanelFiltros>
+
                         {/* Clear button */}
                         <button
                             onClick={handleClearFilters}
                             className="p-2 text-brand hover:bg-brand/5 rounded-lg transition-colors"
                             title="Limpiar filtros"
+                            aria-label="Limpiar filtros"
                         >
                             <Eraser className="w-8 h-8" />
                         </button>
@@ -337,7 +339,7 @@ export default function ExhibicionesPage() {
                 <div className="flex justify-between items-center mb-4">
                     <p className="text-sm text-gray-700">
                         <span className="font-medium text-[var(--c-navy-texto)]">Salas encontradas: </span>
-                        <span className="text-sm">{filteredSalas.length}</span>
+                        <span className="text-sm">{errorCarga ? '—' : filteredSalas.length}</span>
                     </p>
                     <div className="flex items-center gap-4">
                         {busqueda && (
@@ -347,7 +349,7 @@ export default function ExhibicionesPage() {
                         )}
                         <button
                             onClick={handleExportar}
-                            disabled={exportando || loading}
+                            disabled={exportando || loading || errorCarga}
                             className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                             title="Descarga clientes, salas y unidades en exhibición de las salas filtradas"
                         >
@@ -365,7 +367,20 @@ export default function ExhibicionesPage() {
                 ) : (
                     /* Salas list */
                     <div className="space-y-3">
-                        {filteredSalas.length === 0 ? (
+                        {errorCarga ? (
+                            <div role="alert" className="text-center py-20 px-4">
+                                <p className="font-medium text-red-600">No se pudieron cargar las salas</p>
+                                <p className="mt-1 text-sm text-gray-600">
+                                    La consulta falló o tardó demasiado. Las salas siguen guardadas; intente de nuevo.
+                                </p>
+                                <button
+                                    onClick={handleRefresh}
+                                    className="mt-4 px-4 py-2 text-sm font-medium text-white bg-brand hover:bg-brand-dark rounded-lg transition-colors"
+                                >
+                                    Reintentar
+                                </button>
+                            </div>
+                        ) : filteredSalas.length === 0 ? (
                             <div className="text-center py-20 text-gray-500">
                                 No se encontraron salas con los filtros aplicados
                             </div>

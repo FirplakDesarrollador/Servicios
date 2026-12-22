@@ -104,21 +104,21 @@ export default function Filters({ filters, setFilters, data, activeTab, isVertic
     const formatFecha = (iso: string) => (iso ? iso.split('-').reverse().join('/') : '—');
 
     // Estilos generales
-    const selectClass = "block w-full rounded-md border-0 py-1.5 pl-3 pr-10 text-brand-dark ring-1 ring-inset ring-border focus:ring-2 focus:ring-brand sm:text-xs sm:leading-6";
+    const selectClass = "block w-full rounded-md border-0 py-1.5 pl-3 pr-2 md:pr-10 text-brand-dark ring-1 ring-inset ring-border focus:ring-2 focus:ring-brand sm:text-xs sm:leading-6";
     const labelClass = "block text-[10px] font-bold text-stone-700 uppercase tracking-wider mb-1";
 
     return (
-        <div className={`bg-white p-4 rounded-xl shadow-sm border border-border flex ${isVertical ? 'flex-col gap-4' : 'flex-wrap gap-4 items-end mb-6'}`}>
+        <div className={`bg-white p-4 rounded-xl shadow-sm border border-border flex max-md:grid max-md:grid-cols-2 max-md:gap-3 ${isVertical ? 'flex-col gap-4' : 'flex-wrap gap-4 items-end mb-6'}`}>
 
             {activeTab === 3 ? (
-                <div className={isVertical ? 'w-full' : 'flex-1 min-w-[260px]'}>
+                <div className={`max-md:col-span-2 ${isVertical ? 'w-full' : 'flex-1 min-w-[260px]'}`}>
                     <div className="flex items-center justify-between mb-1">
                         <label className={`${labelClass} mb-0`}>Meses</label>
                         {filters.mesCreacion.length > 0 && (
                             <button
                                 type="button"
                                 onClick={() => setMeses([])}
-                                className="text-[10px] font-semibold text-stone-400 hover:text-red-500 transition-colors"
+                                className="text-[10px] font-semibold text-stone-400 hover:text-red-500 transition-colors max-md:min-h-[2.5rem]"
                             >
                                 Limpiar ✕
                             </button>
@@ -139,7 +139,7 @@ export default function Filters({ filters, setFilters, data, activeTab, isVertic
                                                 type="button"
                                                 disabled={!disponible}
                                                 onClick={() => toggleMes(key)}
-                                                className={`py-1 rounded-md text-[11px] font-semibold border transition-colors ${
+                                                className={`py-1 max-md:min-h-[2.5rem] rounded-md text-[11px] font-semibold border transition-colors ${
                                                     activo
                                                         ? 'bg-brand text-white border-brand'
                                                         : disponible
@@ -162,7 +162,7 @@ export default function Filters({ filters, setFilters, data, activeTab, isVertic
                 </div>
             ) : (
                 <>
-                    <div className={isVertical ? 'w-full' : 'flex-1 min-w-[150px]'}>
+                    <div className={isVertical ? 'w-full' : 'flex-1 min-w-0 md:min-w-[150px]'}>
                         <label className={labelClass}>Fecha Inicial</label>
                         <input
                             type="date"
@@ -171,7 +171,7 @@ export default function Filters({ filters, setFilters, data, activeTab, isVertic
                             onChange={(e) => handleFilterChange('fechaInicial', e.target.value)}
                         />
                     </div>
-                    <div className={isVertical ? 'w-full' : 'flex-1 min-w-[150px]'}>
+                    <div className={isVertical ? 'w-full' : 'flex-1 min-w-0 md:min-w-[150px]'}>
                         <label className={labelClass}>Fecha Final</label>
                         <input
                             type="date"
@@ -183,7 +183,7 @@ export default function Filters({ filters, setFilters, data, activeTab, isVertic
                 </>
             )}
 
-            <div className={isVertical ? 'w-full' : 'flex-1 min-w-[150px]'}>
+            <div className={isVertical ? 'w-full' : 'flex-1 min-w-0 md:min-w-[150px]'}>
                 <label className={labelClass}>Estado</label>
                 <select 
                     className={selectClass}
@@ -196,7 +196,7 @@ export default function Filters({ filters, setFilters, data, activeTab, isVertic
                 </select>
             </div>
 
-            <div className={isVertical ? 'w-full' : 'flex-1 min-w-[150px]'}>
+            <div className={isVertical ? 'w-full' : 'flex-1 min-w-0 md:min-w-[150px]'}>
                 <label className={labelClass}>Tipo de Solicitud</label>
                 <select 
                     className={selectClass}
@@ -209,7 +209,7 @@ export default function Filters({ filters, setFilters, data, activeTab, isVertic
             </div>
 
             {(activeTab === 1 || activeTab === 2) && (
-                <div className={isVertical ? 'w-full' : 'flex-1 min-w-[150px]'}>
+                <div className={`max-md:col-span-2 ${isVertical ? 'w-full' : 'flex-1 min-w-[150px]'}`}>
                     <label className={labelClass}>Agente MAC</label>
                     <select 
                         className={selectClass}

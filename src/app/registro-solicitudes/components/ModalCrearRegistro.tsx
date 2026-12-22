@@ -3,6 +3,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Save, Search, Plus, Trash2, Package, Sparkles, Receipt, Tags, Store, Users, MessageSquare, Paperclip, File as FileIcon, MapPin, Phone } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { sinCategorizar } from '@/lib/reglasRadicado';
+import { optimizarImagen } from '@/lib/optimizarImagen';
+import BotonCamara from '@/components/BotonCamara';
+import { useBorrador } from '@/lib/useBorrador';
+import AvisoBorrador from '@/components/AvisoBorrador';
 import BuscadorClientes from '@/components/solicitar-servicio/BuscadorClientes';
 import BuscadorClienteFinal from '@/components/solicitar-servicio/BuscadorClienteFinal';
 import SelectorDireccionCliente from '@/components/solicitar-servicio/SelectorDireccionCliente';
@@ -94,6 +98,37 @@ export default function ModalCrearRegistro({
     const [llevaClienteFinal, setLlevaClienteFinal] = useState(false);
     const [productosCompra, setProductosCompra] = useState<any[]>([]);
     const [productosNovedad, setProductosNovedad] = useState<any[]>([]);
+
+    // Solo el radicado en blanco: si se abre desde un servicio, los datos llegan de allá
+    const borrador = useBorrador('nuevo-radicado', {
+        ordenVenta, tipoSolicitud, canalVenta, comentarios, cliente, clienteFinal, direccionRadicado,
+        llevaClienteFinal, productosCompra, productosNovedad
+    }, (v) => {
+        setOrdenVenta(v.ordenVenta);
+        setTipoSolicitud(v.tipoSolicitud);
+        setCanalVenta(v.canalVenta);
+        setComentarios(v.comentarios);
+        setCliente(v.cliente);
+        setClienteFinal(v.clienteFinal);
+        setDireccionRadicado(v.direccionRadicado);
+        setLlevaClienteFinal(v.llevaClienteFinal);
+        setProductosCompra(v.productosCompra);
+        setProductosNovedad(v.productosNovedad);
+    }, !initialData);
+
+    const empezarDeNuevo = () => {
+        borrador.olvidar();
+        setOrdenVenta('');
+        setTipoSolicitud('');
+        setCanalVenta('');
+        setComentarios('');
+        setCliente(null);
+        setClienteFinal(null);
+        setDireccionRadicado(null);
+        setLlevaClienteFinal(false);
+        setProductosCompra([]);
+        setProductosNovedad([]);
+    };
 
     // Modals
     const [showBuscadorCliente, setShowBuscadorCliente] = useState(false);
@@ -239,7 +274,8 @@ export default function ModalCrearRegistro({
             if (hasComentario || hasArchivos || hasAdjuntosPrevios) {
                 const uploadedUrls = [...adjuntosPrevios];
                 if (hasArchivos) {
-                    for (const file of archivos) {
+                    for (const original of archivos) {
+                        const file = await optimizarImagen(original);
                         const fileExt = file.name.split('.').pop();
                         const fileName = `${getUUID()}.${fileExt}`;
                         
@@ -278,6 +314,7 @@ export default function ModalCrearRegistro({
                     });
             }
 
+            if (!initialData) borrador.olvidar();
             onSuccess();
         } catch (error: any) {
             console.error('Error saving:', error);
@@ -387,18 +424,19 @@ export default function ModalCrearRegistro({
                     className="bg-white rounded-[2rem] w-full max-w-[96%] xl:max-w-[1700px] shadow-2xl flex flex-col my-auto max-h-[96vh] overflow-hidden"
                 >
                     {/* Header Ejecutivo */}
-                    <div className="flex items-center justify-between p-6 bg-[var(--c-crema-sup)] shrink-0 border-b border-[var(--c-linea)]">
+                    <div className="flex items-center justify-between gap-3 p-4 sm:p-6 bg-[var(--c-crema-sup)] shrink-0 border-b border-[var(--c-linea)]">
                         <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 rounded-xl bg-brand flex items-center justify-center shadow-md text-white">
+                            <div className="hidden sm:flex w-12 h-12 rounded-xl bg-brand items-center justify-center shadow-md text-white">
                                 <Receipt className="w-6 h-6" />
                             </div>
                             <div>
-                                <h2 className="text-xl sm:text-2xl font-black text-[var(--c-tinta)] tracking-tight">Nuevo Registro de Solicitud</h2>
+                                <h2 className="text-lg sm:text-2xl font-black text-[var(--c-tinta)] tracking-tight">Nuevo Registro de Solicitud</h2>
                                 <p className="text-[10px] sm:text-xs font-medium text-[var(--c-oliva-texto)] uppercase tracking-widest mt-1">Complete la información de la solicitud</p>
                             </div>
                         </div>
                         <button
                             onClick={onClose}
+                            aria-label="Cerrar"
                             className="p-2 bg-white hover:bg-[var(--c-crema-sup)]/50 text-[var(--c-navy-texto)] rounded-lg transition-colors border border-[var(--c-oliva-texto)]/20 shadow-sm"
                         >
                             <X className="w-5 h-5" />
@@ -406,7 +444,8 @@ export default function ModalCrearRegistro({
                     </div>
 
                     {/* Form Body */}
-                    <div className="p-6 sm:p-8 overflow-y-auto custom-scrollbar flex-1 bg-white">
+                    <div className="p-4 sm:p-8 overflow-y-auto custom-scrollbar flex-1 bg-white">
+                        <AvisoBorrador visible={borrador.recuperado} onDescartar={empezarDeNuevo} onCerrar={borrador.ocultarAviso} />
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
                             
                             {/* Consecutivo (Read Only) */}
@@ -703,6 +742,13 @@ export default function ModalCrearRegistro({
                                     placeholder="Detalles adicionales de la solicitud..."
                                     className="w-full p-3.5 bg-white border border-[var(--c-linea)] hover:border-[var(--c-oliva-texto)]/40 focus:bg-white rounded-xl text-sm focus:outline-none focus:border-[var(--c-navy-texto)] focus:ring-[var(--c-navy-texto)]/20 focus:ring-2 transition-all min-h-[100px] resize-none custom-scrollbar text-[var(--c-tinta)]"
                                 />
+                                <BotonCamara
+                                    className="w-full"
+                                    onChange={(e) => {
+                                        const fotos = Array.from(e.target.files || []);
+                                        setArchivos(prev => [...prev, ...fotos]);
+                                    }}
+                                />
                                 {archivos.length > 0 && (
                                     <div className="flex flex-wrap gap-2 mt-2">
                                         {archivos.map((file, idx) => (
@@ -742,17 +788,17 @@ export default function ModalCrearRegistro({
                     </div>
 
                     {/* Footer Actions */}
-                    <div className="p-6 bg-[var(--c-crema-sup)] border-t border-[var(--c-linea)] flex items-center justify-end gap-3 shrink-0">
+                    <div className="p-4 sm:p-6 bg-[var(--c-crema-sup)] border-t border-[var(--c-linea)] flex items-center justify-end gap-3 shrink-0">
                         <button
-                            onClick={onClose}
-                            className="px-6 py-2.5 rounded-lg font-bold text-sm text-[var(--c-tinta)]/80 hover:bg-[var(--c-navy)]/10 hover:text-[var(--c-navy-texto)] transition-colors"
+                            onClick={() => { if (!initialData) borrador.olvidar(); onClose(); }}
+                            className="px-4 sm:px-6 py-2.5 rounded-lg font-bold text-sm text-[var(--c-tinta)]/80 hover:bg-[var(--c-navy)]/10 hover:text-[var(--c-navy-texto)] transition-colors"
                         >
                             Cancelar
                         </button>
                         <button
                             onClick={handleSave}
                             disabled={isSaving}
-                            className="flex items-center gap-2 bg-[var(--c-navy)] text-white px-8 py-2.5 rounded-lg font-bold text-sm hover:bg-[var(--c-navy)]/90 transition-colors shadow-sm disabled:opacity-70 disabled:cursor-not-allowed"
+                            className="flex flex-1 sm:flex-none items-center justify-center gap-2 bg-[var(--c-navy)] text-white px-4 sm:px-8 py-2.5 rounded-lg font-bold text-sm hover:bg-[var(--c-navy)]/90 transition-colors shadow-sm disabled:opacity-70 disabled:cursor-not-allowed"
                         >
                             {isSaving ? (
                                 <>

@@ -32,7 +32,7 @@ export default function SalaCard({ sala }: SalaCardProps) {
             </div>
 
             {/* Main Content Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 [overflow-wrap:anywhere]">
                 {/* Cliente y Sala */}
                 <div className="space-y-1">
                     <p className="text-xs font-medium text-[var(--c-navy-texto)]">{sala.cliente_nombre || 'N/A'}</p>
@@ -70,7 +70,7 @@ export default function SalaCard({ sala }: SalaCardProps) {
                 </div>
 
                 {/* POPs */}
-                <div className="col-span-1 md:col-span-2 space-y-1">
+                <div className="col-span-2 space-y-1">
                     <p className="text-xs font-medium text-gray-900">POPs</p>
                     <div className="flex flex-wrap gap-2">
                         {sala.pop_banos && (

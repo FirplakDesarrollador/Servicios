@@ -7,6 +7,7 @@ import { ArrowLeft, Search as SearchIcon, Calendar as CalendarIcon, RefreshCw } 
 import { useRouter } from 'next/navigation'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
+import PanelFiltros from '@/components/PanelFiltros'
 import ServiceHistoryCard from '@/components/historial/ServiceHistoryCard'
 import { parseLocalTimestamp } from '@/lib/dateUtils'
 
@@ -288,8 +289,8 @@ export default function HistorialServiciosPage() {
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
             {/* Header */}
-            <div className="bg-gradient-to-r from-[var(--c-navy)] to-[var(--c-navy-hondo)] text-white shadow-lg">
-                <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div className="max-lg:sticky max-lg:top-0 max-lg:z-30 bg-gradient-to-r from-[var(--c-navy)] to-[var(--c-navy-hondo)] text-white shadow-lg">
+                <div className="max-w-7xl mx-auto px-3 py-2 md:px-4 md:py-4 flex items-center justify-between">
                     <div className="flex items-center gap-4">
                         <button
                             onClick={() => router.push('/')}
@@ -298,7 +299,7 @@ export default function HistorialServiciosPage() {
                         >
                             <ArrowLeft className="w-6 h-6" />
                         </button>
-                        <h1 className="text-2xl font-bold">Historial de servicios</h1>
+                        <h1 className="text-lg md:text-2xl font-bold">Historial de servicios</h1>
                     </div>
                 </div>
             </div>
@@ -308,7 +309,7 @@ export default function HistorialServiciosPage() {
                 <motion.div
                     initial={{ opacity: 0, y: -20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="bg-white rounded-xl shadow-md p-6 mb-6"
+                    className="bg-white rounded-xl shadow-md p-4 md:p-6 mb-5 md:mb-6"
                 >
                     <div className="flex flex-wrap gap-4">
                         {/* Selector de Técnico */}
@@ -330,8 +331,13 @@ export default function HistorialServiciosPage() {
                             </select>
                         </div>
 
+                        <PanelFiltros
+                            className="w-full md:contents"
+                            interior="grid grid-cols-2 gap-4 md:contents"
+                            activos={[!serviceStatus, startDate, endDate].filter(Boolean).length}
+                        >
                         {/* Estado del servicio */}
-                        <div className="w-[200px]">
+                        <div className="max-md:col-span-2 md:w-[200px]">
                             <label className="block text-sm font-semibold text-[var(--c-navy-texto)] mb-2">
                                 Estado del servicio
                             </label>
@@ -346,7 +352,7 @@ export default function HistorialServiciosPage() {
                         </div>
 
                         {/* Fecha Desde */}
-                        <div className="w-[160px]">
+                        <div className="min-w-0 md:w-[160px]">
                             <label className="block text-sm font-semibold text-[var(--c-navy-texto)] mb-2">
                                 Desde (Fecha)
                             </label>
@@ -359,7 +365,7 @@ export default function HistorialServiciosPage() {
                         </div>
 
                         {/* Fecha Hasta */}
-                        <div className="w-[160px]">
+                        <div className="min-w-0 md:w-[160px]">
                             <label className="block text-sm font-semibold text-[var(--c-navy-texto)] mb-2">
                                 Hasta (Fecha)
                             </label>
@@ -370,6 +376,8 @@ export default function HistorialServiciosPage() {
                                 className="w-full px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-[var(--c-navy-texto)] focus:ring-2 focus:ring-[var(--c-navy-texto)]/20 outline-none transition-all text-slate-900 font-semibold"
                             />
                         </div>
+
+                        </PanelFiltros>
 
                         {/* Búsqueda avanzada */}
                         <div className="flex-1 min-w-0 basis-full sm:basis-auto sm:min-w-[300px]">
@@ -409,7 +417,7 @@ export default function HistorialServiciosPage() {
                     <motion.div
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="bg-white rounded-xl shadow-md p-6"
+                        className="bg-white rounded-xl shadow-md p-3 md:p-6"
                     >
                         <div className="mb-4">
                             <p className="text-sm text-slate-600">

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useMemo, useCallback, useRef, Suspense, lazy, useTransition, useDeferredValue } from 'react';
 
+import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { sinPlantaDeCatalogo } from '@/lib/reglasRadicado';
 import { RegistroMAC, FilterState, QRRRecord } from './types';
@@ -750,11 +751,11 @@ export default function IndicadoresMacPage() {
     return (
         <div className="min-h-screen bg-cream flex flex-col font-sans text-brand-dark" style={{ zoom }}>
             <header className="bg-white/95 backdrop-blur border-b border-border sticky top-0 z-20">
-                <div className="px-6 h-16 flex items-center justify-between gap-4">
+                <div className="px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3 min-w-0">
-                        <a href="/" className="w-9 h-9 flex items-center justify-center rounded-lg text-stone-500 hover:text-brand hover:bg-cream-light transition-colors" title="Volver al menú principal">
+                        <Link href="/" aria-label="Volver al menú principal" className="w-9 h-9 max-md:w-11 max-md:h-11 flex items-center justify-center rounded-lg text-stone-500 hover:text-brand hover:bg-cream-light transition-colors" title="Volver al menú principal">
                             <ArrowLeftIcon className="w-5 h-5" />
-                        </a>
+                        </Link>
                         <div className="flex flex-col">
                             <img src="/logo-firplak-wordmark.png" alt="FIRPLAK" className="h-[15px] w-auto self-start" />
                             <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-brand-light mt-1">Indicadores MAC</span>
@@ -793,13 +794,13 @@ export default function IndicadoresMacPage() {
                             className="flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold text-white bg-brand hover:bg-brand-hover rounded-xl transition-colors whitespace-nowrap cursor-pointer"
                         >
                             <DownloadIcon className="w-3.5 h-3.5" />
-                            Exportar Excel
+                            <span>Exportar<span className="hidden sm:inline"> Excel</span></span>
                         </button>
                     </div>
                 </div>
 
                 {/* Pestañas */}
-                <nav className="px-4 flex gap-1 overflow-x-auto [scrollbar-width:none]">
+                <nav className="px-2 sm:px-4 flex gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
                     {tabs.map((tab) => {
                         const Icon = tab.icon;
                         const active = activeTab === tab.id;
@@ -821,7 +822,7 @@ export default function IndicadoresMacPage() {
 
             {/* Filtros cruzados activos */}
             {crossFilterDefs.some(f => (filters[f.key as keyof FilterState] as string[]).length > 0) && (
-                <div className="bg-white/90 backdrop-blur border-b border-border px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 sticky top-[7.1rem] z-10">
+                <div className="bg-white/90 backdrop-blur border-b border-border px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 md:sticky top-[7.1rem] z-10">
                     <div className="flex flex-wrap items-center gap-2 flex-1">
                         <span className="text-[11px] font-medium tracking-[0.12em] uppercase text-brand-light mr-1 flex items-center gap-1.5"><ListFilterIcon className="w-3.5 h-3.5" />Filtros cruzados</span>
                         {crossFilterDefs.map(f => (filters[f.key as keyof FilterState] as string[]).map((val: string, idx: number) => {
@@ -870,7 +871,7 @@ export default function IndicadoresMacPage() {
             )}
 
             <LiveFiltersContext.Provider value={liveFiltersCtx}>
-            <main className={`flex-1 p-6 overflow-auto transition-opacity duration-150 ${isUpdating ? "opacity-70" : "opacity-100"}`}>
+            <main className={`flex-1 p-3 sm:p-6 overflow-auto transition-opacity duration-150 ${isUpdating ? "opacity-70" : "opacity-100"}`}>
                 {activeTab === 7 ? (
                     <Suspense fallback={<TabFallback />}>
                         <OfertasMac />

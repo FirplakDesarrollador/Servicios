@@ -10,7 +10,7 @@ export default function BIPage() {
         <div className="flex flex-col h-screen bg-[var(--c-suave)]">
             {/* Header */}
             <div className="bg-gradient-to-r from-[var(--c-navy)] to-[var(--c-navy-hondo)] text-white shadow-lg flex-none">
-                <div className="w-full px-4 py-4 flex items-center gap-4">
+                <div className="w-full px-3 py-2 md:px-4 md:py-4 flex items-center gap-2 md:gap-4">
                     <button
                         onClick={() => router.push('/')}
                         className="p-2 hover:bg-white/10 rounded-lg transition-colors"
@@ -19,8 +19,8 @@ export default function BIPage() {
                         <ArrowLeft className="w-6 h-6" />
                     </button>
                     <div>
-                        <span className="text-[10px] font-bold text-white/50 uppercase tracking-wider block leading-none mb-1">Reportes</span>
-                        <h1 className="text-2xl font-bold leading-none">Power BI</h1>
+                        <span className="text-[10px] font-bold text-white/50 uppercase tracking-wider hidden md:block leading-none mb-1">Reportes</span>
+                        <h1 className="text-lg md:text-2xl font-bold leading-none">Power BI</h1>
                     </div>
                 </div>
             </div>

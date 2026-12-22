@@ -45,6 +45,10 @@ import ModalEditSala from '@/components/base-de-datos/ModalEditSala';
 import ModalCrearClienteFinal from '@/components/base-de-datos/ModalCrearClienteFinal';
 import SelectorDireccionCliente from '@/components/solicitar-servicio/SelectorDireccionCliente';
 import { DireccionCliente, guardarDireccionEnServicio } from '@/lib/direccionesCliente';
+import { optimizarImagen } from '@/lib/optimizarImagen';
+import BotonCamara from '@/components/BotonCamara';
+import { useBorrador } from '@/lib/useBorrador';
+import AvisoBorrador from '@/components/AvisoBorrador';
 
 interface SolicitarServicioProps {
     isInline?: boolean;
@@ -322,7 +326,29 @@ function SolicitarServicioContent({ isInline = false, defaultSolicitudId, onSucc
         setConsecutivo(newConsecutivo);
     }, [tipoServicio, currentUser, randomSuffix, facturado, solicitudConsecutivo]);
 
+    // Solo cuando el formulario se abre en blanco: si viene de otro servicio o de una solicitud, los datos llegan de allá
+    const enBlanco = !isInline && !defaultSolicitudId && !['parent_id', 'solicitud_id', 'ubicacion_id'].some(p => searchParams?.get(p));
+    const borrador = useBorrador('solicitar-servicio', {
+        numeroPedido, tipoServicio, canalVenta, facturado, decisionCliente, observaciones, llevaClienteFinal,
+        clienteSeleccionado, clienteFinalSeleccionado, direccionId: direccionServicio?.id ?? null,
+        productosSeleccionados, repuestosSeleccionados
+    }, (v) => {
+        setNumeroPedido(v.numeroPedido);
+        setTipoServicio(v.tipoServicio);
+        setCanalVenta(v.canalVenta);
+        setFacturado(v.facturado);
+        setDecisionCliente(v.decisionCliente);
+        setObservaciones(v.observaciones);
+        setLlevaClienteFinal(v.llevaClienteFinal);
+        setClienteSeleccionado(v.clienteSeleccionado);
+        setClienteFinalSeleccionado(v.clienteFinalSeleccionado);
+        setDireccionPreferidaId(v.direccionId);
+        setProductosSeleccionados(v.productosSeleccionados);
+        setRepuestosSeleccionados(v.repuestosSeleccionados);
+    }, enBlanco && !loading);
+
     const handleClear = () => {
+        borrador.olvidar();
         setNumeroPedido('');
         setTipoServicio('');
         setCanalVenta('');
@@ -365,16 +391,17 @@ function SolicitarServicioContent({ isInline = false, defaultSolicitudId, onSucc
 
     const uploadFiles = async (items: { file?: File; url?: string; name?: string; isHidden: boolean }[]) => {
         const uploadPromises = items.map(async (item) => {
-            const { file, url, isHidden } = item;
+            const { url, isHidden } = item;
             
             // If it already has a URL, no need to upload
             if (url) {
                 return { url, isHidden };
             }
 
-            if (!file) return null;
+            if (!item.file) return null;
 
             try {
+                const file = await optimizarImagen(item.file);
                 const fileExt = file.name.split('.').pop();
                 const fileName = `${crypto.randomUUID()}.${fileExt}`;
                 const sanitizePath = (path: string) => {
@@ -743,15 +770,16 @@ function SolicitarServicioContent({ isInline = false, defaultSolicitudId, onSucc
     return (
         <div className={isInline ? "pb-10" : "min-h-screen bg-[var(--c-suave)] text-slate-800 font-sans pb-10"}>
             {!isInline && (
-                <header className="fixed top-0 left-0 w-full bg-brand text-white z-50 h-[3.5rem] flex items-center px-6 shadow-lg">
+                <header className="fixed top-0 left-0 w-full bg-brand text-white z-50 h-[3.5rem] flex items-center px-3 md:px-6 shadow-lg">
                     <button
                         onClick={() => router.push('/')}
-                        className="mr-4 p-2 hover:bg-white/10 rounded-lg transition-colors"
+                        aria-label="Volver al inicio"
+                        className="mr-2 md:mr-4 p-2 hover:bg-white/10 rounded-lg transition-colors"
                     >
                         <ArrowLeft className="w-5 h-5" />
                     </button>
                     <div className="flex-1 flex items-center justify-between">
-                        <h1 className="font-black text-xl tracking-tight uppercase">Solicitar Servicio</h1>
+                        <h1 className="font-black text-lg md:text-xl tracking-tight uppercase">Solicitar Servicio</h1>
                         <button
                             onClick={handleClear}
                             className="flex items-center gap-2 px-4 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg transition-all text-xs font-bold uppercase tracking-wider"
@@ -763,10 +791,11 @@ function SolicitarServicioContent({ isInline = false, defaultSolicitudId, onSucc
                 </header>
             )}
 
-            <main className={`${isInline ? "" : "pt-24 px-4 max-w-4xl mx-auto"}`}>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <main className={`${isInline ? "" : "pt-[4.5rem] md:pt-24 px-3 md:px-4 max-w-4xl mx-auto"}`}>
+                <AvisoBorrador visible={borrador.recuperado} onDescartar={handleClear} onCerrar={borrador.ocultarAviso} />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                     {/* Info Card */}
-                    <div className="md:col-span-2 bg-white p-6 rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white">
+                    <div className="md:col-span-2 bg-white p-4 md:p-6 rounded-2xl md:rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {/* Consecutivo */}
                             <div className="space-y-1.5">
@@ -881,7 +910,7 @@ function SolicitarServicioContent({ isInline = false, defaultSolicitudId, onSucc
 
                     {/* Cliente Selection */}
                     {canalVenta && canalVenta !== 'canal_propio_ecommerce' && (
-                        <div ref={clienteRef} className="bg-white p-6 rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white flex flex-col gap-4">
+                        <div ref={clienteRef} className="bg-white p-4 md:p-6 rounded-2xl md:rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white flex flex-col gap-4">
                             <div className="flex items-center justify-between">
                                 <h3 className="font-black text-brand uppercase text-sm tracking-widest flex items-center gap-2">
                                     <User className="w-4 h-4" />
@@ -951,7 +980,7 @@ function SolicitarServicioContent({ isInline = false, defaultSolicitudId, onSucc
 
                     {/* Cliente Final Selection */}
                     {canalVenta && (
-                        <div className="bg-white p-6 rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white flex flex-col gap-6">
+                        <div className="bg-white p-4 md:p-6 rounded-2xl md:rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white flex flex-col gap-6">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
                                 <div className={`w-10 h-10 rounded-2xl flex items-center justify-center transition-colors ${llevaClienteFinal ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
@@ -1045,7 +1074,7 @@ function SolicitarServicioContent({ isInline = false, defaultSolicitudId, onSucc
                     )}
 
                     {/* Productos Section */}
-                    <div className="md:col-span-2 bg-white p-6 rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white">
+                    <div className="md:col-span-2 bg-white p-4 md:p-6 rounded-2xl md:rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white">
                         <div className="flex items-center justify-between mb-4">
                             <h3 className="font-black text-brand uppercase text-sm tracking-widest flex items-center gap-2">
                                 <Package className="w-4 h-4" />
@@ -1203,7 +1232,7 @@ function SolicitarServicioContent({ isInline = false, defaultSolicitudId, onSucc
                                 exit={{ opacity: 0, height: 0, marginTop: 0 }}
                                 className="md:col-span-2 overflow-hidden"
                             >
-                                <div ref={repuestosRef} className="bg-white p-6 rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white">
+                                <div ref={repuestosRef} className="bg-white p-4 md:p-6 rounded-2xl md:rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white">
                                     <div className="flex items-center justify-between mb-4">
                                         <h3 className="font-black text-brand uppercase text-sm tracking-widest flex items-center gap-2">
                                             <Settings className="w-4 h-4" />
@@ -1271,7 +1300,7 @@ function SolicitarServicioContent({ isInline = false, defaultSolicitudId, onSucc
                     </AnimatePresence>
 
                     {/* Adjuntos Section */}
-                    <div className="md:col-span-2 bg-white p-6 rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white">
+                    <div className="md:col-span-2 bg-white p-4 md:p-6 rounded-2xl md:rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white">
                         <h3 className="font-black text-brand uppercase text-sm tracking-widest flex items-center gap-2 mb-4">
                             <Paperclip className="w-4 h-4" />
                             Evidencias / Adjuntos ({adjuntos.length})
@@ -1288,7 +1317,7 @@ function SolicitarServicioContent({ isInline = false, defaultSolicitudId, onSucc
 
                         <div
                             onClick={handleFileClick}
-                            className="border-2 border-dashed border-slate-200 rounded-[1.5rem] p-8 flex flex-col items-center justify-center gap-3 hover:bg-slate-50 transition-all cursor-pointer group mb-4"
+                            className="border-2 border-dashed border-slate-200 rounded-[1.5rem] p-5 md:p-8 flex flex-col items-center justify-center gap-3 hover:bg-slate-50 transition-all cursor-pointer group mb-4"
                         >
                             <div className="w-12 h-12 bg-slate-100 group-hover:bg-indigo-50 rounded-full flex items-center justify-center transition-colors">
                                 <Upload className="w-6 h-6 text-slate-400 group-hover:text-indigo-500 transition-colors" />
@@ -1296,6 +1325,8 @@ function SolicitarServicioContent({ isInline = false, defaultSolicitudId, onSucc
                             <p className="text-slate-400 group-hover:text-slate-600 font-bold text-sm transition-colors">Presione para cargar archivos...</p>
                             <p className="text-xs text-slate-300 font-medium">Imágenes, Videos, PDF</p>
                         </div>
+
+                        <BotonCamara onChange={handleFileChange} className="w-full mb-4" />
 
                         {/* File Preview List */}
                         {adjuntos.length > 0 && (
@@ -1338,7 +1369,7 @@ function SolicitarServicioContent({ isInline = false, defaultSolicitudId, onSucc
                                                 )}
 
                                                 {/* Overlay with Actions */}
-                                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                                                <div className="absolute inset-0 bg-black/40 opacity-0 visible-tactil group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                                                     <button
                                                         onClick={(e) => {
                                                             e.stopPropagation();
@@ -1386,16 +1417,16 @@ function SolicitarServicioContent({ isInline = false, defaultSolicitudId, onSucc
                     </div>
 
                     {/* Observaciones */}
-                    <div className="md:col-span-2 bg-white p-8 rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white">
+                    <div className="md:col-span-2 bg-white p-4 md:p-8 rounded-2xl md:rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white">
                         <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 block">
-                            Comentarios / Observaciones
+                            Comentarios / Observaciones *
                         </label>
                         <textarea
                             ref={observacionesRef}
                             value={observaciones}
                             onChange={(e) => setObservaciones(e.target.value)}
                             rows={4}
-                            className={`w-full p-6 bg-slate-50 border rounded-2xl focus:outline-none transition-all font-medium text-slate-700 resize-none ${
+                            className={`w-full p-4 md:p-6 bg-slate-50 border rounded-2xl focus:outline-none transition-all font-medium text-slate-700 resize-none ${
                                 !observaciones.trim() ? 'border-rose-200 focus:border-rose-300' : 'border-slate-100 focus:border-brand/20 focus:ring-4 focus:ring-brand/5'
                             }`}
                             placeholder="Escriba aquí los detalles adicionales del servicio..."
@@ -1412,7 +1443,7 @@ function SolicitarServicioContent({ isInline = false, defaultSolicitudId, onSucc
                         <button
                             disabled={isSaving}
                             onClick={handleSave}
-                            className="bg-brand text-white font-black uppercase tracking-[0.2em] px-10 py-4 rounded-[1.5rem] shadow-2xl hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-3 disabled:opacity-50"
+                            className="bg-brand text-white font-black uppercase tracking-[0.2em] w-full md:w-auto px-6 md:px-10 py-4 rounded-2xl md:rounded-[1.5rem] shadow-2xl hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-3 disabled:opacity-50"
                         >
                             {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
                             Crear Servicio
@@ -1552,7 +1583,7 @@ function SolicitarServicioContent({ isInline = false, defaultSolicitudId, onSucc
                                 <X className="w-6 h-6" />
                             </button>
 
-                            <div className="p-8">
+                            <div className="p-4 md:p-8">
                                 <div className="mb-4">
                                     <h3 className="text-lg font-black text-slate-800 uppercase tracking-tight truncate pr-12">
                                         {previewFile.name}

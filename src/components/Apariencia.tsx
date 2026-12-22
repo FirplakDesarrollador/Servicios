@@ -1,5 +1,5 @@
 'use client';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Monitor, Moon, Palette, Sun, X } from 'lucide-react';
 
 export type Tema = 'claro' | 'oscuro' | 'sistema';
@@ -47,6 +47,7 @@ const OPCIONES: Array<{ id: Tema; nombre: string; icono: React.ElementType }> = 
 export function PanelApariencia() {
     const [tema, setTema] = useState<Tema>('sistema');
     const [transparencia, setTransparencia] = useState(TRANSPARENCIA_INICIAL);
+    const idRango = useId();
 
     useEffect(() => {
         const t = leer(CLAVE_TEMA);
@@ -97,11 +98,11 @@ export function PanelApariencia() {
             </fieldset>
             <div>
                 <div className="flex items-baseline justify-between mb-2">
-                    <label htmlFor="apariencia-transparencia" className="text-xs font-semibold text-slate-600">Transparencia de las tarjetas</label>
+                    <label htmlFor={idRango} className="text-xs font-semibold text-slate-600">Transparencia de las tarjetas</label>
                     <span className="text-xs font-bold tabular-nums text-slate-800">{transparencia} %</span>
                 </div>
                 <input
-                    id="apariencia-transparencia"
+                    id={idRango}
                     type="range"
                     min={5}
                     max={70}

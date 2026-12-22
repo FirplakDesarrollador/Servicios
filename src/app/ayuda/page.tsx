@@ -61,8 +61,8 @@ export default function AyudaPage() {
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
             {/* Header */}
-            <div className="bg-gradient-to-r from-[var(--c-navy)] to-[var(--c-navy-hondo)] text-white shadow-lg">
-                <div className="max-w-7xl mx-auto px-4 py-4">
+            <div className="max-lg:sticky max-lg:top-0 max-lg:z-30 bg-gradient-to-r from-[var(--c-navy)] to-[var(--c-navy-hondo)] text-white shadow-lg">
+                <div className="max-w-7xl mx-auto px-3 py-2 md:px-4 md:py-4">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-4">
                             <button
@@ -72,7 +72,7 @@ export default function AyudaPage() {
                             >
                                 <ArrowLeft className="w-6 h-6" />
                             </button>
-                            <h1 className="text-2xl font-bold">Ayuda</h1>
+                            <h1 className="text-lg md:text-2xl font-bold">Ayuda</h1>
                         </div>
 
                         <button

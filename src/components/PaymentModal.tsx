@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Upload, CheckCircle2, CreditCard, Lock, AlertCircle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { optimizarImagen } from '@/lib/optimizarImagen';
 
 interface PaymentModalProps {
     isOpen: boolean;
@@ -17,10 +18,12 @@ export default function PaymentModal({ isOpen, onClose, consecutivo, onPaymentSu
     const [uploading, setUploading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const handleFileUpload = async (selectedFile: File) => {
+    const handleFileUpload = async (original: File) => {
         try {
             setUploading(true);
             setError(null);
+
+            const selectedFile = await optimizarImagen(original);
 
             const fileExt = selectedFile.name.split('.').pop();
             const fileName = `${consecutivo}_soporte_pago.${fileExt}`;

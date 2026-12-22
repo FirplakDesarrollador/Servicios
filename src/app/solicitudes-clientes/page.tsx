@@ -89,7 +89,7 @@ export default function SolicitudesClientesPage() {
         <div className="min-h-screen bg-white">
             {/* Header Mirroring FlutterFlow: Height 50, Primary Color */}
             <header className="fixed top-0 left-0 w-full bg-brand text-white z-50 h-[50px] flex items-center px-4 shadow-md">
-                <button 
+                <button aria-label="Volver" 
                     onClick={() => router.push('/servicios-abiertos')} 
                     className="p-2 hover:bg-white/10 rounded-full transition-all active:scale-90"
                 >

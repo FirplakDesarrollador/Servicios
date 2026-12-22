@@ -137,11 +137,12 @@ export default function ServiciosCerradosClientePage() {
     return (
         <div className="min-h-screen bg-[var(--c-suave)]">
             {/* Header */}
-            <header className="bg-brand text-white sticky top-0 z-40 shadow-lg px-4 py-4 md:px-8">
+            <header className="bg-brand text-white sticky top-0 z-40 shadow-lg px-3 py-2 md:px-8 md:py-4">
                 <div className="max-w-7xl mx-auto flex items-center justify-between">
                     <div className="flex items-center gap-4">
                         <button
                             onClick={() => router.push('/')}
+                            aria-label="Volver al inicio"
                             className="p-2 hover:bg-white/10 rounded-full transition-colors"
                         >
                             <ArrowLeft className="w-6 h-6" />

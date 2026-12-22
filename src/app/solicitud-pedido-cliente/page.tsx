@@ -30,6 +30,10 @@ import {
 import BuscadorClientes from '@/components/solicitar-servicio/BuscadorClientes';
 import BuscadorClienteFinal from '@/components/solicitar-servicio/BuscadorClienteFinal';
 import BuscadorProductos from '@/components/solicitar-servicio/BuscadorProductos';
+import { optimizarImagen } from '@/lib/optimizarImagen';
+import BotonCamara from '@/components/BotonCamara';
+import { useBorrador } from '@/lib/useBorrador';
+import AvisoBorrador from '@/components/AvisoBorrador';
 
 export default function SolicitarServicioPage() {
     const router = useRouter();
@@ -202,7 +206,23 @@ export default function SolicitarServicioPage() {
         setProductosAgregados(prev => prev.filter(p => p.id !== id));
     };
 
+    const borrador = useBorrador('montar-pedido', {
+        numeroPedido, tipoServicio, canalVenta, facturado, decisionCliente, observaciones,
+        clienteSeleccionado, clienteFinalSeleccionado, productosAgregados
+    }, (v) => {
+        setNumeroPedido(v.numeroPedido);
+        setTipoServicio(v.tipoServicio);
+        setCanalVenta(v.canalVenta);
+        setFacturado(v.facturado);
+        setDecisionCliente(v.decisionCliente);
+        setObservaciones(v.observaciones);
+        setClienteSeleccionado(v.clienteSeleccionado);
+        setClienteFinalSeleccionado(v.clienteFinalSeleccionado);
+        setProductosAgregados(v.productosAgregados);
+    }, !loading);
+
     const handleClear = () => {
+        borrador.olvidar();
         setNumeroPedido('');
         setTipoServicio('');
         setCanalVenta('');
@@ -246,8 +266,9 @@ export default function SolicitarServicioPage() {
     };
 
     const uploadFiles = async (files: File[]) => {
-        const uploadPromises = files.map(async (file) => {
+        const uploadPromises = files.map(async (original) => {
             try {
+                const file = await optimizarImagen(original);
                 const fileExt = file.name.split('.').pop();
                 const fileName = `${crypto.randomUUID()}.${fileExt}`;
                 // Use the generated consecutive for the folder structure
@@ -413,29 +434,31 @@ export default function SolicitarServicioPage() {
 
     return (
         <div className="min-h-screen bg-[var(--c-suave)] text-slate-800 font-sans pb-10">
-            <header className="fixed top-0 left-0 w-full bg-brand text-white z-50 h-[3.5rem] flex items-center px-6 shadow-lg">
+            <header className="fixed top-0 left-0 w-full bg-brand text-white z-50 h-[3.5rem] flex items-center px-3 md:px-6 shadow-lg">
                 <button
                     onClick={() => router.push('/')}
-                    className="mr-4 p-2 hover:bg-white/10 rounded-lg transition-colors"
+                    aria-label="Volver al inicio"
+                    className="mr-2 md:mr-4 p-2 hover:bg-white/10 rounded-lg transition-colors"
                 >
                     <ArrowLeft className="w-5 h-5" />
                 </button>
-                <div className="flex-1 flex items-center justify-between">
-                    <h1 className="font-black text-xl tracking-tight uppercase">Montar Pedido - Zona Clientes</h1>
+                <div className="flex-1 min-w-0 flex items-center justify-between gap-2">
+                    <h1 className="font-black text-lg md:text-xl tracking-tight uppercase truncate">Montar Pedido<span className="hidden md:inline"> - Zona Clientes</span></h1>
                     <button
                         onClick={handleClear}
                         className="flex items-center gap-2 px-4 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg transition-all text-xs font-bold uppercase tracking-wider"
                     >
                         <Eraser className="w-3.5 h-3.5" />
-                        Limpiar Pedido
+                        <span>Limpiar<span className="hidden md:inline"> Pedido</span></span>
                     </button>
                 </div>
             </header>
 
-            <main className="pt-24 px-4 max-w-4xl mx-auto">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <main className="pt-[4.5rem] md:pt-24 px-3 md:px-4 max-w-4xl mx-auto">
+                <AvisoBorrador visible={borrador.recuperado} onDescartar={handleClear} onCerrar={borrador.ocultarAviso} />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                     {/* Info Card */}
-                    <div className="md:col-span-2 bg-white p-6 rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white">
+                    <div className="md:col-span-2 bg-white p-4 md:p-6 rounded-2xl md:rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {/* Consecutivo */}
                             <div className="space-y-1.5">
@@ -514,7 +537,7 @@ export default function SolicitarServicioPage() {
                     </div>
 
                     {/* Cliente Selection */}
-                    <div ref={clienteRef} className="bg-white p-6 rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white flex flex-col gap-4">
+                    <div ref={clienteRef} className="bg-white p-4 md:p-6 rounded-2xl md:rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white flex flex-col gap-4">
                         <div className="flex items-center justify-between">
                             <h3 className="font-black text-brand uppercase text-sm tracking-widest flex items-center gap-2">
                                 <User className="w-4 h-4" />
@@ -552,7 +575,7 @@ export default function SolicitarServicioPage() {
                     </div>
 
                     {/* Cliente Final Selection */}
-                    <div className="bg-white p-6 rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white flex flex-col gap-4">
+                    <div className="bg-white p-4 md:p-6 rounded-2xl md:rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white flex flex-col gap-4">
                         <div className="flex items-center justify-between">
                             <h3 className="font-black text-brand uppercase text-sm tracking-widest flex items-center gap-2">
                                 <User className="w-4 h-4 text-emerald-500" />
@@ -780,7 +803,7 @@ export default function SolicitarServicioPage() {
                     </div>
 
                     {/* Adjuntar fotos y orden de compra Section */}
-                    <div className="md:col-span-2 bg-white p-6 rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white">
+                    <div className="md:col-span-2 bg-white p-4 md:p-6 rounded-2xl md:rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white">
                         <h3 className="font-black text-brand uppercase text-sm tracking-widest flex items-center gap-2 mb-4">
                             <Paperclip className="w-4 h-4" />
                             Adjuntar fotos y orden de compra ({adjuntos.length})
@@ -797,7 +820,7 @@ export default function SolicitarServicioPage() {
 
                         <div
                             onClick={handleFileClick}
-                            className="border-2 border-dashed border-slate-200 rounded-[1.5rem] p-8 flex flex-col items-center justify-center gap-3 hover:bg-slate-50 transition-all cursor-pointer group mb-4"
+                            className="border-2 border-dashed border-slate-200 rounded-[1.5rem] p-5 md:p-8 flex flex-col items-center justify-center gap-3 hover:bg-slate-50 transition-all cursor-pointer group mb-4"
                         >
                             <div className="w-12 h-12 bg-slate-100 group-hover:bg-brand/10 rounded-full flex items-center justify-center transition-colors">
                                 <Upload className="w-6 h-6 text-slate-400 group-hover:text-brand transition-colors" />
@@ -805,6 +828,8 @@ export default function SolicitarServicioPage() {
                             <p className="text-slate-400 group-hover:text-slate-600 font-bold text-sm transition-colors text-center">Presione para cargar fotos, videos o PDF de la orden de compra</p>
                             <p className="text-xs text-slate-300 font-medium uppercase tracking-tighter">Imágenes (JPG, PNG), Videos (MP4), Documentos (PDF)</p>
                         </div>
+
+                        <BotonCamara onChange={handleFileChange} className="w-full mb-4" />
 
                         {/* File Preview List */}
                         {adjuntos.length > 0 && (
@@ -834,7 +859,7 @@ export default function SolicitarServicioPage() {
                                                 )}
 
                                                 {/* Overlay with Remove Button */}
-                                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                                <div className="absolute inset-0 bg-black/40 opacity-0 visible-tactil group-hover:opacity-100 transition-opacity flex items-center justify-center">
                                                     <button
                                                         type="button"
                                                         onClick={(e) => {
@@ -861,7 +886,7 @@ export default function SolicitarServicioPage() {
                     </div>
 
                     {/* Observaciones */}
-                    <div className="md:col-span-2 bg-white p-6 rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white">
+                    <div className="md:col-span-2 bg-white p-4 md:p-6 rounded-2xl md:rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white">
                         <h3 className="font-black text-brand uppercase text-sm tracking-widest flex items-center gap-2 mb-4">
                             Comentarios / Observaciones
                         </h3>
@@ -879,7 +904,7 @@ export default function SolicitarServicioPage() {
                         <button
                             disabled={isSaving}
                             onClick={handleSave}
-                            className="bg-brand text-white font-black uppercase tracking-[0.2em] px-10 py-4 rounded-[1.5rem] shadow-2xl hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-3 disabled:opacity-50"
+                            className="bg-brand text-white font-black uppercase tracking-[0.2em] w-full md:w-auto px-6 md:px-10 py-4 rounded-2xl md:rounded-[1.5rem] shadow-2xl hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-3 disabled:opacity-50"
                         >
                             {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
                             Crear Pedido

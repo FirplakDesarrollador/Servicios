@@ -79,7 +79,7 @@ async function fetchAvgCosts(pairs: Array<{ item: string; whs: string }>): Promi
   return costs;
 }
 
-async function buildLdm(code1: string) {
+async function buildLdm(code1: string, conCostos = true) {
   // 1. Recorrer la estructura por niveles
   const trees = new Map<string, { description: string; lines: TreeLine[] }>();
   const requested = new Set<string>([code1]);
@@ -116,7 +116,7 @@ async function buildLdm(code1: string) {
   for (const tree of trees.values()) {
     for (const l of tree.lines) if (l.Warehouse) pairs.push({ item: l.ItemCode, whs: l.Warehouse });
   }
-  const costs = pairs.length > 0 ? await fetchAvgCosts(pairs) : new Map<string, number>();
+  const costs = conCostos && pairs.length > 0 ? await fetchAvgCosts(pairs) : new Map<string, number>();
 
   // 4. Explosión (misma lógica de antes: los componentes con LDM propia quedan en 0 y suman sus hijos)
   const explode = (parentCode: string, parentQty: number, nivel: number, path: Set<string>): any[] => {
@@ -195,7 +195,8 @@ export async function GET(request: Request) {
     }
 
     const started = Date.now();
-    const result = await buildLdm(code1);
+    // costos=0: solo la estructura (ficha del artículo), sin consultar costos promedio
+    const result = await buildLdm(code1, searchParams.get('costos') !== '0');
     if (!result) {
       return NextResponse.json({ error: `El código de artículo '${code1}' no existe en SAP.` }, { status: 404 });
     }

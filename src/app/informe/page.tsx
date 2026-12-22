@@ -9,16 +9,16 @@ export default function InformePage() {
 
   return (
     <div className="min-h-screen bg-[var(--c-suave)] text-slate-800 font-sans p-4 md:p-8 pb-20">
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 max-w-7xl mx-auto">
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-6 mb-4 md:mb-8 max-w-7xl mx-auto max-lg:sticky max-lg:top-0 max-lg:z-30 max-lg:-mx-4 md:max-lg:-mx-8 max-lg:-mt-4 md:max-lg:-mt-8 max-lg:px-4 md:max-lg:px-8 max-lg:py-2.5 max-lg:bg-white max-lg:border-b max-lg:border-border">
         <div className="flex items-center gap-4">
-          <button
+          <button aria-label="Volver"
             onClick={() => router.push('/')}
             className="p-2.5 bg-white rounded-xl shadow-sm border border-slate-200 hover:bg-slate-50 transition-colors shrink-0"
           >
             <ArrowLeft className="w-5 h-5 text-slate-600" />
           </button>
           <div>
-            <h1 className="text-2xl md:text-3xl font-black text-brand tracking-tight flex items-center gap-3">
+            <h1 className="text-xl md:text-3xl font-black text-brand tracking-tight flex items-center gap-3">
               <BarChart3 className="w-7 h-7 md:w-8 md:h-8 text-sky-500 hidden sm:block" />
               Informe General
             </h1>
