@@ -138,8 +138,8 @@ export default function SolicitudCard({ solicitud, onClick }: SolicitudCardProps
             </div>
 
             {/* Bottom Row: Contact & Detail Button */}
-            <div className="flex items-center justify-between pt-3 border-t border-slate-50">
-                <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-y-2 pt-3 border-t border-slate-50">
+                <div className="flex items-center gap-4 max-sm:w-full max-sm:justify-between">
                     <div className="flex items-center gap-1.5 opacity-60">
                         <Mail className="w-3.5 h-3.5 text-slate-400" />
                         <span className="text-[10px] font-bold text-slate-500 truncate max-w-[120px]">{solicitud.correo_electronico}</span>
@@ -150,7 +150,7 @@ export default function SolicitudCard({ solicitud, onClick }: SolicitudCardProps
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2 text-brand font-black text-[10px] uppercase tracking-widest group-hover:translate-x-1 transition-transform">
+                <div className="flex items-center gap-2 max-sm:ml-auto text-brand font-black text-[10px] uppercase tracking-widest group-hover:translate-x-1 transition-transform">
                     Ver Detalles
                     <ChevronRight className="w-4 h-4" />
                 </div>

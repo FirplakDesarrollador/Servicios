@@ -228,11 +228,12 @@ function SalaDetailsContent() {
     return (
         <div className="min-h-screen bg-slate-50 pb-20">
             {/* Header */}
-            <div className="bg-[var(--c-navy)] text-white shadow-md">
-                <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div className="max-lg:sticky max-lg:top-0 max-lg:z-30 bg-[var(--c-navy)] text-white shadow-md">
+                <div className="max-w-7xl mx-auto px-3 py-2 md:px-4 md:py-4 flex items-center justify-between">
                     <div className="flex items-center gap-4">
                         <button
                             onClick={() => router.back()}
+                            aria-label="Volver"
                             className="p-2 hover:bg-white/10 rounded-lg transition-colors"
                         >
                             <ArrowLeft className="w-6 h-6" />

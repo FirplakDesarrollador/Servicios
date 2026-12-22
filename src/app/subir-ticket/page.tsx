@@ -5,6 +5,10 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, Ticket, Save, Upload, X, Loader2, CheckCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { optimizarImagen } from '@/lib/optimizarImagen';
+import { useBorrador } from '@/lib/useBorrador';
+import BotonCamara from '@/components/BotonCamara';
+import AvisoBorrador from '@/components/AvisoBorrador';
 
 export default function SubirTicketPage() {
   const router = useRouter();
@@ -24,6 +28,7 @@ export default function SubirTicketPage() {
   });
 
   const [files, setFiles] = useState<File[]>([]);
+  const borrador = useBorrador('subir-ticket', { formData }, (v) => setFormData(v.formData));
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -42,7 +47,8 @@ export default function SubirTicketPage() {
 
   const uploadFiles = async () => {
     const urls: string[] = [];
-    for (const file of files) {
+    for (const original of files) {
+      const file = await optimizarImagen(original);
       const fileExt = file.name.split('.').pop();
       const fileName = `${Math.random().toString(36).substring(2, 15)}_${Date.now()}.${fileExt}`;
       const filePath = `evidencias/${fileName}`;
@@ -108,6 +114,7 @@ export default function SubirTicketPage() {
 
       if (dbError) throw dbError;
 
+      borrador.olvidar();
       setSuccess(true);
     } catch (err: any) {
       console.error(err);
@@ -145,16 +152,17 @@ export default function SubirTicketPage() {
 
   return (
     <div className="min-h-screen bg-[var(--c-suave)] text-slate-800 font-sans p-4 md:p-8 pb-20">
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 max-w-4xl mx-auto">
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-4 md:mb-8 max-w-4xl mx-auto max-lg:sticky max-lg:top-0 max-lg:z-30 max-lg:-mx-4 md:max-lg:-mx-8 max-lg:-mt-4 md:max-lg:-mt-8 max-lg:px-4 md:max-lg:px-8 max-lg:py-2.5 max-lg:bg-white max-lg:border-b max-lg:border-border">
         <div className="flex items-center gap-4">
           <button
             onClick={() => router.push('/')}
+            aria-label="Volver al inicio"
             className="p-2.5 bg-white rounded-xl shadow-sm border border-slate-200 hover:bg-slate-50 transition-colors shrink-0"
           >
             <ArrowLeft className="w-5 h-5 text-slate-600" />
           </button>
           <div>
-            <h1 className="text-2xl md:text-3xl font-black text-brand tracking-tight flex items-center gap-3">
+            <h1 className="text-xl md:text-3xl font-black text-brand tracking-tight flex items-center gap-3">
               <Ticket className="w-7 h-7 md:w-8 md:h-8 text-sky-500 hidden sm:block" />
               Subir Ticket
             </h1>
@@ -167,13 +175,15 @@ export default function SubirTicketPage() {
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-white rounded-[2rem] p-6 md:p-10 shadow-xl shadow-slate-200/50 border border-slate-100"
+          className="bg-white rounded-2xl md:rounded-[2rem] p-4 md:p-10 shadow-xl shadow-slate-200/50 border border-slate-100"
         >
           {error && (
             <div className="bg-red-50 text-red-600 p-4 rounded-xl text-sm font-medium mb-6">
               {error}
             </div>
           )}
+
+          <AvisoBorrador visible={borrador.recuperado} onDescartar={() => { borrador.olvidar(); window.location.reload(); }} onCerrar={borrador.ocultarAviso} />
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -290,10 +300,10 @@ export default function SubirTicketPage() {
             {/* Evidencias */}
             <div className="space-y-4">
               <label className="text-sm font-bold text-slate-700">Adjuntar fotos o videos</label>
-              <div className="border-2 border-dashed border-slate-300 bg-slate-50 rounded-2xl p-8 flex flex-col items-center justify-center text-center">
+              <div className="border-2 border-dashed border-slate-300 bg-slate-50 rounded-2xl p-5 md:p-8 flex flex-col items-center justify-center text-center">
                 <Upload className="w-8 h-8 text-slate-400 mb-4" />
                 <p className="text-sm text-slate-600 mb-4">
-                  Haz clic para explorar y seleccionar archivos o arrástralos aquí.
+                  Elige las fotos o los videos de la novedad.
                 </p>
                 <label className="cursor-pointer bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider hover:bg-slate-100 transition-colors shadow-sm">
                   Seleccionar Archivos
@@ -307,6 +317,8 @@ export default function SubirTicketPage() {
                 </label>
               </div>
               
+              <BotonCamara onChange={handleFileChange} className="w-full" />
+
               {/* Preview Archivos */}
               {files.length > 0 && (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
@@ -318,7 +330,7 @@ export default function SubirTicketPage() {
                       <button
                         type="button"
                         onClick={() => removeFile(i)}
-                        className="p-1 bg-red-100 text-red-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="p-1 bg-red-100 text-red-500 rounded-full opacity-0 visible-tactil group-hover:opacity-100 transition-opacity"
                       >
                         <X className="w-3 h-3" />
                       </button>

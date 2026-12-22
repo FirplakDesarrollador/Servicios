@@ -5,6 +5,10 @@ import { supabase } from '@/lib/supabase';
 import PaymentModal from '@/components/PaymentModal';
 import { FormularioClienteModel } from '@/types/formulario_cliente_model';
 import { motion } from 'framer-motion';
+import { optimizarImagen } from '@/lib/optimizarImagen';
+import BotonCamara from '@/components/BotonCamara';
+import { useBorrador } from '@/lib/useBorrador';
+import AvisoBorrador from '@/components/AvisoBorrador';
 import {
     Upload,
     CheckCircle2,
@@ -124,9 +128,12 @@ export default function FormularioClientePage() {
         }
     };
 
-    const handleFileUpload = async (file: File, type: 'rut' | 'factura') => {
-        if (!file) return null;
+    const borrador = useBorrador('formulario-cliente', { formData }, (v) => setFormData(v.formData), !loading);
 
+    const handleFileUpload = async (original: File, type: 'rut' | 'factura') => {
+        if (!original) return null;
+
+        const file = await optimizarImagen(original);
         const fileExt = file.name.split('.').pop();
         const fileName = `${consecutivo}_${type}.${fileExt}`;
         const filePath = `${consecutivo}/${fileName}`;
@@ -342,6 +349,7 @@ export default function FormularioClientePage() {
             if (dbError) throw dbError;
 
             setShowPaymentModal(false);
+            borrador.olvidar();
             setSuccess(true);
         } catch (err: any) {
             console.error('Error saving solicitud:', err);
@@ -447,6 +455,12 @@ export default function FormularioClientePage() {
                     <p className="text-base text-slate-700 font-medium">Complete el formulario con sus datos para procesar su solicitud</p>
                 </motion.div>
 
+                <AvisoBorrador
+                    visible={borrador.recuperado}
+                    onCerrar={borrador.ocultarAviso}
+                    onDescartar={() => { borrador.olvidar(); window.location.reload(); }}
+                />
+
                 {error && (
                     <motion.div
                         initial={{ opacity: 0, y: -10 }}
@@ -494,7 +508,7 @@ export default function FormularioClientePage() {
                         </div>
 
                         {/* Grid de 2 columnas para campos */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-md:mb-4">
 
                             {/* Cédula o NIT */}
                             <div>
@@ -604,6 +618,8 @@ export default function FormularioClientePage() {
                                         />
                                     </div>
                                 </label>
+
+                                <BotonCamara onChange={(e) => setRutFile(e.target.files?.[0] || null)} className="w-full mt-3" />
 
                                 {rutFile && (
                                     <p className="text-sm text-emerald-600 mt-3 flex items-center gap-2 font-medium">
@@ -892,6 +908,8 @@ export default function FormularioClientePage() {
                                     />
                                 </div>
                             </label>
+
+                            <BotonCamara onChange={(e) => setFacturaFile(e.target.files?.[0] || null)} className="w-full mt-3" />
 
                             {facturaFile && (
                                 <p className="text-sm text-emerald-600 mt-3 flex items-center gap-2 font-medium">

@@ -848,10 +848,11 @@ export default function OfertaDeVenta({ mode: initialMode = 'Quotation', onMinim
         </div>
       )}
       {/* ── Main Body Split Layout ─────────────────────────────────────────── */}
-      <div className="flex gap-4 min-h-[640px]">
+      {/* En celular y tableta primero va el documento y debajo sus campos de usuario */}
+      <div className="doc-sap flex flex-col lg:flex-row gap-4 min-h-[640px]">
 
         {/* ── Left Sidebar: Campos de usuario (User Fields) ──────────────────── */}
-        <div className="w-64 bg-white border border-border rounded-2xl flex flex-col shrink-0 overflow-hidden text-[11px]">
+        <div className="order-2 lg:order-none w-full lg:w-64 bg-white border border-border rounded-2xl flex flex-col shrink-0 overflow-hidden text-[11px]">
           {/* Header */}
           <div className="px-4 py-3.5 border-b border-border">
             <p className="text-[10px] font-medium tracking-[0.16em] uppercase text-brand-light">Campos de usuario</p>
@@ -907,7 +908,7 @@ export default function OfertaDeVenta({ mode: initialMode = 'Quotation', onMinim
 
         {/* ── Right Main Window: Oferta de ventas ───────────────────────────── */}
         <div 
-          className="flex-1 min-w-0 bg-white border border-border rounded-2xl flex flex-col overflow-hidden text-[11px] relative"
+          className="flex-1 max-lg:flex-none min-w-0 bg-white border border-border rounded-2xl flex flex-col overflow-hidden text-[11px] relative"
           onContextMenu={(e) => {
             // En un campo o sobre texto seleccionado queda el menú del navegador, con copiar y pegar
             const enCampo = (e.target as HTMLElement).closest('input, textarea');
@@ -946,9 +947,10 @@ export default function OfertaDeVenta({ mode: initialMode = 'Quotation', onMinim
               {docNum && (
                 <button
                   onClick={() => setIsMapaRelacionesModalOpen(true)}
-                  className="hidden sm:inline-flex items-center gap-1.5 h-8 px-3 mr-1 rounded-lg border border-border text-xs font-medium text-stone-600 hover:border-brand-light hover:text-brand transition-colors cursor-pointer"
+                  title="Mapa de relaciones"
+                  className="inline-flex items-center justify-center gap-1.5 h-8 px-2.5 sm:px-3 mr-1 rounded-lg border border-border text-xs font-medium text-stone-600 hover:border-brand-light hover:text-brand transition-colors cursor-pointer"
                 >
-                  <GitBranch className="w-3.5 h-3.5" /> Mapa de relaciones
+                  <GitBranch className="w-3.5 h-3.5" /> <span className="max-sm:sr-only">Mapa de relaciones</span>
                 </button>
               )}
               <button
@@ -1313,7 +1315,7 @@ export default function OfertaDeVenta({ mode: initialMode = 'Quotation', onMinim
           <div className="flex-1 flex flex-col bg-white">
             
             {/* Tab Headers */}
-            <div className="flex items-center bg-white border-b border-border px-5 text-xs">
+            <div className="flex items-center overflow-x-auto overflow-y-hidden bg-white border-b border-border px-5 text-xs">
               {mode === 'ProductionOrder' ? (
                 <>
                   <button
@@ -1496,9 +1498,9 @@ export default function OfertaDeVenta({ mode: initialMode = 'Quotation', onMinim
 
             {/* Tab Resumen: Production Order summary */}
             {activeTab === 'resumen' && mode === 'ProductionOrder' && (
-              <div className="flex-1 flex gap-8 p-4 overflow-y-auto bg-white min-h-[300px] text-xs">
+              <div className="flex-1 flex flex-col lg:flex-row gap-8 p-4 overflow-y-auto bg-white min-h-[300px] text-xs">
                 {/* Column 1: Costos */}
-                <div className="flex flex-col gap-4 w-[280px]">
+                <div className="flex flex-col gap-4 w-full lg:w-[280px]">
                   <div className="font-semibold text-brand-dark border-b border-border pb-1 mb-1">Costos</div>
                   <div className="flex flex-col gap-1.5">
                     <div className="flex justify-between items-center">
@@ -1540,7 +1542,7 @@ export default function OfertaDeVenta({ mode: initialMode = 'Quotation', onMinim
                 </div>
 
                 {/* Column 2: Cantidades & Fechas */}
-                <div className="flex flex-col gap-6 w-[220px]">
+                <div className="flex flex-col gap-6 w-full lg:w-[220px]">
                   <div className="flex flex-col gap-2">
                     <div className="font-semibold text-brand-dark border-b border-border pb-1">Cantidades</div>
                     <div className="flex justify-between items-center">
@@ -1575,7 +1577,7 @@ export default function OfertaDeVenta({ mode: initialMode = 'Quotation', onMinim
                 </div>
 
                 {/* Column 3: Tiempos planificados & Días planificados */}
-                <div className="flex flex-col gap-6 w-[240px]">
+                <div className="flex flex-col gap-6 w-full lg:w-[240px]">
                   <div className="flex flex-col gap-2">
                     <div className="font-semibold text-brand-dark border-b border-border pb-1">Tiempos planificados</div>
                     <div className="flex justify-between items-center">
@@ -1617,7 +1619,7 @@ export default function OfertaDeVenta({ mode: initialMode = 'Quotation', onMinim
               <div className="p-5 flex-1 flex flex-col">
                 
                 {/* Top Controls inside Contenido */}
-                <div className="flex items-center justify-between mb-2 text-xs">
+                <div className="flex flex-wrap gap-2 items-center justify-between mb-2 text-xs">
                   <div className="flex items-center gap-2">
                     <label className="text-stone-500 font-semibold">Clase de artículo/servicio</label>
                     <select
@@ -1809,7 +1811,7 @@ export default function OfertaDeVenta({ mode: initialMode = 'Quotation', onMinim
 
             {/* Tab 2: Logística */}
             {activeTab === 'logistica' && (
-              <div className="p-4 grid grid-cols-2 gap-6 text-xs bg-cream-light flex-1">
+              <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 text-xs bg-cream-light flex-1">
                 <div className="space-y-2 bg-white p-3 border border-border/70 rounded shadow-sm">
                   <h4 className="font-bold text-stone-600 border-b pb-1">Dirección de Destino / Despacho</h4>
                   <textarea 
@@ -2036,7 +2038,7 @@ export default function OfertaDeVenta({ mode: initialMode = 'Quotation', onMinim
           )}
 
           {/* ── Bottom Action Buttons Bar ──────────────────────────────────────── */}
-          <div className="px-5 py-4 bg-white border-t border-border flex items-center justify-between text-xs">
+          <div className="px-5 py-4 bg-white border-t border-border flex flex-wrap gap-2 items-center justify-between text-xs">
             <div className="flex items-center gap-2">
               <button 
                 onClick={handleCreateDocument}
@@ -2049,15 +2051,15 @@ export default function OfertaDeVenta({ mode: initialMode = 'Quotation', onMinim
               </button>
             </div>
 
-            <div className="flex items-center gap-2">
-              <select className="bg-cream-light border border-border rounded px-3 py-1 font-bold text-stone-600 cursor-pointer">
+            <div className="flex items-center gap-2 max-sm:w-full">
+              <select className="max-sm:flex-1 min-w-0 bg-cream-light border border-border rounded px-3 py-1 font-bold text-stone-600 cursor-pointer">
                 <option value="">Copiar a...</option>
                 <option value="orden">Orden de Venta</option>
                 <option value="entrega">Entrega</option>
                 <option value="factura">Factura de Clientes</option>
               </select>
 
-              <select className="bg-cream-light border border-border rounded px-3 py-1 font-bold text-stone-600 cursor-pointer">
+              <select className="max-sm:flex-1 min-w-0 bg-cream-light border border-border rounded px-3 py-1 font-bold text-stone-600 cursor-pointer">
                 <option value="">Copiar de...</option>
                 <option value="oportunidad">Oportunidad de Venta</option>
               </select>

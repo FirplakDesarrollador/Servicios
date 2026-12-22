@@ -89,10 +89,10 @@ export default function ApprovalServiceCard({ service, currentUserRole }: Props)
     }
 
     return (
-        <div className="border-2 border-slate-200 rounded-xl p-5 bg-white hover:shadow-md transition-shadow">
+        <div className="border-2 border-slate-200 rounded-xl p-4 md:p-5 bg-white hover:shadow-md transition-shadow">
             {/* Header Row */}
-            <div className="flex flex-wrap items-center justify-between gap-4 mb-4 pb-4 border-b border-slate-200">
-                <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 md:gap-4 mb-4 pb-4 border-b border-slate-200">
+                <div className="flex flex-wrap items-center gap-x-4">
                     <span className="text-lg font-bold text-[var(--c-navy-texto)]">
                         {service.consecutivo}
                     </span>
@@ -104,7 +104,7 @@ export default function ApprovalServiceCard({ service, currentUserRole }: Props)
                     </span>
                 </div>
 
-                <div className="flex items-center gap-4">
+                <div className="flex items-center justify-between gap-4 max-md:w-full">
                     <span className="text-sm text-slate-700">
                         <span className="font-medium">Asesor MAC: </span>
                         {loading ? (
@@ -115,9 +115,10 @@ export default function ApprovalServiceCard({ service, currentUserRole }: Props)
                     </span>
 
                     <button
-                        onClick={() => router.push(`/servicios/${service.id}`)}
-                        className="p-2 hover:bg-[var(--c-navy)]/10 rounded-lg transition-colors group"
+                        onClick={() => router.push(`/ver-servicio/${service.id}`)}
+                        className="p-2 max-md:border max-md:border-slate-200 hover:bg-[var(--c-navy)]/10 rounded-lg transition-colors group"
                         title="Ver detalles"
+                        aria-label={`Ver detalle de ${service.consecutivo}`}
                     >
                         <Eye className="w-5 h-5 text-[var(--c-navy-texto)] group-hover:scale-110 transition-transform" />
                     </button>
@@ -125,7 +126,7 @@ export default function ApprovalServiceCard({ service, currentUserRole }: Props)
             </div>
 
             {/* Info Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 [overflow-wrap:anywhere]">
                 {/* Tipo de servicio */}
                 <div className="space-y-1">
                     <p className="text-sm font-medium text-[var(--c-navy-texto)]">Tipo de servicio</p>

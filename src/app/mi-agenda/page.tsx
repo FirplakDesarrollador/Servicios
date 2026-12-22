@@ -127,8 +127,8 @@ export default function MiAgendaPage() {
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
             {/* Header */}
-            <div className="bg-gradient-to-r from-[var(--c-navy)] to-[var(--c-navy-hondo)] text-white shadow-lg">
-                <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div className="max-lg:sticky max-lg:top-0 max-lg:z-30 bg-gradient-to-r from-[var(--c-navy)] to-[var(--c-navy-hondo)] text-white shadow-lg">
+                <div className="max-w-7xl mx-auto px-3 py-2 md:px-4 md:py-4 flex items-center justify-between">
                     <div className="flex items-center gap-4">
                         <button
                             onClick={() => router.push('/')}
@@ -137,7 +137,7 @@ export default function MiAgendaPage() {
                         >
                             <ArrowLeft className="w-6 h-6" />
                         </button>
-                        <h1 className="text-2xl font-bold">Mi Agenda</h1>
+                        <h1 className="text-lg md:text-2xl font-bold">Mi Agenda</h1>
                     </div>
 
                     <button
@@ -155,7 +155,7 @@ export default function MiAgendaPage() {
                 <motion.div
                     initial={{ opacity: 0, y: -20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="bg-white rounded-xl shadow-md p-6 mb-6"
+                    className="bg-white rounded-xl shadow-md p-3 md:p-6 mb-5 md:mb-6"
                 >
                     <div className="flex items-center gap-2 mb-4">
                         <CalendarIcon className="w-5 h-5 text-[var(--c-navy-texto)]" />
@@ -185,7 +185,7 @@ export default function MiAgendaPage() {
                     </div>
 
                     {/* Week View */}
-                    <div className="grid grid-cols-7 gap-2">
+                    <div className="grid grid-cols-7 gap-1 md:gap-2">
                         {weekDays.map((day, index) => {
                             const eventCount = countVisitasByDate(visitas, day)
                             const isToday = format(day, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd')
@@ -195,7 +195,7 @@ export default function MiAgendaPage() {
                                 <button
                                     key={index}
                                     onClick={() => setSelectedDate(day)}
-                                    className={`p-2 sm:p-3 rounded-lg border-2 transition-all ${isSelected
+                                    className={`px-0.5 py-2 sm:p-3 rounded-lg border-2 transition-all ${isSelected
                                         ? 'border-[var(--c-navy-texto)] bg-[var(--c-navy)] text-white'
                                         : isToday
                                             ? 'border-emerald-600 bg-emerald-50 text-emerald-900 font-bold'
@@ -223,7 +223,7 @@ export default function MiAgendaPage() {
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="bg-white rounded-xl shadow-md p-6"
+                    className="bg-white rounded-xl shadow-md p-4 md:p-6"
                 >
                     <h2 className="text-lg font-bold text-[var(--c-navy-texto)] mb-4">
                         {formatDateES(selectedDate, 'EEEE, d MMMM yyyy')}

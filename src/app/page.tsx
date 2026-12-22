@@ -8,28 +8,12 @@ import {
   Bell,
   BellPlus,
   Loader2,
-  Wrench,
-  FolderOpen,
-  SearchCheck,
-  BadgeCheck,
-  CalendarCheck,
-  History,
-  LifeBuoy,
-  Store,
-  Database,
-  Warehouse,
-  UserCog,
-  ChartLine,
   CheckCircle2,
-  SlidersHorizontal,
-  Link,
-  AlertTriangle,
-  Inbox,
-  FilePen,
-  Gauge,
-  ScanSearch
+  Link
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { modulosVisibles, nombreDe, rutaDe } from '@/lib/modulos';
+import { borrarBorradores } from '@/lib/useBorrador';
 
 export default function Home() {
   const [user, setUser] = useState<any>(null);
@@ -127,6 +111,7 @@ export default function Home() {
   }, [router]);
 
   const handleSignOut = async () => {
+    borrarBorradores();
     await supabase.auth.signOut();
     localStorage.removeItem('portalType');
     router.push('/login');
@@ -168,52 +153,7 @@ export default function Home() {
 
   const isCliente = portalType === 'cliente';
 
-  // Map of menu item title -> route (portal-aware)
-  const routeMap: Record<string, string> = {
-    'Solicitar servicio': isCliente ? '/solicitud-pedido-cliente' : '/solicitar-servicio',
-    'Servicios Abiertos': isCliente ? '/servicios-abiertos-clientes' : '/servicios-abiertos',
-    'Buscar servicio cerrado': isCliente ? '/servicios-cerrados-clientes' : '/servicios-cerrados',
-    'Aprobaciones': '/aprobaciones',
-    'Mi agenda': '/mi-agenda',
-    'Historial de servicios': '/historial-servicios',
-    'Ayuda': '/ayuda',
-    'Exhibiciones': '/exhibiciones',
-    'Base de datos': '/base-de-datos',
-    'Inventario Almacenes': '/inventario',
-    'Agenda Tecnicos': '/agenda-tecnicos',
-    'Solicitudes Clientes': '/solicitudes-clientes',
-    'BI': '/bi',
-    'Indicadores MAC': '/indicadores-mac',
-    'Registro Solicitudes': '/registro-solicitudes',
-    'Configuración': '/configuracion',
-    'Consultas SAP': '/consultas-sap',
-  };
-
-  const allMenuItems = [
-    { title: 'Solicitar servicio', icon: Wrench },
-    { title: 'Servicios Abiertos', icon: FolderOpen },
-    { title: 'Buscar servicio cerrado', icon: SearchCheck },
-    { title: 'Aprobaciones', icon: BadgeCheck },
-    { title: 'Mi agenda', icon: CalendarCheck },
-    { title: 'Historial de servicios', icon: History },
-    { title: 'Ayuda', icon: LifeBuoy },
-    { title: 'Exhibiciones', icon: Store },
-    { title: 'Base de datos', icon: Database },
-    { title: 'Inventario Almacenes', icon: Warehouse },
-    { title: 'Agenda Tecnicos', icon: UserCog },
-    { title: 'Solicitudes Clientes', icon: Inbox },
-    { title: 'BI', icon: ChartLine },
-    { title: 'Indicadores MAC', icon: Gauge },
-    { title: 'Registro Solicitudes', icon: FilePen },
-    { title: 'Consultas SAP', icon: ScanSearch },
-    { title: 'Configuración', icon: SlidersHorizontal },
-  ];
-
-  const CLIENT_ITEMS = ['Solicitar servicio', 'Servicios Abiertos', 'Buscar servicio cerrado'];
-  const filteredItems = isCliente
-    ? allMenuItems.filter(item => CLIENT_ITEMS.includes(item.title))
-    : allMenuItems.filter(item => permissions.includes(item.title));
-
+  const modulos = modulosVisibles(permissions, isCliente);
 
   return (
     <div className="min-h-screen bg-[var(--c-suave)] text-slate-800 font-sans flex flex-col">
@@ -235,6 +175,7 @@ export default function Home() {
           </button>
           <button
             onClick={handleSignOut}
+            aria-label="Cerrar sesión"
             className="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 hover:bg-red-500 text-white transition-all shadow-none"
           >
             <LogOutIcon className="w-4 h-4" />
@@ -304,26 +245,23 @@ export default function Home() {
 
         {/* Compact Action Grid */}
         <div className="grid gap-3 w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10 min-[1700px]:grid-cols-12 justify-center">
-          {filteredItems.map((item, index) => (
+          {modulos.map((modulo, index) => (
             <motion.button
-              key={item.title}
+              key={modulo.titulo}
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: index * 0.02 }}
               whileHover={{ y: -3 }}
               whileTap={{ scale: 0.97 }}
-              onClick={() => {
-                const route = routeMap[item.title];
-                if (route) router.push(route);
-              }}
+              onClick={() => router.push(rutaDe(modulo, isCliente))}
               className="gota-boton group flex flex-col items-center justify-start gap-2.5 px-1 py-2 rounded-2xl w-full max-w-[130px] mx-auto"
             >
               <span className="gota" aria-hidden="true">
-                <item.icon className="w-6 h-6" strokeWidth={1.9} />
+                <modulo.icono className="w-6 h-6" strokeWidth={1.9} />
               </span>
               <div className="flex flex-col items-center justify-center w-full">
                 <span className="text-[11px] font-semibold text-slate-800 tracking-wide text-center leading-snug group-hover:text-[var(--c-oliva-texto)] group-focus-visible:text-[var(--c-oliva-texto)] transition-colors">
-                  {isCliente && item.title === 'Buscar servicio cerrado' ? 'Servicios Cerrados' : item.title}
+                  {nombreDe(modulo, isCliente)}
                 </span>
               </div>
             </motion.button>

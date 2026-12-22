@@ -69,7 +69,7 @@ export default function ServiceHistoryCard({ service }: ServiceHistoryCardProps)
                     {service.consecutivo || 'Sin consecutivo'}
                 </h3>
 
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-3 md:gap-4 max-md:w-full">
                     <span className="text-sm text-slate-600 font-semibold">
                         {formatDate(service.fecha_hora_inicio)}
                     </span>
@@ -78,7 +78,7 @@ export default function ServiceHistoryCard({ service }: ServiceHistoryCardProps)
                     </span>
                     <button
                         onClick={() => router.push(`/ver-servicio/${service.servicio_id}`)}
-                        className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
+                        className="p-2 max-md:ml-auto max-md:border max-md:border-slate-200 hover:bg-slate-100 rounded-lg transition-colors"
                         aria-label="Ver detalles"
                     >
                         <Eye className="w-5 h-5 text-[var(--c-navy-texto)]" />
@@ -87,7 +87,7 @@ export default function ServiceHistoryCard({ service }: ServiceHistoryCardProps)
             </div>
 
             {/* Información del servicio */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 [overflow-wrap:anywhere]">
                 {/* Tipo de servicio */}
                 <div>
                     <p className="text-xs font-semibold text-slate-600 mb-1">Tipo de servicio</p>
@@ -103,7 +103,7 @@ export default function ServiceHistoryCard({ service }: ServiceHistoryCardProps)
                 {/* Dirección */}
                 <div>
                     <p className="text-xs font-semibold text-slate-600 mb-1">Dirección</p>
-                    <p className="text-sm text-slate-900 truncate" title={address || 'N/A'}>
+                    <p className="text-sm text-slate-900 md:truncate" title={address || 'N/A'}>
                         {address || 'N/A'}
                     </p>
                 </div>

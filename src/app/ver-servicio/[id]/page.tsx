@@ -4,6 +4,8 @@ import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { createPortal } from 'react-dom';
 import { supabase } from '@/lib/supabase';
+import { optimizarImagen } from '@/lib/optimizarImagen';
+import BotonCamara from '@/components/BotonCamara';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format, startOfWeek, addDays, subDays, isSameDay, isWithinInterval } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -706,10 +708,10 @@ export default function VerServicioPage() {
     return (
         <div className="min-h-screen bg-slate-50">
             {/* Header */}
-            <header className="bg-white border-b border-slate-200">
-                <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <button
+            <header className="bg-white border-b border-slate-200 max-lg:sticky max-lg:top-0 max-lg:z-30">
+                <div className="max-w-7xl mx-auto px-3 md:px-4 h-14 md:h-16 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 md:gap-4 min-w-0">
+                        <button aria-label="Volver"
                             onClick={() => {
                                 // Si se llegó navegando dentro de la app, volver atrás. Si esta página fue la
                                 // que se cargó en la pestaña (pestaña nueva, enlace directo o tras el login),
@@ -727,18 +729,19 @@ export default function VerServicioPage() {
                             <ArrowLeft className="w-5 h-5 text-slate-500" />
                         </button>
                         <div>
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block leading-none mb-1">Servicios Profesionales</span>
-                            <h1 className="text-base font-bold text-slate-900 leading-none">Detalle del Servicio</h1>
+                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider hidden md:block leading-none mb-1">Servicios Profesionales</span>
+                            <h1 className="text-base font-bold text-slate-900 leading-tight md:leading-none">Detalle<span className="hidden md:inline"> del Servicio</span></h1>
+                            <span className="md:hidden block text-xs font-medium text-slate-500 truncate max-w-[9.5rem]">{service.consecutivo}</span>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-1.5 md:gap-3 shrink-0">
                         <div className="hidden md:flex flex-col items-end mr-4">
                             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{service.consecutivo}</span>
                             <span className="text-xs font-medium text-slate-600">ID: {service.id}</span>
                         </div>
                         <div className={`
-                            px-3 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-wider flex items-center gap-2
+                            px-2 md:px-3 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-wider flex items-center gap-2
                             ${service.estado !== false
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
                                 : 'bg-rose-50 text-rose-700 border border-rose-100'
@@ -748,8 +751,8 @@ export default function VerServicioPage() {
                             {service.estado !== false ? 'Abierto' : 'Cerrado'}
                         </div>
                         {service.facturado && (
-                            <div className="px-3 py-1.5 rounded-md bg-blue-50 text-blue-700 border border-blue-100 text-[11px] font-bold uppercase tracking-wider flex items-center gap-2">
-                                <Zap className="w-3.5 h-3.5" />
+                            <div className="px-2 md:px-3 py-1.5 rounded-md bg-blue-50 text-blue-700 border border-blue-100 text-[11px] font-bold uppercase tracking-wider flex items-center gap-2">
+                                <Zap className="w-3.5 h-3.5 max-md:hidden" />
                                 Facturado
                             </div>
                         )}
@@ -758,7 +761,7 @@ export default function VerServicioPage() {
 
                 {/* Navigation Tabs */}
                 <div className="max-w-7xl mx-auto px-4">
-                    <div className="flex gap-8 overflow-x-auto scrollbar-hide">
+                    <div className="flex gap-6 md:gap-8 overflow-x-auto scrollbar-hide">
                         {tabs.map((tab) => {
                             const Icon = tab.icon;
                             const isActive = activeTab === tab.id;
@@ -767,7 +770,7 @@ export default function VerServicioPage() {
                                     key={tab.id}
                                     onClick={() => setActiveTab(tab.id)}
                                     className={`
-                                        flex items-center gap-2 py-4 text-xs font-bold uppercase tracking-widest border-b-2 transition-all whitespace-nowrap
+                                        flex items-center gap-2 py-3 md:py-4 text-xs font-bold uppercase tracking-wider md:tracking-widest border-b-2 transition-all whitespace-nowrap
                                         ${isActive 
                                             ? 'border-blue-600 text-blue-600' 
                                             : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'}
@@ -783,7 +786,7 @@ export default function VerServicioPage() {
             </header>
 
             {/* Main Content Area */}
-            <main className="max-w-7xl mx-auto p-6">
+            <main className="max-w-7xl mx-auto p-3 md:p-6">
                 {service.estado === false && (
                     <div className="mb-6 bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-center gap-3 text-rose-800 shadow-sm">
                         <div className="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
@@ -1399,7 +1402,8 @@ function ObservacionesTab({ service, refreshTrigger, onAddComment, currentUser }
             let finalUrls = [...editAttachments];
             
             if (newAttachments.length > 0) {
-                const uploadPromises = newAttachments.map(async (file) => {
+                const uploadPromises = newAttachments.map(async (original) => {
+                    const file = await optimizarImagen(original);
                     const fileExt = file.name.split('.').pop();
                     const fileName = `${crypto.randomUUID()}.${fileExt}`;
                     
@@ -1582,6 +1586,8 @@ function ObservacionesTab({ service, refreshTrigger, onAddComment, currentUser }
                                                     accept="image/*,.pdf"
                                                 />
 
+                                                <BotonCamara onChange={handleFileChangeEditing} className="w-full" />
+
                                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                                                     {/* Existentes */}
                                                     {editAttachments.map((url, idx) => (
@@ -1595,7 +1601,7 @@ function ObservacionesTab({ service, refreshTrigger, onAddComment, currentUser }
                                                             )}
                                                             <button 
                                                                 onClick={() => handleRemoveExistingAttachment(url)}
-                                                                className="absolute top-1 right-1 p-1.5 bg-rose-500 text-white rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                                                                className="absolute top-1 right-1 p-1.5 bg-rose-500 text-white rounded-lg shadow-lg opacity-0 visible-tactil group-hover:opacity-100 transition-opacity"
                                                             >
                                                                 <Trash2 className="w-3 h-3" />
                                                             </button>

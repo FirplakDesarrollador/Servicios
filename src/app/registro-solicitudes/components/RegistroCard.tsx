@@ -45,13 +45,13 @@ export default function RegistroCard({ registro, onClick }: { registro: any, onC
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       onClick={onClick}
-      className="relative bg-white px-3 py-3 rounded-xl border border-border flex flex-col md:flex-row md:items-start gap-3 group cursor-pointer transition-colors hover:border-brand-light hover:bg-cream-light/40 w-full"
+      className="relative bg-white px-4 py-3 md:px-3 rounded-xl border border-border flex flex-col md:flex-row md:items-start gap-3 group cursor-pointer transition-colors hover:border-brand-light hover:bg-cream-light/40 w-full"
     >
       {/* Barra de estado a la izquierda */}
       <span className={`absolute left-0 top-3 bottom-3 w-[3px] rounded-full ${status === 'Abierto' ? 'bg-amber-400' : 'bg-brand-light'}`}></span>
 
       {/* Icon */}
-      <div className="w-8 h-8 ml-1 bg-brand-soft rounded-lg flex items-center justify-center text-brand group-hover:bg-brand group-hover:text-white transition-colors shrink-0">
+      <div className="w-8 h-8 ml-1 bg-brand-soft rounded-lg max-md:hidden flex items-center justify-center text-brand group-hover:bg-brand group-hover:text-white transition-colors shrink-0">
         <FileText className="w-4 h-4" strokeWidth={1.75} />
       </div>
 
@@ -61,7 +61,7 @@ export default function RegistroCard({ registro, onClick }: { registro: any, onC
         {/* Col 1: Title & Desc */}
         <div className="lg:col-span-3 flex flex-col justify-center">
           <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-            <h3 className="font-semibold text-brand-dark truncate text-xs group-hover:text-brand transition-colors" title={consecutivo}>
+            <h3 className="font-semibold text-brand-dark truncate text-base md:text-xs group-hover:text-brand transition-colors" title={consecutivo}>
               {consecutivo}
             </h3>
             <span className={`px-1.5 py-0.5 rounded-md text-[8px] font-semibold uppercase tracking-wider shrink-0 w-max ${status === 'Abierto' ? 'bg-amber-50 text-amber-700' : 'bg-sage-soft text-brand'}`}>
@@ -89,7 +89,7 @@ export default function RegistroCard({ registro, onClick }: { registro: any, onC
             <Tag className="w-2.5 h-2.5" />
             <span className="text-[8px] font-semibold uppercase tracking-wider">{tipoSolicitud}</span>
           </div>
-          <p className="text-[10px] text-stone-500 leading-tight line-clamp-1">
+          <p className="text-[10px] text-stone-500 leading-tight line-clamp-2 md:line-clamp-1">
             {description}
           </p>
         </div>
@@ -143,7 +143,7 @@ export default function RegistroCard({ registro, onClick }: { registro: any, onC
         </div>
 
         {/* Col 3: Personal */}
-        <div className="lg:col-span-3 flex flex-col justify-center border-t lg:border-t-0 lg:border-l border-border pt-2 lg:pt-0 lg:pl-3">
+        <div className="max-md:hidden lg:col-span-3 flex flex-col justify-center border-t lg:border-t-0 lg:border-l border-border pt-2 lg:pt-0 lg:pl-3">
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 w-full xl:divide-x xl:divide-border">
             <div className="flex items-start gap-1.5">
               <UserCog className="w-3 h-3 text-stone-400 shrink-0 mt-0.5" strokeWidth={1.75} />

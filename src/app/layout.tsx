@@ -1,9 +1,12 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Outfit, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import AparienciaFlotante, { SCRIPT_APARIENCIA } from "@/components/Apariencia";
 import VersionNueva from "@/components/VersionNueva";
 import GuardaSesion from "@/components/GuardaSesion";
+import NavMovil from "@/components/NavMovil";
+import EstadoConexion from "@/components/EstadoConexion";
+import TablasMovil from "@/components/TablasMovil";
 
 const outfit = Outfit({
   variable: "--font-outfit",
@@ -23,6 +26,14 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Firplak Servicios",
   description: "Sistema de gestión de servicios Firplak",
+};
+
+// viewport-fit=cover: permite reservar el espacio de la muesca y la barra inferior del iPhone
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#254153",
 };
 
 // Red de seguridad si un traductor o extension del navegador modifica el DOM
@@ -56,7 +67,10 @@ export default function RootLayout({
       >
         <div className="fondo-liquido" aria-hidden="true"><span /><span /><span /><span /></div>
         <GuardaSesion>{children}</GuardaSesion>
+        <NavMovil />
         <AparienciaFlotante />
+        <EstadoConexion />
+        <TablasMovil />
         <VersionNueva />
       </body>
     </html>

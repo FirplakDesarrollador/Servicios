@@ -3,6 +3,9 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { optimizarImagen } from '@/lib/optimizarImagen';
+import BotonCamara from '@/components/BotonCamara';
+import { useBorrador } from '@/lib/useBorrador';
 import { camposFaltantesCierre, incumplimientosProductos, sinCategorizar, sinPlantaDeCatalogo } from '@/lib/reglasRadicado';
 import { motion } from 'framer-motion';
 import { 
@@ -238,7 +241,8 @@ export default function VerRegistroPage() {
             // Subir archivos adjuntos si existen
             const uploadedDocs: string[] = [];
             if (modalArchivos.length > 0) {
-                for (const file of modalArchivos) {
+                for (const original of modalArchivos) {
+                    const file = await optimizarImagen(original);
                     const fileExt = file.name.split('.').pop();
                     const fileName = `${crypto.randomUUID()}.${fileExt}`;
                     const sanitizePath = (path: string) => {
@@ -412,7 +416,7 @@ export default function VerRegistroPage() {
             <header className="bg-white border-b border-gray-200/80 sticky top-0 z-30 shadow-sm">
                 <div className="w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
                     <div className="flex items-center gap-4">
-                        <button
+                        <button aria-label="Volver"
                             onClick={() => router.push('/registro-solicitudes')}
                             className="p-2 bg-white border border-gray-200 shadow-sm rounded-full hover:bg-gray-50 text-slate-600 hover:text-slate-800 transition-all shrink-0"
                         >
@@ -946,6 +950,13 @@ export default function VerRegistroPage() {
                                         className="hidden"
                                     />
                                 </label>
+                                <BotonCamara
+                                    className="w-full mt-2"
+                                    onChange={(e) => {
+                                        const fotos = Array.from(e.target.files || []);
+                                        setModalArchivos(prev => [...prev, ...fotos]);
+                                    }}
+                                />
                                 {modalArchivos.length > 0 && (
                                     <div className="mt-2 space-y-1.5">
                                         {modalArchivos.map((file, idx) => (
@@ -997,6 +1008,8 @@ function ComentariosTab({ registro }: { registro: any }) {
     const [comentarios, setComentarios] = useState<any[]>([]);
     const [nuevoComentario, setNuevoComentario] = useState('');
     const [archivos, setArchivos] = useState<File[]>([]);
+    // Cambiar de pestaña o recargar no borra el comentario que se estaba escribiendo
+    useBorrador(`comentario-radicado-${registro.id}`, { nuevoComentario }, (v) => setNuevoComentario(v.nuevoComentario));
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [loading, setLoading] = useState(true);
 
@@ -1063,7 +1076,8 @@ function ComentariosTab({ registro }: { registro: any }) {
             const uploadedUrls = [];
 
             if (archivos.length > 0) {
-                for (const file of archivos) {
+                for (const original of archivos) {
+                    const file = await optimizarImagen(original);
                     const fileExt = file.name.split('.').pop();
                     const getUUID = () => {
                         if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -1278,6 +1292,15 @@ function ComentariosTab({ registro }: { registro: any }) {
                             e.target.value = '';
                         }} />
                     </label>
+                    <BotonCamara
+                        className="w-11 h-11 min-h-0! px-0! border-transparent! bg-transparent! shrink-0"
+                        onChange={(e) => {
+                            const fotos = Array.from(e.target.files || []);
+                            setArchivos(prev => [...prev, ...fotos]);
+                        }}
+                    >
+                        <span className="sr-only">Tomar foto</span>
+                    </BotonCamara>
                     <textarea 
                         value={nuevoComentario}
                         onChange={(e) => setNuevoComentario(e.target.value)}

@@ -88,13 +88,70 @@ export default function ServiceCard({ service, onClick, onDelete, onAssignMac, o
     const consumidorCedula      = getVal('consumidor_cedula', 'consumidorCedula');
     const tecnicoCedula         = getVal('tecnico_cedula', 'tecnicoCedula');
 
+    const citaTexto = service.visita_fecha_hora_inicio
+        ? parseLocalTimestamp(service.visita_fecha_hora_inicio)?.toLocaleString('es-CO', { day: '2-digit', month: 'long', hour: '2-digit', minute: '2-digit' })
+        : 'Pendiente por agendar';
+
     return (
         <motion.div
             initial={{ opacity: 0, y: 5 }}
             animate={{ opacity: 1, y: 0 }}
             whileHover={{ y: -2, boxShadow: '0 12px 20px -5px rgb(0 0 0 / 0.1)' }}
-            className="group bg-white rounded-xl p-5 border border-slate-200 shadow-sm transition-all flex flex-col gap-5 relative overflow-hidden"
+            className="group bg-white rounded-xl p-4 md:p-5 border border-slate-200 shadow-sm transition-all relative overflow-hidden"
         >
+            {/* Celular: solo lo esencial y las acciones; el resto está en el detalle */}
+            <div className="md:hidden flex flex-col gap-3">
+                <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                        <p className="text-lg font-black text-brand leading-tight">{consecutivo || 'SC-0000'}</p>
+                        <p className="text-xs font-medium text-slate-500 first-letter:uppercase">{(tipoDeServicio || 'Sin tipo de servicio').replace(/_/g, ' ')}</p>
+                    </div>
+                    <span className={`shrink-0 px-3 py-1 rounded-full text-xs font-bold border first-letter:uppercase ${currentStatusStyle}`}>
+                        {estadoAgendamiento || 'Sin agendar'}
+                    </span>
+                </div>
+
+                <dl className="flex flex-col gap-2 text-sm">
+                    <DatoMovil icono={User} nombre="Cliente" valor={consumidorContacto || ubicacionNombre} />
+                    <DatoMovil icono={MapPin} nombre="Ciudad" valor={displayCiudad} />
+                    <DatoMovil icono={Calendar} nombre="Cita" valor={citaTexto} />
+                    <DatoMovil icono={Briefcase} nombre="Técnico" valor={tecnicoNombre || 'Sin asignar'} />
+                </dl>
+
+                {(onAssignMac || asesorMacNombre) && (
+                    <button
+                        type="button"
+                        onClick={() => onAssignMac?.(service)}
+                        disabled={!onAssignMac}
+                        className={`flex items-center gap-2 min-h-[44px] px-3 rounded-xl border text-sm font-semibold text-left ${asesorMacNombre ? 'bg-indigo-50 border-indigo-100 text-indigo-700' : 'bg-slate-50 border-slate-200 text-slate-600'}`}
+                    >
+                        <Headset className="w-4 h-4 shrink-0" aria-hidden />
+                        <span className="min-w-0 truncate">{asesorMacNombre ? `MAC: ${asesorMacNombre}` : 'Asignar asesor MAC'}</span>
+                    </button>
+                )}
+
+                <div className="flex items-center gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onClick={() => onClick(service)} className="flex-1 min-h-[44px] px-4 rounded-xl bg-brand text-white text-sm font-bold flex items-center justify-center gap-2">
+                        <Eye className="w-4 h-4" aria-hidden /> Ver detalle
+                    </button>
+                    <button type="button" onClick={copyPublicLink} aria-label="Copiar enlace para el cliente" className="w-11 h-11 flex items-center justify-center rounded-xl border border-slate-200 text-slate-600">
+                        <Share2 className="w-4 h-4" aria-hidden />
+                    </button>
+                    {onCerrarService && (
+                        <button type="button" onClick={() => onCerrarService(service)} aria-label="Cerrar servicio" className="w-11 h-11 flex items-center justify-center rounded-xl border border-slate-200 text-slate-600">
+                            <CheckCircle2 className="w-4 h-4" aria-hidden />
+                        </button>
+                    )}
+                    {onDelete && currentUserRole !== 'comercial' && (
+                        <button type="button" onClick={() => onDelete(service)} aria-label="Eliminar servicio" className="w-11 h-11 flex items-center justify-center rounded-xl border border-slate-200 text-rose-600">
+                            <Trash2 className="w-4 h-4" aria-hidden />
+                        </button>
+                    )}
+                </div>
+            </div>
+
+            {/* Tableta y computador */}
+            <div className="hidden md:flex flex-col gap-5">
             {/* Header: ID, Date & Main Status */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-5">
@@ -203,7 +260,18 @@ export default function ServiceCard({ service, onClick, onDelete, onAssignMac, o
                 </div>
 
             </div>
+            </div>
         </motion.div>
+    );
+}
+
+function DatoMovil({ icono: Icono, nombre, valor }: { icono: React.ElementType, nombre: string, valor?: string | null }) {
+    return (
+        <div className="flex items-start gap-2">
+            <Icono className="w-4 h-4 mt-0.5 shrink-0 text-slate-400" aria-hidden />
+            <dt className="w-16 shrink-0 text-slate-500">{nombre}</dt>
+            <dd className="min-w-0 font-semibold text-slate-800 break-words">{valor || 'Sin dato'}</dd>
+        </div>
     );
 }
 

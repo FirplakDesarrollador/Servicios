@@ -121,13 +121,13 @@ export default function ConsultasSapPage() {
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <button onClick={() => { setSelectedModule(null); setExplorerQuery(null); setOpenedFromExplorer(false); setClassicDocNum(undefined); }} className="flex flex-col cursor-pointer" title="Inicio de Consultas SAP">
+        <button onClick={() => { setSelectedModule(null); setExplorerQuery(null); setOpenedFromExplorer(false); setClassicDocNum(undefined); }} className={`${selectedModule ? 'hidden sm:flex' : 'flex'} flex-col cursor-pointer`} title="Inicio de Consultas SAP">
           <img src="/logo-firplak-wordmark.png" alt="FIRPLAK" className="h-[15px] w-auto self-start" />
           <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-brand-light mt-1">Consultas SAP</span>
         </button>
         {selectedModule && (
           <>
-            <span className="w-px h-6 bg-border mx-1" />
+            <span className="hidden sm:block w-px h-6 bg-border mx-1" />
             <span className="text-sm font-semibold text-brand truncate">{MODULE_TITLES[selectedModule] || ''}</span>
             <button
               onClick={nuevaBusqueda}
@@ -142,7 +142,7 @@ export default function ConsultasSapPage() {
         )}
       </header>
 
-      <main className="pt-14 px-4 max-w-[1700px] mx-auto">
+      <main className="pt-14 px-3 sm:px-4 max-w-[1700px] mx-auto">
         {explorerQuery !== null && (
           <div className={selectedModule === 'explorador' ? '' : 'hidden'}>
             <ExploradorSap

@@ -113,7 +113,7 @@ export default function UsuariosPage() {
     return (
         <div className="min-h-screen bg-[var(--c-suave)] text-slate-800 font-sans pb-10">
             <header className="fixed top-0 left-0 w-full bg-brand text-white z-50 h-[3.5rem] flex items-center px-6 shadow-lg">
-                <button
+                <button aria-label="Volver"
                     onClick={() => router.push('/configuracion')}
                     className="mr-4 p-2 hover:bg-white/10 rounded-lg transition-colors"
                 >

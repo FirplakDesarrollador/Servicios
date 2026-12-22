@@ -205,16 +205,17 @@ export default function ServiciosCerradosPage() {
                 animate={{ opacity: 1, y: 0 }}
                 className="bg-brand sticky top-0 z-50 shadow-xl border-b border-slate-200"
             >
-                <div className="max-w-7xl mx-auto px-6 py-5">
+                <div className="max-w-7xl mx-auto px-3 py-2 md:px-6 md:py-5">
                     <div className="flex items-center gap-4">
                         <button
                             onClick={() => router.push('/')}
+                            aria-label="Volver al inicio"
                             className="p-2.5 hover:bg-white/10 rounded-xl transition-all duration-300 group"
                         >
                             <ArrowLeft className="w-6 h-6 text-white group-hover:scale-110 group-hover:-translate-x-1 transition-all" />
                         </button>
                         <div className="flex-1">
-                            <h1 className="text-2xl font-black text-white tracking-tight">
+                            <h1 className="text-lg md:text-2xl font-black text-white tracking-tight leading-tight">
                                 Buscar Servicio Cerrado
                             </h1>
                             <p className="text-white/70 text-xs font-medium mt-0.5">
@@ -226,13 +227,13 @@ export default function ServiciosCerradosPage() {
             </motion.div>
 
             {/* Main Content */}
-            <div className="max-w-7xl mx-auto px-6 py-8">
+            <div className="max-w-7xl mx-auto px-4 py-5 md:px-6 md:py-8">
                 {/* Improved Search Form */}
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.1 }}
-                    className="bg-white rounded-2xl shadow-lg p-6 border border-slate-200 mb-6"
+                    className="bg-white rounded-2xl shadow-lg p-4 md:p-6 border border-slate-200 mb-6"
                 >
                     <div className="space-y-4">
                         <div className="flex items-center gap-3">

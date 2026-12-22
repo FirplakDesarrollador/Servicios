@@ -5,6 +5,7 @@ import { useEffect, useState, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { ArrowLeft, RefreshCw, Eraser, FileSpreadsheet } from 'lucide-react'
+import PanelFiltros from '@/components/PanelFiltros'
 import SalaCard from '@/components/exhibiciones/SalaCard'
 import { QueryUbicacionesRow } from '@/types/supabase'
 import { exportarInformeExhibiciones } from './exportarExhibiciones'
@@ -226,20 +227,22 @@ export default function ExhibicionesPage() {
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-50 via-brand/5 to-slate-100">
             {/* Header */}
-            <div className="bg-gradient-to-r from-brand to-brand-dark text-white shadow-lg">
-                <div className="max-w-7xl mx-auto px-4 py-4">
+            <div className="max-lg:sticky max-lg:top-0 max-lg:z-30 bg-gradient-to-r from-brand to-brand-dark text-white shadow-lg">
+                <div className="max-w-7xl mx-auto px-3 py-2 md:px-4 md:py-4">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-4">
                             <button
                                 onClick={() => router.push('/')}
+                                aria-label="Volver al inicio"
                                 className="p-2 hover:bg-white/10 rounded-lg transition-colors"
                             >
                                 <ArrowLeft className="w-6 h-6" />
                             </button>
-                            <h1 className="text-2xl font-semibold">Clientes y almacenes</h1>
+                            <h1 className="text-lg md:text-2xl font-semibold">Clientes y almacenes</h1>
                         </div>
                         <button
                             onClick={handleRefresh}
+                            aria-label="Actualizar"
                             className="p-2 hover:bg-white/10 rounded-lg transition-colors"
                         >
                             <RefreshCw className="w-5 h-5" />
@@ -252,21 +255,6 @@ export default function ExhibicionesPage() {
             <div className="max-w-7xl mx-auto px-4 py-6">
                 <div className="bg-white rounded-lg shadow-md p-4 mb-6">
                     <div className="flex flex-wrap gap-4 items-end">
-                        {/* Estado */}
-                        <div className="flex-shrink-0">
-                            <label className="block text-xs font-medium text-brand mb-1">
-                                Estado del cliente
-                            </label>
-                            <select
-                                value={estadoActivo ? 'true' : 'false'}
-                                onChange={(e) => setEstadoActivo(e.target.value === 'true')}
-                                className="w-36 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-brand"
-                            >
-                                <option value="true">Activo</option>
-                                <option value="false">Inactivo</option>
-                            </select>
-                        </div>
-
                         {/* Búsqueda */}
                         <div className="flex-grow min-w-[200px]">
                             <label className="block text-xs font-medium text-[var(--c-navy-texto)] mb-1">
@@ -281,6 +269,27 @@ export default function ExhibicionesPage() {
                             />
                         </div>
 
+                        <PanelFiltros
+                            className="w-full md:contents"
+                            interior="flex flex-col gap-4 md:contents"
+                            activos={[!estadoActivo, asesorId, mantenimiento].filter(Boolean).length}
+                        >
+                        {/* Estado */}
+                        <div className="flex-shrink-0 md:-order-1">
+                            <label className="block text-xs font-medium text-brand mb-1">
+                                Estado del cliente
+                            </label>
+                            <select
+                                value={estadoActivo ? 'true' : 'false'}
+                                onChange={(e) => setEstadoActivo(e.target.value === 'true')}
+                                className="w-full md:w-36 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-brand"
+                            >
+                                <option value="true">Activo</option>
+                                <option value="false">Inactivo</option>
+                            </select>
+                        </div>
+
+
                         {/* Filtro por asesor - Now for everyone */}
                         {true && (
 
@@ -291,7 +300,7 @@ export default function ExhibicionesPage() {
                                 <select
                                     value={asesorId || ''}
                                     onChange={(e) => setAsesorId(e.target.value ? parseInt(e.target.value) : null)}
-                                    className="w-56 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[var(--c-navy-texto)] focus:border-[var(--c-navy-texto)]"
+                                    className="w-full md:w-56 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[var(--c-navy-texto)] focus:border-[var(--c-navy-texto)]"
                                 >
                                     <option value="">Todos los asesores...</option>
                                     {asesores.map(asesor => (
@@ -311,7 +320,7 @@ export default function ExhibicionesPage() {
                             <select
                                 value={mantenimiento}
                                 onChange={(e) => setMantenimiento(e.target.value)}
-                                className="w-56 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[var(--c-navy-texto)] focus:border-[var(--c-navy-texto)]"
+                                className="w-full md:w-56 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[var(--c-navy-texto)] focus:border-[var(--c-navy-texto)]"
                             >
                                 <option value="">Todos...</option>
                                 <option value="No registra">No registra</option>
@@ -322,11 +331,14 @@ export default function ExhibicionesPage() {
                             </select>
                         </div>
 
+                        </PanelFiltros>
+
                         {/* Clear button */}
                         <button
                             onClick={handleClearFilters}
                             className="p-2 text-brand hover:bg-brand/5 rounded-lg transition-colors"
                             title="Limpiar filtros"
+                            aria-label="Limpiar filtros"
                         >
                             <Eraser className="w-8 h-8" />
                         </button>

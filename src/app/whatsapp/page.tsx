@@ -4,6 +4,7 @@ import { Fragment, useState, useEffect, useRef } from 'react';
 import { ArrowLeft, Search, MoreVertical, Paperclip, Mic, Smile, CheckCheck, MessageSquarePlus, Trash2, UserCheck, Settings, ChevronDown, Check, Phone, Video, UserPlus, Edit2, X, Star, Reply, Mail, MailOpen, User, Speech, Square, SendHorizontal, FileText, Zap, Settings2, BookmarkPlus, AlertCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { optimizarImagen } from '@/lib/optimizarImagen';
 import { fetchConSesion } from '@/lib/fetchConSesion';
 import NewMessageModal from '@/components/whatsapp/NewMessageModal';
 import AsesoresModal from '@/components/whatsapp/AsesoresModal';
@@ -736,10 +737,11 @@ export default function WhatsAppPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !activeChat) return;
+    const elegido = e.target.files?.[0];
+    if (!elegido || !activeChat) return;
     
     e.target.value = ''; // Reset input
+    const file = await optimizarImagen(elegido);
 
     const waType = file.type.startsWith('image/') ? 'image' : file.type.startsWith('audio/') ? 'audio' : file.type.startsWith('video/') ? 'video' : 'document';
     const textLabel = waType === 'image' ? 'Imagen' : waType === 'audio' ? 'Audio' : waType === 'video' ? 'Video' : 'Documento';
@@ -917,13 +919,14 @@ export default function WhatsAppPage() {
 
   return (
     // Use fixed positioning to ensure full viewport coverage
-    <div className="fixed inset-0 flex bg-cream font-sans text-brand-dark">
+    // En celular se ve la lista o el chat (no caben los dos) y queda libre el espacio del menú inferior
+    <div className="fixed inset-x-0 top-0 bottom-[var(--alto-nav)] mb-0! flex bg-cream font-sans text-brand-dark">
 
       {/* ── Sidebar ── */}
-      <div className="w-[320px] lg:w-[360px] shrink-0 bg-white border-r border-border flex flex-col z-20">
+      <div className={`${activeChat ? 'hidden md:flex' : 'flex'} w-full md:w-[320px] lg:w-[360px] shrink-0 bg-white border-r border-border flex-col z-20`}>
 
         {/* Header */}
-        <div className="h-[72px] flex items-center px-4 gap-3 shrink-0 border-b border-border">
+        <div className="h-[60px] md:h-[72px] flex items-center px-3 md:px-4 gap-3 shrink-0 border-b border-border">
           <button
             onClick={() => router.push('/registro-solicitudes')}
             className={headerIconBtn}
@@ -1136,7 +1139,7 @@ export default function WhatsAppPage() {
                         <button
                           type="button"
                           onClick={(e) => openChatMenuAtButton(e, chat)}
-                          className={`p-0.5 rounded-md text-stone-400 hover:text-brand hover:bg-white transition-opacity ${chatMenu?.chat.id === chat.id ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
+                          className={`p-0.5 rounded-md text-stone-400 hover:text-brand hover:bg-white transition-opacity ${chatMenu?.chat.id === chat.id ? 'opacity-100' : 'opacity-0 visible-tactil group-hover:opacity-100'}`}
                           title="Más opciones"
                         >
                           <MoreVertical className="w-4 h-4" />
@@ -1176,19 +1179,27 @@ export default function WhatsAppPage() {
       </div>
 
       {/* ── Main Chat Area & Info Panel ── */}
-      <div className="flex-1 flex min-w-0 min-h-0 h-full">
+      <div className={`${activeChat ? 'flex' : 'hidden md:flex'} flex-1 relative min-w-0 min-h-0 h-full`}>
         {activeChat ? (
           <>
           {/* Main Chat Column */}
           {/* overflow-clip (no hidden): recorta igual pero el navegador no puede desplazar esta columna */}
-          <div className="flex-1 h-full flex flex-col min-h-0 bg-cream-light overflow-clip relative">
+          <div className="flex-1 min-w-0 h-full flex flex-col min-h-0 bg-cream-light overflow-clip relative">
 
             {/* Chat header - Always fixed at the top */}
             <div
-              className="shrink-0 h-[72px] bg-white border-b border-border flex items-center px-5 gap-4 justify-between z-30 sticky top-0 cursor-pointer"
+              className="shrink-0 md:h-[72px] bg-white border-b border-border flex flex-wrap md:flex-nowrap items-center px-3 py-2 md:px-5 md:py-0 gap-x-4 gap-y-2 justify-between z-30 sticky top-0 cursor-pointer"
               onClick={() => setShowContactInfo(!showContactInfo)}
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center gap-3 min-w-0 w-full md:w-auto">
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); setShowContactInfo(false); setActiveChat(null); }}
+                  className={`${headerIconBtn} md:hidden -mr-1`}
+                  aria-label="Volver a los chats"
+                >
+                  <ArrowLeft className="w-5 h-5" strokeWidth={1.75} />
+                </button>
                 <div className="relative shrink-0">
                   {activeChat.contact_avatar ? (
                      <img src={activeChat.contact_avatar} alt="Avatar" className="w-10 h-10 rounded-full object-cover" />
@@ -1215,12 +1226,12 @@ export default function WhatsAppPage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center gap-1.5 md:gap-2 md:shrink-0 min-w-0 w-full md:w-auto" onClick={(e) => e.stopPropagation()}>
                 {/* Asignarme Button */}
                 {miNombreAsesor && apodoAsesor(activeChat.responsable) !== miNombreAsesor && (
                   <button
                     onClick={() => handleUpdateResponsable(activeChat.id, miNombreAsesor)}
-                    className="h-9 px-3.5 rounded-lg border border-brand text-brand hover:bg-brand hover:text-white text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className="h-9 px-2.5 md:px-3.5 rounded-lg border border-brand text-brand hover:bg-brand hover:text-white text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
                     title={`Asignar este chat a ${miNombreAsesor}`}
                   >
                     <UserCheck className="w-4 h-4" strokeWidth={1.75} />
@@ -1229,12 +1240,13 @@ export default function WhatsAppPage() {
                 )}
 
                 {/* Selector Responsable */}
-                <label className="relative h-9 flex items-center gap-2 pl-3 pr-7 rounded-lg border border-border bg-cream-light hover:bg-white transition-colors cursor-pointer">
-                  <span className="text-[11px] text-stone-400">Responsable</span>
+                <label className="relative h-9 min-w-0 max-md:flex-1 flex items-center gap-2 pl-3 pr-7 rounded-lg border border-border bg-cream-light hover:bg-white transition-colors cursor-pointer">
+                  <span className="hidden md:inline text-[11px] text-stone-400">Responsable</span>
                   <select
+                    aria-label="Responsable del chat"
                     value={apodoAsesor(activeChat.responsable) || ''}
                     onChange={(e) => handleUpdateResponsable(activeChat.id, e.target.value)}
-                    className="appearance-none [field-sizing:content] bg-transparent text-xs font-semibold text-brand outline-none cursor-pointer border-none p-0 focus:ring-0"
+                    className="appearance-none [field-sizing:content] max-md:w-full min-w-0 truncate bg-transparent text-xs font-semibold text-brand outline-none cursor-pointer border-none p-0 focus:ring-0"
                   >
                     <option value="">Sin responsable</option>
                     {Array.from(new Set([...asesoresList, ...(activeChat.responsable ? [apodoAsesor(activeChat.responsable)] : [])])).map((r) => (
@@ -1246,7 +1258,7 @@ export default function WhatsAppPage() {
                   <ChevronDown className="w-3.5 h-3.5 text-stone-400 absolute right-2 pointer-events-none" />
                 </label>
 
-                <div className="w-px h-6 bg-border mx-1"></div>
+                <div className="hidden md:block w-px h-6 bg-border mx-1"></div>
 
                 <button
                   onClick={() => abrirPlantilla(activeChat.phone_number)}
@@ -1257,7 +1269,7 @@ export default function WhatsAppPage() {
                 </button>
                 <button
                   onClick={() => setShowContactInfo(!showContactInfo)}
-                  className={`${headerIconBtn} ${showContactInfo ? 'bg-brand-soft text-brand' : ''}`}
+                  className={`${headerIconBtn} max-md:hidden ${showContactInfo ? 'bg-brand-soft text-brand' : ''}`}
                   title="Ver información del contacto"
                 >
                   <Search className="w-[18px] h-[18px]" strokeWidth={1.75} />
@@ -1274,7 +1286,7 @@ export default function WhatsAppPage() {
 
             {/* Messages */}
             {/* Bloque normal (no flex) para que los mensajes no se encojan y se vean completos al subir */}
-            <div ref={messagesContainerRef} className="flex-1 min-h-0 overflow-y-auto px-6 py-5 space-y-1.5 custom-scrollbar">
+            <div ref={messagesContainerRef} className="flex-1 min-h-0 overflow-y-auto px-3 py-3 md:px-6 md:py-5 space-y-1.5 custom-scrollbar">
               {messages.map((msg, i) => {
                 // Separador de día cuando el mensaje es de un día distinto al anterior
                 const dia = claveDia(msg.created_at);
@@ -1306,7 +1318,7 @@ export default function WhatsAppPage() {
                       <button
                         type="button"
                         onClick={() => startReply(msg)}
-                        className="p-1.5 rounded-full text-stone-400 hover:text-brand hover:bg-white opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="p-1.5 rounded-full text-stone-400 hover:text-brand hover:bg-white opacity-0 visible-tactil group-hover:opacity-100 transition-opacity"
                         title="Responder"
                       >
                         <Reply className="w-4 h-4" strokeWidth={1.75} />
@@ -1314,7 +1326,7 @@ export default function WhatsAppPage() {
                     )}
                     <div
                       id={msg.wam_id ? `wa-msg-${msg.wam_id}` : undefined}
-                      className={`max-w-[70%] rounded-2xl overflow-hidden transition-shadow ${isMe
+                      className={`max-w-[82%] md:max-w-[70%] rounded-2xl overflow-hidden transition-shadow ${isMe
                       ? `bg-brand-soft text-brand-dark rounded-br-md${fallido ? ' ring-1 ring-red-300' : ''}`
                       : 'bg-white text-brand-dark border border-border rounded-bl-md'
                     }`}>
@@ -1406,7 +1418,7 @@ export default function WhatsAppPage() {
                       <button
                         type="button"
                         onClick={() => startReply(msg)}
-                        className="p-1.5 rounded-full text-stone-400 hover:text-brand hover:bg-white opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="p-1.5 rounded-full text-stone-400 hover:text-brand hover:bg-white opacity-0 visible-tactil group-hover:opacity-100 transition-opacity"
                         title="Responder"
                       >
                         <Reply className="w-4 h-4" strokeWidth={1.75} />
@@ -1419,9 +1431,9 @@ export default function WhatsAppPage() {
             </div>
 
             {/* Input — shrink-0 keeps it at the bottom always */}
-            <div ref={quickPickerAreaRef} className="relative shrink-0 px-6 pb-5 pt-2 z-10">
+            <div ref={quickPickerAreaRef} className="relative shrink-0 px-2 pb-2 md:px-6 md:pb-5 pt-2 z-10">
               {showQuickPicker && !recordedAudio && !isRecording && (
-                <div className="absolute bottom-full left-6 right-6 mb-1 bg-white rounded-2xl border border-border shadow-lg shadow-brand-dark/5 overflow-hidden flex flex-col max-h-[340px]">
+                <div className="absolute bottom-full left-2 right-2 md:left-6 md:right-6 mb-1! bg-white rounded-2xl border border-border shadow-lg shadow-brand-dark/5 overflow-hidden flex flex-col max-h-[340px]">
                   <div className="flex items-center gap-2 px-4 h-11 border-b border-border shrink-0">
                     <Zap className="w-4 h-4 text-brand-light shrink-0" strokeWidth={1.75} />
                     {slashQuery !== null ? (
@@ -1515,7 +1527,7 @@ export default function WhatsAppPage() {
                     {/* Herramientas de contenido */}
                     {!isRecording && (
                       <div className="flex items-center">
-                        <button type="button" className={composerIconBtn} title="Emojis">
+                        <button type="button" className={composerIconBtn + ' max-md:hidden'} title="Emojis">
                           <Smile className="w-5 h-5" strokeWidth={1.75} />
                         </button>
                         <button type="button" onClick={() => fileInputRef.current?.click()} className={composerIconBtn} title="Adjuntar archivo">
@@ -1607,7 +1619,7 @@ export default function WhatsAppPage() {
 
           {/* ── Contact Info Sidebar ── */}
           {showContactInfo && (
-            <div className="w-[340px] h-full shrink-0 bg-white overflow-y-auto overflow-x-hidden flex flex-col border-l border-border custom-scrollbar animate-in slide-in-from-right-8 duration-200">
+            <div className="max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-40 w-full md:w-[340px] h-full shrink-0 bg-white overflow-y-auto overflow-x-hidden flex flex-col border-l border-border custom-scrollbar animate-in slide-in-from-right-8 duration-200">
               {/* Sidebar Header: sticky para que el botón de cerrar siempre esté visible */}
               <div className="sticky top-0 z-10 h-[72px] shrink-0 flex items-center justify-between px-4 border-b border-border bg-white">
                 <h2 className="text-[15px] font-semibold text-brand-dark truncate">Información del contacto</h2>

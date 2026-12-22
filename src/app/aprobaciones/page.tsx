@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { motion } from 'framer-motion'
 import { ArrowLeft, Search, Calendar, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
+import PanelFiltros from '@/components/PanelFiltros'
 import ApprovalServiceCard from '@/components/aprobaciones/ApprovalServiceCard'
 
 type ApprovalType = 'Director comercial' | 'Servicio al cliente' | 'Logistica'
@@ -191,15 +192,16 @@ export default function AprobacionesPage() {
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
             {/* Header */}
-            <div className="bg-gradient-to-r from-brand to-brand-dark text-white shadow-lg">
-                <div className="max-w-7xl mx-auto px-4 py-4 flex items-center gap-4">
+            <div className="max-lg:sticky max-lg:top-0 max-lg:z-30 bg-gradient-to-r from-brand to-brand-dark text-white shadow-lg">
+                <div className="max-w-7xl mx-auto px-3 py-2 md:px-4 md:py-4 flex items-center gap-2 md:gap-4">
                     <button
                         onClick={() => router.push('/')}
+                        aria-label="Volver al inicio"
                         className="p-2 hover:bg-white/10 rounded-lg transition-colors"
                     >
                         <ArrowLeft className="w-6 h-6" />
                     </button>
-                    <h1 className="text-2xl font-bold">Aprobaciones</h1>
+                    <h1 className="text-lg md:text-2xl font-bold">Aprobaciones</h1>
                 </div>
             </div>
 
@@ -208,7 +210,7 @@ export default function AprobacionesPage() {
                 <motion.div
                     initial={{ opacity: 0, y: -20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="bg-white rounded-xl shadow-md p-6 mb-6"
+                    className="bg-white rounded-xl shadow-md p-4 md:p-6 mb-5 md:mb-6"
                 >
                     <div className="flex flex-wrap gap-4">
                         {/* Approval Type */}
@@ -244,6 +246,11 @@ export default function AprobacionesPage() {
                             </div>
                         </div>
 
+                        <PanelFiltros
+                            className="w-full md:contents"
+                            interior="flex flex-wrap gap-4 md:contents"
+                            activos={[serviceStatus !== 'Todos', selectedMac, dateFrom || dateTo].filter(Boolean).length}
+                        >
                         {/* Service Status - Active for everyone */}
                         <div className="flex-1 min-w-[200px]">
                             <label className="block text-sm font-medium text-brand mb-2">
@@ -323,6 +330,7 @@ export default function AprobacionesPage() {
                                 </div>
                             )}
                         </div>
+                        </PanelFiltros>
                     </div>
                 </motion.div>
 
@@ -337,7 +345,7 @@ export default function AprobacionesPage() {
                                     <button
                                         key={tab}
                                         onClick={() => setActiveTab(tab)}
-                                        className={`flex-1 px-6 py-4 font-medium transition-all relative ${activeTab === tab
+                                        className={`flex-1 px-1 py-3 text-sm md:px-6 md:py-4 md:text-base font-medium transition-all relative ${activeTab === tab
                                             ? 'text-brand bg-slate-50'
                                             : 'text-slate-600 hover:bg-slate-50'
                                             }`}
@@ -356,7 +364,7 @@ export default function AprobacionesPage() {
                     </div>
 
                     {/* Tab Content */}
-                    <div className="p-6">
+                    <div className="p-3 md:p-6">
                         <div className="mb-4">
                             <p className="text-sm">
                                 <span className="font-bold text-brand">Servicios encontrados: </span>

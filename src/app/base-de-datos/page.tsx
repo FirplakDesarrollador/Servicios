@@ -288,10 +288,11 @@ export default function BaseDatosPage() {
     return (
         <div className="min-h-screen bg-[var(--c-suave)]">
             {/* Header Premium */}
-            <header className="fixed top-0 left-0 w-full bg-slate-900 text-white z-50 h-[3.25rem] flex items-center px-6 shadow-xl border-b border-white/5">
+            <header className="fixed top-0 left-0 w-full bg-slate-900 text-white z-50 h-[3.25rem] flex items-center px-3 md:px-6 shadow-xl border-b border-white/5">
                 <button 
                     onClick={() => router.push('/')} 
-                    className="mr-4 p-2 bg-white/5 hover:bg-brand rounded-xl transition-all active:scale-90"
+                    aria-label="Volver al inicio"
+                    className="mr-2 md:mr-4 p-2 bg-white/5 hover:bg-brand rounded-xl transition-all active:scale-90"
                 >
                     <ArrowLeft className="w-4 h-4" />
                 </button>
@@ -305,7 +306,7 @@ export default function BaseDatosPage() {
                     </div>
                 </div>
 
-                <div className="ml-auto flex items-center gap-3 text-white/40">
+                <div className="ml-auto hidden sm:flex items-center gap-3 text-white/40">
                     <div className="flex flex-col items-end">
                         <span className="text-[9px] font-black uppercase tracking-widest leading-none">Rol Actual</span>
                         <span className="text-[11px] text-brand font-bold uppercase tracking-tight">{userRole}</span>
@@ -313,7 +314,7 @@ export default function BaseDatosPage() {
                 </div>
             </header>
 
-            <main className="pt-16 px-6 max-w-[1600px] mx-auto pb-16">
+            <main className="pt-16 px-3 md:px-6 max-w-[1600px] mx-auto pb-16">
                 {/* Search & Actions Bar */}
                 <div className="flex flex-col md:flex-row gap-4 mb-4 items-end justify-between bg-white p-4 rounded-2xl shadow-sm border border-slate-200/50">
                     <div className="w-full md:max-w-md space-y-1">
@@ -366,7 +367,7 @@ export default function BaseDatosPage() {
                 </div>
 
                 {/* Tabs Interface */}
-                <div className="flex flex-wrap gap-1.5 mb-4 bg-slate-100/70 p-1.5 rounded-2xl w-fit border border-slate-200/50">
+                <div className="flex flex-wrap gap-1.5 mb-4 bg-slate-100/70 p-1.5 rounded-2xl w-fit max-md:w-full max-md:grid max-md:grid-cols-2 border border-slate-200/50">
                     {tabs.map((tab) => {
                         const Icon = tab.icon;
                         const isActive = activeTab === tab.name;
@@ -375,7 +376,7 @@ export default function BaseDatosPage() {
                                 key={tab.name}
                                 onClick={() => setActiveTab(tab.name)}
                                 className={`
-                                    relative px-5 py-2.5 rounded-xl flex items-center gap-2 transition-all
+                                    relative px-2.5 md:px-5 py-2.5 rounded-xl flex items-center gap-1.5 md:gap-2 transition-all
                                     ${isActive ? 'text-white font-black' : 'text-slate-500 font-bold hover:text-slate-800'}
                                 `}
                             >
@@ -447,7 +448,7 @@ export default function BaseDatosPage() {
                 )}
 
                 {/* Data Grid */}
-                <div className="bg-white rounded-[3rem] shadow-xl shadow-slate-200/50 border border-slate-200/50 overflow-hidden">
+                <div className="bg-white rounded-2xl md:rounded-[3rem] shadow-xl shadow-slate-200/50 border border-slate-200/50 overflow-hidden">
                     <AnimatePresence mode="wait">
                         <motion.div
                             key={activeTab}
@@ -457,7 +458,7 @@ export default function BaseDatosPage() {
                             className="p-2"
                         >
                             <div className="overflow-x-auto">
-                                <table className="w-full text-left border-separate border-spacing-y-2 px-6">
+                                <table className="w-full text-left border-separate border-spacing-y-2 px-1 md:px-6">
                                     <thead>
                                         <tr className="text-[10px] font-black text-slate-400 uppercase tracking-widest h-16">
                                             {renderTableHeaders(activeTab)}

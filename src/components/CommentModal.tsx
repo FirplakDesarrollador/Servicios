@@ -4,6 +4,9 @@ import { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Camera, FileText, Upload, Trash2, Loader2, Video, ImageIcon, Eye, EyeOff } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { optimizarImagen } from '@/lib/optimizarImagen';
+import { useBorrador } from '@/lib/useBorrador';
+import BotonCamara from '@/components/BotonCamara';
 
 interface CommentModalProps {
     isOpen: boolean;
@@ -21,6 +24,8 @@ export default function CommentModal({ isOpen, onClose, serviceId, onSuccess, cu
     const [uploading, setUploading] = useState(false);
     const [showError, setShowError] = useState(false);
     const isUploadingRef = useRef(false);
+    // Si se cierra por error o se recarga la página, el comentario escrito sigue ahí al volver a abrir
+    useBorrador(`comentario-servicio-${serviceId}`, { content }, (v) => setContent(v.content), isOpen);
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files) {
@@ -77,7 +82,8 @@ export default function CommentModal({ isOpen, onClose, serviceId, onSuccess, cu
                 const hiddenUrls = [];
 
                 for (const item of files) {
-                    const { file, isHidden } = item;
+                    const { isHidden } = item;
+                    const file = await optimizarImagen(item.file);
                     const fileExt = file.name.split('.').pop() || '';
                     const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
                     
@@ -174,14 +180,14 @@ export default function CommentModal({ isOpen, onClose, serviceId, onSuccess, cu
                 className="relative w-full max-w-lg bg-white rounded-[32px] overflow-hidden shadow-2xl"
             >
                 {/* Header */}
-                <div className="px-8 py-6 flex items-center justify-between border-b border-slate-50">
+                <div className="px-5 sm:px-8 py-4 sm:py-6 flex items-center justify-between border-b border-slate-50">
                     <h2 className="text-xl font-bold text-slate-800">Comentarios y archivos</h2>
-                    <button onClick={onClose} className="p-2 hover:bg-slate-50 rounded-full transition-colors">
+                    <button onClick={onClose} aria-label="Cerrar" className="p-2 hover:bg-slate-50 rounded-full transition-colors">
                         <X className="w-5 h-5 text-slate-400" />
                     </button>
                 </div>
 
-                <div className="p-8 space-y-6 max-h-[70vh] overflow-y-auto">
+                <div className="p-5 sm:p-8 space-y-6 max-h-[60dvh] sm:max-h-[70vh] overflow-y-auto">
                     {/* Observaciones Section */}
                     <div className="space-y-2">
                         <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
@@ -214,14 +220,16 @@ export default function CommentModal({ isOpen, onClose, serviceId, onSuccess, cu
                             Archivos adjuntos
                         </label>
                         
-                        <label className="flex flex-col items-center justify-center p-10 bg-slate-50 border-2 border-dashed border-slate-200 rounded-[32px] hover:border-brand/30 hover:bg-brand/5 cursor-pointer transition-all group">
-                            <div className="w-14 h-14 bg-white rounded-2xl shadow-sm flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                        <label className="flex flex-col items-center justify-center p-5 sm:p-10 bg-slate-50 border-2 border-dashed border-slate-200 rounded-[32px] hover:border-brand/30 hover:bg-brand/5 cursor-pointer transition-all group">
+                            <div className="hidden sm:flex w-14 h-14 bg-white rounded-2xl shadow-sm items-center justify-center mb-4 group-hover:scale-110 transition-transform">
                                 <Upload className="w-7 h-7 text-brand" />
                             </div>
                             <span className="text-[11px] font-bold text-slate-600 uppercase tracking-[0.2em] text-center">Tocar para adjuntar archivos</span>
                             <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest mt-2">Fotos, Videos o Documentos</p>
                             <input type="file" className="hidden" onChange={handleFileChange} multiple />
                         </label>
+
+                        <BotonCamara onChange={handleFileChange} className="w-full" />
 
                         {/* List of files */}
                         <AnimatePresence>
@@ -279,17 +287,17 @@ export default function CommentModal({ isOpen, onClose, serviceId, onSuccess, cu
                 </div>
 
                 {/* Footer Buttons */}
-                <div className="p-8 bg-slate-50/50 flex flex-col sm:flex-row gap-3 border-t border-slate-100">
+                <div className="p-4 sm:p-8 bg-slate-50/50 flex flex-row gap-3 border-t border-slate-100">
                     <button
                         onClick={onClose}
-                        className="flex-1 px-6 py-4 bg-white border border-slate-200 text-slate-600 font-bold uppercase tracking-widest text-xs rounded-2xl hover:bg-slate-50 transition-all shadow-sm"
+                        className="flex-1 px-3 sm:px-6 py-4 bg-white border border-slate-200 text-slate-600 font-bold uppercase tracking-widest text-xs rounded-2xl hover:bg-slate-50 transition-all shadow-sm"
                     >
                         Cancelar
                     </button>
                     <button
                         onClick={handleSubmit}
                         disabled={uploading}
-                        className="flex-1 px-6 py-4 bg-brand text-white font-bold uppercase tracking-widest text-xs rounded-2xl hover:bg-brand-dark transition-all shadow-lg shadow-brand/20 flex items-center justify-center gap-2 disabled:opacity-70"
+                        className="flex-1 px-3 sm:px-6 py-4 bg-brand text-white font-bold uppercase tracking-widest text-xs rounded-2xl hover:bg-brand-dark transition-all shadow-lg shadow-brand/20 flex items-center justify-center gap-2 disabled:opacity-70"
                     >
                         {uploading ? (
                             <>
