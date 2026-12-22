@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Download, Package, Settings, FileText, Loader2, X } from 'lucide-react';
+import { Check, Download, Package, Settings, FileText, Loader2, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
 interface ModalExportarCSVProps {
@@ -300,84 +300,40 @@ export default function ModalExportarCSV({ isOpen, onClose, services }: ModalExp
                 initial={{ opacity: 0, scale: 0.95, y: 20 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                className="bg-white w-full max-w-lg rounded-3xl shadow-2xl relative overflow-hidden flex flex-col"
+                className="bg-white w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-[1.75rem] relative flex flex-col custom-scrollbar"
             >
-                <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center shadow-sm">
-                            <Download className="w-5 h-5" />
-                        </div>
-                        <div>
-                            <h2 className="text-lg font-black text-slate-800 tracking-tight">Exportar CSV</h2>
-                            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Selecciona el tipo de exportación</p>
-                        </div>
+                <div className="px-7 pt-7 pb-3 flex items-start justify-between">
+                    <div>
+                        <h2 className="text-2xl font-normal">Exportar CSV</h2>
+                        <p className="text-[15px] text-[var(--c-apagado)] mt-0.5">Selecciona el tipo de exportación</p>
                     </div>
-                    <button 
-                        onClick={onClose}
-                        className="p-2 hover:bg-slate-200 text-slate-400 hover:text-slate-600 rounded-xl transition-colors"
-                    >
-                        <X className="w-5 h-5" />
+                    <button onClick={onClose} aria-label="Cerrar ventana" className="boton-icono rounded-full -mr-2 -mt-1">
+                        <X />
                     </button>
                 </div>
 
-                <div className="p-6 space-y-4">
-                    <div className="w-full flex items-center gap-4 p-4 rounded-2xl border-2 transition-all text-left border-indigo-600 bg-indigo-50 shadow-md shadow-indigo-100 opacity-80">
-                        <div className="p-3 rounded-xl bg-indigo-600 text-white">
-                            <FileText className="w-6 h-6" />
-                        </div>
-                        <div>
-                            <h3 className="text-sm font-black text-indigo-900">General (Columnas principales)</h3>
-                            <p className="text-xs font-medium text-indigo-600">Exporta las columnas base del servicio, cliente y técnico.</p>
-                        </div>
+                <div className="px-7 py-3 space-y-2.5">
+                    <div className="opcion fija">
+                        <FileText aria-hidden />
+                        <span>General (Columnas principales)<small>Exporta las columnas base del servicio, cliente y técnico.</small></span>
                     </div>
-
-                    <button
-                        onClick={() => setIncludeProducts(!includeProducts)}
-                        className={`w-full flex items-center gap-4 p-4 rounded-2xl border-2 transition-all text-left ${
-                            includeProducts 
-                            ? 'border-emerald-600 bg-emerald-50 shadow-md shadow-emerald-100' 
-                            : 'border-slate-100 hover:border-slate-200 hover:bg-slate-50'
-                        }`}
-                    >
-                        <div className={`p-3 rounded-xl ${includeProducts ? 'bg-emerald-600 text-white' : 'bg-white text-slate-400 shadow-sm'}`}>
-                            <Package className="w-6 h-6" />
-                        </div>
-                        <div className="flex-1">
-                            <h3 className={`text-sm font-black ${includeProducts ? 'text-emerald-900' : 'text-slate-700'}`}>Incluir Productos</h3>
-                            <p className={`text-xs font-medium ${includeProducts ? 'text-emerald-600' : 'text-slate-500'}`}>Incluye la columna PRODUCTOS asociada a cada servicio.</p>
-                        </div>
-                        <div className={`w-6 h-6 rounded-md flex items-center justify-center border-2 ${includeProducts ? 'border-emerald-600 bg-emerald-600' : 'border-slate-300'}`}>
-                            {includeProducts && <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
-                        </div>
+                    <button type="button" role="checkbox" aria-checked={includeProducts} onClick={() => setIncludeProducts(!includeProducts)} className="opcion rounded-2xl">
+                        <Package aria-hidden />
+                        <span>Incluir Productos<small>Incluye la columna PRODUCTOS asociada a cada servicio.</small></span>
+                        <i aria-hidden><Check /></i>
                     </button>
-
-                    <button
-                        onClick={() => setIncludeParts(!includeParts)}
-                        className={`w-full flex items-center gap-4 p-4 rounded-2xl border-2 transition-all text-left ${
-                            includeParts 
-                            ? 'border-amber-500 bg-amber-50 shadow-md shadow-amber-100' 
-                            : 'border-slate-100 hover:border-slate-200 hover:bg-slate-50'
-                        }`}
-                    >
-                        <div className={`p-3 rounded-xl ${includeParts ? 'bg-amber-500 text-white' : 'bg-white text-slate-400 shadow-sm'}`}>
-                            <Settings className="w-6 h-6" />
-                        </div>
-                        <div className="flex-1">
-                            <h3 className={`text-sm font-black ${includeParts ? 'text-amber-900' : 'text-slate-700'}`}>Incluir Repuestos</h3>
-                            <p className={`text-xs font-medium ${includeParts ? 'text-amber-600' : 'text-slate-500'}`}>Incluye la columna REPUESTOS asociada a cada servicio.</p>
-                        </div>
-                        <div className={`w-6 h-6 rounded-md flex items-center justify-center border-2 ${includeParts ? 'border-amber-500 bg-amber-500' : 'border-slate-300'}`}>
-                            {includeParts && <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
-                        </div>
+                    <button type="button" role="checkbox" aria-checked={includeParts} onClick={() => setIncludeParts(!includeParts)} className="opcion rounded-2xl">
+                        <Settings aria-hidden />
+                        <span>Incluir Repuestos<small>Incluye la columna REPUESTOS asociada a cada servicio.</small></span>
+                        <i aria-hidden><Check /></i>
                     </button>
                 </div>
 
-                <div className="px-6 space-y-2 mb-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider ml-1">Filtrar por Fecha de Creación (Opcional)</label>
+                <div className="campo px-7 py-2 gap-1">
+                    <label className="">Filtrar por Fecha de Creación (Opcional)</label>
                     <div className="flex items-center gap-2">
                         <input
                             type="date"
-                            className="flex-1 bg-slate-50 border border-slate-100 rounded-xl py-3 px-4 text-xs font-bold text-slate-700 focus:ring-2 focus:ring-brand/20 outline-none"
                             value={startDate}
                             onChange={(e) => setStartDate(e.target.value)}
                             title="Desde"
@@ -385,31 +341,30 @@ export default function ModalExportarCSV({ isOpen, onClose, services }: ModalExp
                         <span className="text-slate-300 font-bold">-</span>
                         <input
                             type="date"
-                            className="flex-1 bg-slate-50 border border-slate-100 rounded-xl py-3 px-4 text-xs font-bold text-slate-700 focus:ring-2 focus:ring-brand/20 outline-none"
                             value={endDate}
                             onChange={(e) => setEndDate(e.target.value)}
                             title="Hasta"
                         />
                     </div>
                     {isDateFilterActive ? (
-                        <p className="text-[10px] font-bold text-indigo-600 ml-1">
+                        <p className="mt-1.5 ml-1 text-sm text-[var(--luz-viva)]">
                             {isCounting 
                                 ? 'Calculando total de registros en la base de datos...' 
                                 : `Se exportarán ${dbCount ?? 0} registros históricos de la base de datos para este rango.`
                             }
                         </p>
                     ) : (
-                        <p className="text-[10px] font-bold text-slate-500 ml-1">
+                        <p className="mt-1.5 ml-1 text-sm text-[var(--c-apagado)]">
                             Ingresa una fecha de inicio para descargar el historial completo de la base de datos.
                         </p>
                     )}
                 </div>
 
-                <div className="p-6 pt-0 mt-2">
+                <div className="px-7 pb-7 pt-4">
                     <button
                         onClick={handleExport}
                         disabled={isExporting}
-                        className="w-full bg-slate-900 hover:bg-brand text-white p-4 rounded-2xl font-black text-sm uppercase tracking-widest transition-colors flex items-center justify-center gap-2 disabled:opacity-70"
+                        className="boton w-full min-h-[3.125rem] text-base"
                     >
                         {isExporting ? (
                             <>

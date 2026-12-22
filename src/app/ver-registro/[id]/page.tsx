@@ -9,9 +9,11 @@ import { useBorrador } from '@/lib/useBorrador';
 import { camposFaltantesCierre, incumplimientosProductos, sinCategorizar, sinPlantaDeCatalogo } from '@/lib/reglasRadicado';
 import { motion } from 'framer-motion';
 import { 
-    ArrowLeft, Loader2, FileText, Info, MessageSquare, Tag, 
+     Loader2, FileText, Info, MessageSquare, Tag, 
     Calendar, User, Building2, UserCog, CheckCircle, Hash, Package, ShieldCheck, X, Pencil, Save, Plus, Trash2, Send, Paperclip, ExternalLink
 } from 'lucide-react';
+import Encabezado from '@/components/Encabezado';
+import { CargaCasita, CargaEnLinea } from '@/components/casita/Casita';
 import BuscadorProductos from '@/components/solicitar-servicio/BuscadorProductos';
 import BuscadorClientes from '@/components/solicitar-servicio/BuscadorClientes';
 import BuscadorClienteFinal from '@/components/solicitar-servicio/BuscadorClienteFinal';
@@ -383,12 +385,7 @@ export default function VerRegistroPage() {
     ], []);
 
     if (loading) {
-        return (
-            <div className="min-h-screen bg-[var(--c-crema-sup)] flex flex-col items-center justify-center">
-                <Loader2 className="w-10 h-10 text-[var(--c-navy-texto)] animate-spin mb-4" />
-                <p className="text-slate-500 font-medium">Cargando registro...</p>
-            </div>
-        );
+        return <CargaCasita texto="Cargando registro..." />;
     }
 
     if (!registro) {
@@ -413,32 +410,15 @@ export default function VerRegistroPage() {
     return (
         <div className="min-h-screen bg-[var(--c-suave)] text-slate-800 font-sans pb-20">
             {/* Header Sticky */}
-            <header className="bg-white border-b border-gray-200/80 sticky top-0 z-30 shadow-sm">
-                <div className="w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <button aria-label="Volver"
-                            onClick={() => router.push('/registro-solicitudes')}
-                            className="p-2 bg-white border border-gray-200 shadow-sm rounded-full hover:bg-gray-50 text-slate-600 hover:text-slate-800 transition-all shrink-0"
-                        >
-                            <ArrowLeft className="w-4 h-4" />
-                        </button>
-                        <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 bg-slate-50 border border-slate-100 rounded-lg flex items-center justify-center text-slate-500 hidden sm:flex">
-                                <FileText className="w-4 h-4" />
-                            </div>
-                            <div>
-                                <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">Registro de Servicio</p>
-                                <h1 className="text-lg font-black text-slate-800 leading-none">
-                                    {consecutivo}
-                                </h1>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Tabs Navigation */}
-                <div className="w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex items-center gap-4 overflow-x-auto hide-scrollbar -mb-px pt-2">
+            <Encabezado
+                titulo={consecutivo}
+                detalle="Registro de Servicio"
+                volver={() => router.push('/registro-solicitudes')}
+                etiquetaVolver="Volver"
+                className="sticky top-0 z-30"
+                interior="w-full max-w-[1800px] mx-auto px-3 sm:px-6 lg:px-8"
+                pestanas={
+                    <div className="pestanas w-full max-w-[1800px] mx-auto px-3 sm:px-6 lg:px-8 hide-scrollbar" role="tablist">
                         {tabs.map((tab) => {
                             const Icon = tab.icon;
                             const isActive = activeTab === tab.id;
@@ -446,22 +426,18 @@ export default function VerRegistroPage() {
                                 <button
                                     key={tab.id}
                                     onClick={() => setActiveTab(tab.id)}
-                                    className={`
-                                        flex items-center gap-2 px-1 py-3 border-b-2 text-xs font-bold whitespace-nowrap transition-colors outline-none
-                                        ${isActive 
-                                            ? 'border-brand text-brand' 
-                                            : 'border-transparent text-slate-400 hover:text-slate-600 hover:border-slate-200'
-                                        }
-                                    `}
+                                    role="tab"
+                                aria-selected={isActive}
+                                className="pestana"
                                 >
-                                    <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-brand' : 'text-slate-400'}`} />
+                                    <Icon aria-hidden />
                                     {tab.label}
                                 </button>
                             );
                         })}
                     </div>
-                </div>
-            </header>
+                }
+            />
 
             {/* Main Content Area */}
             <main className="w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -978,7 +954,7 @@ export default function VerRegistroPage() {
                                 )}
                             </div>
                         </div>
-                        <div className="p-5 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-3">
+                        <div className="p-5 border-t border-slate-100 bg-slate-50 flex flex-wrap items-center justify-end [&>button]:whitespace-nowrap gap-3">
                             <button
                                 onClick={() => setShowSolicitarModal(false)}
                                 className="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-200 transition-colors"
@@ -1156,10 +1132,7 @@ function ComentariosTab({ registro }: { registro: any }) {
             {/* Lista de Comentarios */}
             <div className="flex-1 overflow-y-auto p-6 bg-[var(--c-crema-sup)]/10 custom-scrollbar space-y-6">
                 {loading ? (
-                    <div className="h-full flex flex-col items-center justify-center text-slate-400">
-                        <Loader2 className="w-8 h-8 animate-spin mb-3 text-[var(--c-navy-texto)]" />
-                        <p className="text-sm font-medium">Cargando comentarios...</p>
-                    </div>
+                    <CargaEnLinea texto="Cargando comentarios..." />
                 ) : comentarios.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-slate-400">
                         <MessageSquare className="w-12 h-12 mb-3 opacity-20" />
@@ -1802,9 +1775,9 @@ function ClasificacionTab({
                                     </div>
 
                                     <div className="border border-[var(--c-linea)] rounded-xl p-4 bg-[var(--c-crema-sup)]/10 mt-4">
-                                        <div className="flex items-center justify-between mb-3">
+                                        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                                             <label className="text-[11px] font-bold uppercase tracking-widest text-[var(--c-navy-texto)]">Defectos / Responsables</label>
-                                            <button onClick={() => addProductProblema(idx)} className="text-[10px] font-bold uppercase tracking-widest text-[var(--c-navy-texto)] hover:underline flex items-center gap-1 bg-white px-2 py-1 rounded-md border border-[var(--c-navy-texto)]/10">
+                                            <button onClick={() => addProductProblema(idx)} className="text-[10px] font-bold uppercase tracking-widest text-[var(--c-navy-texto)] hover:underline flex items-center gap-1 whitespace-nowrap bg-white px-2 py-1 rounded-md border border-[var(--c-navy-texto)]/10">
                                                 <Plus className="w-3 h-3" /> Añadir Defecto
                                             </button>
                                         </div>
@@ -1850,7 +1823,7 @@ function ClasificacionTab({
             </div>
 
             {/* Footer */}
-            <div className="p-4 sm:p-5 border-t border-slate-100 flex items-center justify-end gap-3 bg-white shrink-0">
+            <div className="p-4 sm:p-5 border-t border-slate-100 flex flex-wrap items-center justify-end [&>button]:whitespace-nowrap gap-3 bg-white shrink-0">
                 <button
                     onClick={handleSaveClasificacion}
                     disabled={isSavingClasificacion}
@@ -2096,7 +2069,7 @@ function InformacionTab({ registro, usuariosList, onRefresh, router }: { registr
 
             {/* Datos del Canal de Venta / Distribuidor */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-200/80 p-5 sm:p-6 transition-colors">
-                <div className="flex items-center justify-between mb-5 border-b border-gray-100 pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-5 border-b border-gray-100 pb-3">
                     <h3 className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
                         <Building2 className="w-3.5 h-3.5" />
                         {registro.canal_venta === 'canal_propio_ecommerce' ? 'Datos del Canal (Propio)' : 'Datos del Canal de Venta'}
@@ -2104,7 +2077,7 @@ function InformacionTab({ registro, usuariosList, onRefresh, router }: { registr
                     {registro.canal_venta !== 'canal_propio_ecommerce' && (
                         <button 
                             onClick={() => setShowModalEditarCanal(true)}
-                            className="flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-brand bg-brand/5 border border-brand/10 hover:bg-brand/10 rounded-md transition-colors"
+                            className="flex items-center gap-1 whitespace-nowrap px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-brand bg-brand/5 border border-brand/10 hover:bg-brand/10 rounded-md transition-colors"
                         >
                             <Pencil className="w-3 h-3" />
                             Editar Datos
@@ -2149,7 +2122,7 @@ function InformacionTab({ registro, usuariosList, onRefresh, router }: { registr
 
             {/* Datos del Cliente Final */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-200/80 p-5 sm:p-6 transition-colors">
-                <div className="flex items-center justify-between mb-5 border-b border-gray-100 pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-5 border-b border-gray-100 pb-3">
                     <h3 className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
                         <User className="w-3.5 h-3.5" />
                         Datos del Cliente Final
@@ -2157,7 +2130,7 @@ function InformacionTab({ registro, usuariosList, onRefresh, router }: { registr
                     {registro.cliente_final_id ? (
                         <button 
                             onClick={() => setShowModalEditarClienteFinal(true)}
-                            className="flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-brand bg-brand/5 border border-brand/10 hover:bg-brand/10 rounded-md transition-colors"
+                            className="flex items-center gap-1 whitespace-nowrap px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-brand bg-brand/5 border border-brand/10 hover:bg-brand/10 rounded-md transition-colors"
                         >
                             <Pencil className="w-3 h-3" />
                             Editar Datos
@@ -2165,7 +2138,7 @@ function InformacionTab({ registro, usuariosList, onRefresh, router }: { registr
                     ) : (
                         <button 
                             onClick={() => setShowBuscadorClienteFinal(true)}
-                            className="flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-50 border border-emerald-100 hover:bg-emerald-100 rounded-md transition-colors shadow-sm"
+                            className="flex items-center gap-1 whitespace-nowrap px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-50 border border-emerald-100 hover:bg-emerald-100 rounded-md transition-colors shadow-sm"
                         >
                             <Plus className="w-3 h-3" />
                             Añadir Cliente Final

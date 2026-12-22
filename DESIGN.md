@@ -1,17 +1,21 @@
-# Diseño: vidrio líquido
+# Diseño: casita holograma
 
-Superficies de vidrio sobre un fondo de formas líquidas que cambian lentamente. Es una herramienta de trabajo: el efecto vive en el fondo y en los bordes; las tablas y los números siempre se leen primero.
+La casita de FIRPLAK en 3D es la protagonista y todo lo que se puede tocar responde con luz. De noche es un holograma sobre azul casi negro; de día, azul FIRPLAK sobre blanco. Es una herramienta de trabajo: las tablas y los números siempre se leen primero.
 
 ## Color
-Paleta institucional: azul `#254153`, verde grisáceo `#749094`, negro `#1D1D1B`, beige `#F5F1EA` y blanco. Los tokens viven en `src/app/globals.css` y cambian por tema. Los que se llaman `oliva` conservan el nombre de la paleta anterior: hoy son el verde grisáceo.
+Paleta institucional: azul `#254153`, verde grisáceo `#749094`, negro `#1D1D1B` y blanco. **Sin beige, crema ni arena**: donde iban, va blanco (los tokens `crema` y `arena` conservan el nombre, no el color). Los tokens viven en `src/app/globals.css` y cambian por tema. Los que se llaman `oliva` conservan el nombre de la paleta anterior: hoy son el verde grisáceo.
 
-| Papel | Claro | Oscuro |
-|---|---|---|
-| Lienzo | `#ffffff` | `#0c1119` |
-| Azul (rellenos) | `#254153` | `#2e5066` |
-| Verde grisáceo (acento) | `#749094` | `#5d7a7e` |
-| Texto | `#1d1d1b` | `#f4efe2` |
-| Alerta | `#a4622a` | `#dd9a5d` |
+Los valores de cada tema están al inicio de `globals.css`. Los papeles principales:
+
+| Papel | Token |
+|---|---|
+| Fondo de la página | `--lienzo` |
+| Azul de botones y activos | `--c-navy` |
+| Luz del cursor, bordes activos y foco | `--luz`, `--luz-viva` |
+| Texto / texto secundario | `--c-tinta`, `--c-apagado` |
+| Texto de estado | `--t-bien`, `--t-info`, `--t-aviso`, `--t-alerta`, `--t-peligro` |
+| Estado de un servicio | `--e-agendado`, `--e-sin`, `--e-terminado`… |
+| Series de gráficas | `--serie-*` (validadas para daltonismo en ambos temas) |
 
 - No escribir colores a mano: usar `--c-*` y `--serie-*`, o las clases de Tailwind.
 - `slate`, `stone` y `gray` son los neutros de la paleta; `indigo`, `blue` y `sky` son navy; `emerald`, `green` y `teal` son verde grisáceo.
@@ -36,16 +40,19 @@ La capa móvil está al final de `globals.css`. El escritorio (desde 1024 px) no
 - **Fotos:** `BotonCamara` abre la cámara en pantallas táctiles y `optimizarImagen` reduce las fotos antes de subirlas.
 - **Conexión:** `EstadoConexion.tsx` avisa cuando se cae y cuando vuelve.
 
-## Logo de fondo
-La casita de FIRPLAK (`public/logo-firplak-casita.svg`) va grande y centrada, fija detrás de todo, entre las formas líquidas y las tarjetas. Su color se ajusta con `--logo-fondo` en cada tema. Exportes en 4K: `logo-firplak-casita-4k.png` (transparente) y `logo-firplak-casita-4k-fondo-oscuro.png`.
+## Casita
+`src/components/casita/`: `motor.ts` la dibuja en 3D a partir del contorno oficial y `Casita.tsx` la entrega en varios tamaños.
 
-## Liquid Morph
-- Fondo: cuatro formas con `border-radius` y `transform` animados, entre 29 y 47 segundos.
-- Tarjetas: cambian de forma despacio al pasar el cursor.
-- Se detiene con `prefers-reduced-motion`. Sin movimiento dentro de los datos.
+- `CasitaGrande`: menú, inicio de sesión, estados vacíos y portada de Indicadores. En Indicadores va **pequeña** (8 rem de alto), al lado del % de SLA; pasa a naranja si está bajo la meta.
+- `CasitaMini`: encabezado de cada pantalla. `CargaCasita` y `CargaEnLinea`: esperas.
+- `chispas(elemento)`: al finalizar un servicio, la ficha se deshace en luz hacia la casita. No toca los datos.
+- Con `prefers-reduced-motion` queda quieta.
 
-## Menú principal
-Sin tarjetas: cada módulo es una gota azul con su icono en crema y su nombre debajo. Las gotas cambian de forma despacio y sin parar, cada una a su ritmo. Al pasar el cursor o con el foco del teclado, la gota pasa a verde grisáceo, crece y se agita. Con movimiento reducido solo cambia el color.
+## Luz en los botones
+`LuzCursor.tsx` sigue el cursor y enciende el botón o la ficha bajo él. Clases: `.boton` (principal), `.boton-2` (secundario), `.boton-icono`, `.pestana` y `.vista` (selector de opciones). Viven en `@layer components`, así que las utilidades de Tailwind pueden ajustarlas.
+
+## Encabezado
+`Encabezado.tsx` reúne la flecha de volver, la casita, el título y las acciones. Toda pantalla nueva lo usa.
 
 ## Apariencia
 `src/components/Apariencia.tsx`: tema Claro, Oscuro o Sistema y transparencia de 5 a 70 %, guardados por usuario en su navegador. Disponible en el botón flotante y en Configuración. El tema se aplica antes de pintar con `SCRIPT_APARIENCIA`.

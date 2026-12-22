@@ -742,7 +742,7 @@ export default function ExploradorSap({
 
   return (
     <div className="max-w-[1320px] mx-auto pb-12">
-      <div className="sticky top-14 z-30 -mx-4 px-4 pt-3 pb-3 bg-white/70 backdrop-blur">
+      <div className="sticky top-[4.5rem] z-30 -mx-4 px-4 pt-3 pb-3 bg-white/70 backdrop-blur">
         <form
           onSubmit={(e) => {
             e.preventDefault();

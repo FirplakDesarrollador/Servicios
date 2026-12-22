@@ -16,7 +16,7 @@ const ICONOS: [RegExp, LucideIcon][] = [
 ];
 const iconoDe = (tipo: string) => ICONOS.find(([patron]) => patron.test(tipo))?.[1] ?? Wrench;
 
-const BOTON = 'relative w-8 h-8 flex items-center justify-center rounded-lg text-white transition-all shadow-none';
+const BOTON = 'boton-icono relative rounded-full';
 
 function Fila({ n }: { n: Notificacion }) {
     const enlace = enlaceDe(n);
@@ -58,18 +58,18 @@ export default function BotonesNotificaciones() {
         <>
             <button
                 type="button" onClick={alternarAvisosEquipo} aria-label={etiquetaEquipo} title={etiquetaEquipo}
-                className={`${BOTON} ${enEquipo ? 'bg-white/30 hover:bg-white/40' : 'bg-white/10 hover:bg-white/20'}`}
+                className={`${BOTON} ${enEquipo ? 'text-[var(--luz-viva)]!' : ''}`}
             >
-                {enEquipo ? <BellRing className="w-4 h-4" aria-hidden /> : <BellPlus className="w-4 h-4" aria-hidden />}
+                {enEquipo ? <BellRing strokeWidth={1.6} aria-hidden /> : <BellPlus strokeWidth={1.6} aria-hidden />}
             </button>
             <button
                 type="button" onClick={() => { panel.current?.showModal(); cargarNotificaciones(); }} aria-haspopup="dialog" title="Notificaciones"
                 aria-label={sinLeer ? `Notificaciones, ${sinLeer} sin leer` : 'Notificaciones'}
-                className={`${BOTON} bg-white/10 hover:bg-white/20`}
+                className={BOTON}
             >
-                <Bell className="w-4 h-4" aria-hidden />
+                <Bell strokeWidth={1.6} aria-hidden />
                 {sinLeer > 0 && (
-                    <span aria-hidden className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-none tabular-nums">
+                    <span aria-hidden className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-none text-white tabular-nums">
                         {sinLeer > 99 ? '99+' : sinLeer}
                     </span>
                 )}
@@ -84,16 +84,15 @@ export default function BotonesNotificaciones() {
                 <div className="flex max-h-[min(38rem,calc(100dvh-5rem))] flex-col">
                     <div className="flex items-center justify-between gap-2 pl-4 pr-2 pt-2">
                         <h2 className="text-base font-bold">Notificaciones</h2>
-                        <button type="button" onClick={() => panel.current?.close()} aria-label="Cerrar" className="flex h-10 w-10 items-center justify-center rounded-lg text-[var(--c-apagado)] hover:bg-[var(--c-suave)]">
+                        <button type="button" onClick={() => panel.current?.close()} aria-label="Cerrar" className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--c-apagado)] hover:text-[var(--luz-viva)]">
                             <X className="h-4 w-4" aria-hidden />
                         </button>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-3">
-                        <div className="flex gap-1">
+                        <div className="vista">
                             {[false, true].map(v => (
                                 <button
                                     key={String(v)} type="button" aria-pressed={soloSinLeer === v} onClick={() => setSoloSinLeer(v)}
-                                    className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[var(--c-apagado)] aria-pressed:bg-brand aria-pressed:text-white"
                                 >
                                     {v ? `Sin leer${sinLeer ? ` (${sinLeer})` : ''}` : 'Todas'}
                                 </button>

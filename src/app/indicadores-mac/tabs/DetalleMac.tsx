@@ -19,10 +19,10 @@ interface Props {
 }
 
 const COLORS = {
-    excelente: '#10b981', // green-500
-    regular: '#f59e0b',   // amber-500
-    riesgo: '#f97316',    // orange-500
-    demandante: '#ef4444',// red-500
+    excelente: '#12805f',
+    regular: '#96690a',  
+    riesgo: '#c4501a',   
+    demandante: '#b3264a',
     brand: 'var(--serie-navy)',
     brandLight: 'var(--serie-oliva)'
 };
@@ -461,7 +461,7 @@ export default function DetalleMac({ data, dataForMesPresupuesto, dataForMesCrea
                                 layout="vertical"
                                 margin={{ top: 10, right: 30, left: 50, bottom: 5 }}
                             >
-                                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f0f0f0" />
+                                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--c-linea)" />
                                 <XAxis type="number" allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'var(--c-apagado)' }} />
                                 <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: 'var(--c-tinta)', fontWeight: '500' }} />
                                 <RechartsTooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
@@ -491,7 +491,7 @@ export default function DetalleMac({ data, dataForMesPresupuesto, dataForMesCrea
                                 <XAxis dataKey="mes" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} />
                                 <YAxis yAxisId="left" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} />
                                 <YAxis yAxisId="right" orientation="right" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} hide domain={[0, 100]} />
-                                <RechartsTooltip content={<CustomPresupuestoTooltip />} cursor={{ fill: '#f9fafb' }} />
+                                <RechartsTooltip content={<CustomPresupuestoTooltip />} cursor={{ fill: 'var(--cursor-grafica)' }} />
                                 <Legend />
                                 <Bar isAnimationActive={false} 
                                     yAxisId="left" 
@@ -515,13 +515,13 @@ export default function DetalleMac({ data, dataForMesPresupuesto, dataForMesCrea
                                 <ReferenceLine
                                     yAxisId="right"
                                     y={90}
-                                    stroke="#DC2626"
+                                    stroke="var(--c-alerta)"
                                     strokeWidth={2}
                                     strokeDasharray="6 4"
                                     ifOverflow="extendDomain"
-                                    label={{ value: 'Meta 90%', position: 'insideBottomRight', fill: '#DC2626', fontSize: 11, fontWeight: 'bold' }}
+                                    label={{ value: 'Meta 90%', position: 'insideBottomRight', fill: 'var(--c-alerta)', fontSize: 11, fontWeight: 'bold' }}
                                 />
-                                <Line isAnimationActive={false} yAxisId="right" type="monotone" dataKey="Cumplimiento" stroke="#000000" strokeWidth={3} dot={{ r: 4 }} name="% Cumplimiento">
+                                <Line isAnimationActive={false} yAxisId="right" type="monotone" dataKey="Cumplimiento" stroke="var(--c-tinta)" strokeWidth={3} dot={{ r: 4 }} name="% Cumplimiento">
                                     <LabelList dataKey="Cumplimiento" position="top" formatter={(val: any) => `${val}%`} style={{ fill: 'var(--c-tinta)', fontSize: 11, fontWeight: 'bold' }} offset={10} />
                                 </Line>
                             </ComposedChart>
@@ -556,7 +556,7 @@ export default function DetalleMac({ data, dataForMesPresupuesto, dataForMesCrea
                                 <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11 }} />
                                 <RechartsTooltip 
                                     contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                                    cursor={{ fill: '#f9fafb' }}
+                                    cursor={{ fill: 'var(--cursor-grafica)' }}
                                 />
                                 <Legend />
                                 <Bar isAnimationActive={false} dataKey="Radicados" fill="var(--serie-petroleo)" radius={[4, 4, 0, 0]} name="Radicados al Día" className="cursor-pointer" onClick={(barData: any, _i: number, e: any) => barData?.payload?.dateStr && onFilterToggle('diaCreacion', barData.payload.dateStr, e)}>
@@ -731,9 +731,9 @@ export default function DetalleMac({ data, dataForMesPresupuesto, dataForMesCrea
                                     <td className="p-3 text-xs">
                                         {d.estado === 'Abierto' && (
                                             <span className={`px-2 py-1 rounded-md text-[10px] font-bold text-white
-                                                ${d._estadoRiesgo === 'Excelente' ? 'bg-[#10b981]' :
-                                                  d._estadoRiesgo === 'Regular' ? 'bg-[#f59e0b]' :
-                                                  d._estadoRiesgo === 'Riesgo de demanda' ? 'bg-[#f97316]' : 'bg-[#ef4444]'}`}
+                                                ${d._estadoRiesgo === 'Excelente' ? 'bg-[#12805f]' :
+                                                  d._estadoRiesgo === 'Regular' ? 'bg-[#96690a]' :
+                                                  d._estadoRiesgo === 'Riesgo de demanda' ? 'bg-[#c4501a]' : 'bg-[#b3264a]'}`}
                                             >
                                                 {d._estadoRiesgo}
                                             </span>
@@ -774,7 +774,7 @@ export default function DetalleMac({ data, dataForMesPresupuesto, dataForMesCrea
                                                     </span>
                                                 ))}
                                                 {(d._responsablesNombres || []).length > 2 && (
-                                                    <span className="text-[10px] text-amber-400 font-medium">+{(d._responsablesNombres || []).length - 2} más</span>
+                                                    <span className="text-[10px] text-amber-700 font-medium">+{(d._responsablesNombres || []).length - 2} más</span>
                                                 )}
                                             </div>
                                         ) : (

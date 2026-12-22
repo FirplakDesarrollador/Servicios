@@ -2,7 +2,9 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, FileText, Search, Plus, Loader2, Database, ChevronDown, MessageCircle } from 'lucide-react';
+import { Search, Plus, Database, ChevronDown, MessageCircle } from 'lucide-react';
+import Encabezado from '@/components/Encabezado';
+import { CargaCasita } from '@/components/casita/Casita';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import RegistroCard from './components/RegistroCard';
@@ -233,35 +235,29 @@ export default function RegistroSolicitudesPage() {
 
   // Paleta FIRPLAK, igual que el módulo de WhatsApp
   const segmentClass = (active: boolean) =>
-    `flex items-center gap-1.5 px-2.5 h-10 md:h-6 rounded-md text-[9px] font-semibold uppercase tracking-wider transition-colors ${
-      active ? 'bg-white text-brand shadow-sm' : 'text-stone-500 hover:text-brand'
-    }`;
-  const filterControlClass = 'appearance-none max-md:w-full h-11 md:h-7 bg-white border border-border rounded-lg pl-2.5 pr-6 text-[10px] font-medium text-brand-dark focus:outline-none focus:border-brand-light cursor-pointer hover:bg-cream-light transition-colors';
+    `flex items-center gap-2 px-4 h-10 rounded-full text-sm ${active ? 'bg-brand text-white' : 'text-stone-500 hover:text-brand'}`;
+  const filterControlClass = 'control appearance-none max-md:w-full pr-9 cursor-pointer rounded-full';
 
   return (
-    <div className="min-h-screen bg-cream text-brand-dark font-sans p-3 md:p-5 pb-20">
-      <header className="max-lg:contents flex flex-col lg:flex-row lg:items-center justify-between gap-2 mb-3 w-full max-w-[96%] xl:max-w-[1800px] mx-auto border-b border-border pb-3">
-        <div className="flex items-center gap-2.5 shrink-0 max-lg:sticky max-lg:top-0 max-lg:z-30 max-lg:-mx-3 max-lg:-mt-3 max-lg:px-3 max-lg:py-2 max-lg:bg-[rgb(var(--sup))] max-lg:border-b max-lg:border-border">
-          <button
-            onClick={() => router.push('/')}
-            className="w-8 h-8 flex items-center justify-center bg-white rounded-lg border border-border hover:bg-cream-light transition-colors shrink-0 text-stone-500 hover:text-brand"
-            title="Volver al inicio"
-            aria-label="Volver al inicio"
-          >
-            <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
-          </button>
-          <div>
-            <h1 className="text-lg lg:text-base font-semibold text-brand-dark tracking-tight flex items-center gap-1.5 whitespace-nowrap">
-              <FileText className="w-4 h-4 text-brand hidden sm:block" strokeWidth={1.75} />
-              Registro Solicitudes
-            </h1>
-            <p className="text-[9px] font-medium text-brand-light uppercase tracking-[0.12em] whitespace-nowrap">Gestión y listado de solicitudes</p>
-          </div>
-        </div>
+    <div className="min-h-screen text-brand-dark font-sans pb-20">
+      <Encabezado
+        titulo="Registro Solicitudes"
+        detalle="Gestión y listado de solicitudes"
+        volver={() => router.push('/')}
+        interior="w-full max-w-[1800px] mx-auto px-3 md:px-6"
+      >
+        <button onClick={() => router.push('/whatsapp')} className="boton-2 max-md:hidden" title="Abrir WhatsApp">
+          <MessageCircle /> WhatsApp
+        </button>
+        <button onClick={() => setShowCreateModal(true)} className="boton max-md:hidden">
+          <Plus /> Nuevo registro
+        </button>
+      </Encabezado>
 
-        <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 lg:gap-1.5 lg:justify-end max-lg:py-3">
+      <div className="w-full max-w-[1800px] mx-auto px-3 md:px-6 pt-4 pb-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           {/* Segmented control for status */}
-          <div className="bg-cream-light border border-border rounded-lg p-0.5 flex items-center shrink-0 max-md:w-full max-md:order-1 max-md:[&>button]:flex-1 max-md:[&>button]:justify-center">
+          <div className="vista items-center shrink-0 max-md:w-full max-md:order-1 max-md:[&>button]:flex-1 max-md:[&>button]:justify-center">
             <button onClick={() => setFilterEstado('Todos')} className={segmentClass(filterEstado === 'Todos')}>
               Todos
             </button>
@@ -292,11 +288,11 @@ export default function RegistroSolicitudesPage() {
               <option value="Media">Prioridad: Media</option>
               <option value="Baja">Prioridad: Baja</option>
             </select>
-            <ChevronDown className="w-3 h-3 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-stone-400" />
+            <ChevronDown className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-stone-400" />
           </div>
 
           {/* Advisor filter */}
-          <div className="relative min-w-[110px] md:max-w-[180px] shrink-0">
+          <div className="relative md:w-[230px] shrink-0">
             <select
               value={filterAsesor}
               onChange={(e) => setFilterAsesor(e.target.value)}
@@ -308,50 +304,47 @@ export default function RegistroSolicitudesPage() {
                 <option key={a.id} value={String(a.id)}>{a.nombres} {a.apellidos}</option>
               ))}
             </select>
-            <ChevronDown className="w-3 h-3 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-stone-400" />
+            <ChevronDown className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-stone-400" />
           </div>
 
           </PanelFiltros>
 
           {/* Search input */}
-          <div className="relative shrink-0 max-md:w-full max-md:order-2">
-            <Search className="w-3 h-3 absolute left-2.5 top-1/2 -translate-y-1/2 text-stone-400" strokeWidth={1.75} />
+          <div className="relative grow max-md:w-full max-md:order-2">
+            <Search className="w-[18px] h-[18px] absolute left-4 top-1/2 -translate-y-1/2 text-stone-400" strokeWidth={1.75} />
             <input
               type="text"
               placeholder="Buscar registros"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full md:w-36 h-11 md:h-7 pl-7 pr-2.5 bg-white border border-border rounded-lg text-[10px] text-brand-dark placeholder:text-stone-400 focus:outline-none focus:border-brand-light transition-colors"
+              className="control w-full pl-11 rounded-full"
             />
           </div>
 
           {/* WP Button */}
           <button
             onClick={() => router.push('/whatsapp')}
-            className="flex items-center justify-center gap-1.5 h-11 md:h-7 max-md:flex-1 max-md:order-4 px-2.5 bg-white border border-border hover:border-brand-light hover:bg-cream-light text-brand rounded-lg font-semibold text-[10px] transition-colors whitespace-nowrap shrink-0"
+            className="boton-2 md:hidden flex-1 order-4"
             title="Abrir WhatsApp"
           >
-            <MessageCircle className="w-3 h-3" strokeWidth={1.75} />
+            <MessageCircle />
             WhatsApp
           </button>
 
           {/* Add button */}
           <button
             onClick={() => setShowCreateModal(true)}
-            className="flex items-center justify-center gap-1 h-11 md:h-7 max-md:flex-1 max-md:order-4 px-3 bg-brand hover:bg-brand-hover text-white rounded-lg font-semibold text-[10px] transition-colors whitespace-nowrap shrink-0"
+            className="boton md:hidden flex-1 order-4"
           >
-            <Plus className="w-3 h-3" />
+            <Plus />
             Nuevo registro
           </button>
         </div>
-      </header>
+      </div>
 
-      <main className="w-full max-w-[96%] xl:max-w-[1800px] mx-auto">
+      <main className="w-full max-w-[1800px] mx-auto px-3 md:px-6">
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 text-brand animate-spin mb-4" />
-            <p className="text-stone-500 text-sm">Cargando registros...</p>
-          </div>
+          <CargaCasita texto="Cargando registros..." />
         ) : (
           <AnimatePresence mode="popLayout">
             {filteredRegistros.length > 0 ? (

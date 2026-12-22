@@ -4,38 +4,9 @@ import { useEffect, useState, useRef, Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-    ArrowLeft,
-    Eraser,
-    Clipboard,
-    Search,
-    ChevronDown,
-    Plus,
-    Trash2,
-    Save,
-    Loader2,
-    PlusCircle,
-    User,
-    Package,
-    Settings,
-    Upload,
-    CheckCircle2,
-    FileText,
-    ImageIcon,
-    X,
-    Paperclip,
-    ExternalLink,
-    Pencil,
-    MapPin,
-    Phone,
-    Building2,
-    Minus,
-    PlusCircle as PlusCircleIcon,
-    Video,
-    Eye,
-    EyeOff,
-    Maximize2
-} from 'lucide-react';
+import { Eraser, Clipboard, Search, ChevronDown, Plus, Trash2, Save, Loader2, PlusCircle, User, Package, Settings, Upload, CheckCircle2, FileText, ImageIcon, X, Paperclip, ExternalLink, Pencil, MapPin, Phone, Building2, Minus, PlusCircle as PlusCircleIcon, Video, Eye, EyeOff, Maximize2 } from 'lucide-react';
+import Encabezado from '@/components/Encabezado';
+import { CargaCasita, CargaEnLinea } from '@/components/casita/Casita';
 import BuscadorClientes from '@/components/solicitar-servicio/BuscadorClientes';
 import BuscadorClienteFinal from '@/components/solicitar-servicio/BuscadorClienteFinal';
 import BuscadorProductos from '@/components/solicitar-servicio/BuscadorProductos';
@@ -60,9 +31,7 @@ export default function SolicitarServicioPage(props: any) {
     const { isInline = false, defaultSolicitudId, onSuccess } = props || {};
     return (
         <Suspense fallback={
-            <div className="min-h-screen flex items-center justify-center bg-[var(--c-suave)]">
-                <Loader2 className="w-10 h-10 animate-spin text-brand" />
-            </div>
+            <CargaEnLinea />
         }>
             <SolicitarServicioContent 
                 isInline={isInline}
@@ -760,38 +729,20 @@ function SolicitarServicioContent({ isInline = false, defaultSolicitudId, onSucc
     };
 
     if (loading) {
-        return (
-            <div className="min-h-screen bg-[var(--c-suave)] flex items-center justify-center">
-                <Loader2 className="w-12 h-12 text-brand animate-spin" />
-            </div>
-        );
+        return <CargaCasita />;
     }
 
     return (
         <div className={isInline ? "pb-10" : "min-h-screen bg-[var(--c-suave)] text-slate-800 font-sans pb-10"}>
             {!isInline && (
-                <header className="fixed top-0 left-0 w-full bg-brand text-white z-50 h-[3.5rem] flex items-center px-3 md:px-6 shadow-lg">
-                    <button
-                        onClick={() => router.push('/')}
-                        aria-label="Volver al inicio"
-                        className="mr-2 md:mr-4 p-2 hover:bg-white/10 rounded-lg transition-colors"
-                    >
-                        <ArrowLeft className="w-5 h-5" />
+                <Encabezado titulo="Solicitar Servicio" volver={() => router.push('/')} interior="max-w-4xl mx-auto px-3 md:px-4">
+                    <button type="button" onClick={handleClear} className="boton-2">
+                        <Eraser /> Limpiar
                     </button>
-                    <div className="flex-1 flex items-center justify-between">
-                        <h1 className="font-black text-lg md:text-xl tracking-tight uppercase">Solicitar Servicio</h1>
-                        <button
-                            onClick={handleClear}
-                            className="flex items-center gap-2 px-4 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg transition-all text-xs font-bold uppercase tracking-wider"
-                        >
-                            <Eraser className="w-3.5 h-3.5" />
-                            Limpiar
-                        </button>
-                    </div>
-                </header>
+                </Encabezado>
             )}
 
-            <main className={`${isInline ? "" : "pt-[4.5rem] md:pt-24 px-3 md:px-4 max-w-4xl mx-auto"}`}>
+            <main className={`${isInline ? "" : "pt-4 md:pt-6 px-3 md:px-4 max-w-4xl mx-auto"}`}>
                 <AvisoBorrador visible={borrador.recuperado} onDescartar={handleClear} onCerrar={borrador.ocultarAviso} />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                     {/* Info Card */}
@@ -1439,7 +1390,7 @@ function SolicitarServicioContent({ isInline = false, defaultSolicitudId, onSucc
                     </div>
 
                     {/* Actions */}
-                    <div className="md:col-span-2 flex justify-end gap-4 mt-4">
+                    <div className="md:col-span-2 flex flex-wrap items-center justify-end [&>button]:whitespace-nowrap gap-4 mt-4">
                         <button
                             disabled={isSaving}
                             onClick={handleSave}

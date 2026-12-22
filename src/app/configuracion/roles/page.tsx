@@ -4,19 +4,9 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
-import {
-    ShieldCheck,
-    ArrowLeft,
-    Plus,
-    X,
-    Save,
-    Search,
-    ChevronDown,
-    Loader2,
-    LayoutGrid,
-    CheckCircle2,
-    AlertCircle
-} from 'lucide-react';
+import { ShieldCheck, Plus, X, Save, Search, ChevronDown, Loader2, LayoutGrid, CheckCircle2, AlertCircle } from 'lucide-react';
+import Encabezado from '@/components/Encabezado';
+import { CargaCasita } from '@/components/casita/Casita';
 
 const ALL_MODULES = [
     'Solicitar servicio',
@@ -107,29 +97,12 @@ export default function RolesManagementPage() {
     };
 
     if (loading && roles.length === 0) {
-        return (
-            <div className="min-h-screen bg-[var(--c-suave)] flex items-center justify-center">
-                <Loader2 className="w-12 h-12 text-brand animate-spin" />
-            </div>
-        );
+        return <CargaCasita />;
     }
 
     return (
         <div className="min-h-screen bg-[var(--c-suave)] text-slate-800 font-sans pb-20">
-            <header className="fixed top-0 left-0 w-full bg-brand text-white z-50 h-[3.5rem] flex items-center px-6 shadow-lg justify-between">
-                <div className="flex items-center">
-                    <button aria-label="Volver"
-                        onClick={() => router.push('/configuracion')}
-                        className="mr-4 p-2 hover:bg-white/10 rounded-lg transition-colors"
-                    >
-                        <ArrowLeft className="w-5 h-5" />
-                    </button>
-                    <div className="flex items-center gap-2">
-                        <ShieldCheck className="w-5 h-5 opacity-70" />
-                        <h1 className="font-black text-xl tracking-tight uppercase">Gestión de Roles</h1>
-                    </div>
-                </div>
-
+            <Encabezado titulo="Gestión de Roles" volver={() => router.push('/configuracion')} etiquetaVolver="Volver">
                 <AnimatePresence>
                     {showSuccess && (
                         <motion.div
@@ -143,9 +116,9 @@ export default function RolesManagementPage() {
                         </motion.div>
                     )}
                 </AnimatePresence>
-            </header>
+            </Encabezado>
 
-            <main className="pt-24 px-4 max-w-6xl mx-auto">
+            <main className="pt-6 px-4 max-w-6xl mx-auto">
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                     
                     {/* Left Panel: Role List */}
@@ -165,13 +138,13 @@ export default function RolesManagementPage() {
                                     <button
                                         key={role.id}
                                         onClick={() => setSelectedRole(role)}
-                                        className={`w-full text-left p-4 rounded-2xl transition-all flex items-center justify-between group ${
+                                        className={`w-full text-left p-4 rounded-2xl transition-all flex items-center justify-between gap-2 group ${
                                             selectedRole?.id === role.id 
                                             ? 'bg-brand text-white shadow-lg shadow-brand/20 scale-[1.02]' 
                                             : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
                                         }`}
                                     >
-                                        <span className="font-bold text-sm uppercase tracking-wider">{role.nombre_rol}</span>
+                                        <span className="min-w-0 break-words font-bold text-sm uppercase tracking-wider">{role.nombre_rol}</span>
                                         <div className={`px-2.5 py-1 rounded-full text-[10px] font-black ${
                                             selectedRole?.id === role.id ? 'bg-white/20' : 'bg-slate-200 text-slate-500'
                                         }`}>
@@ -279,7 +252,7 @@ export default function RolesManagementPage() {
                                     </div>
                                     <div>
                                         <h5 className="font-black text-amber-800 uppercase text-xs tracking-wider mb-1">Nota Importante</h5>
-                                        <p className="text-amber-700/80 text-sm leading-relaxed">
+                                        <p className="text-amber-700 text-sm leading-relaxed">
                                             Los cambios realizados aquí afectarán a todos los <strong>nuevos usuarios</strong> que se creen con este rol, o a usuarios actuales cuando se les <strong>cambie de cargo</strong>. Los ajustes manuales realizados directamente en el perfil de un usuario no serán alterados.
                                         </p>
                                     </div>

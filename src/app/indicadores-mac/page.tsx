@@ -8,6 +8,7 @@ import { sinPlantaDeCatalogo } from '@/lib/reglasRadicado';
 import { RegistroMAC, FilterState, QRRRecord } from './types';
 import Filters, { LiveFilters, LiveFiltersContext } from './components/Filters';
 import { DownloadIcon, XIcon, ListFilterIcon, ArrowLeftIcon, LayoutDashboardIcon, ListChecksIcon, UsersIcon, FileTextIcon, MessageCircleIcon, ShieldCheckIcon, ReceiptTextIcon } from 'lucide-react';
+import { CargaCasita, CargaEnLinea, CasitaMini } from '@/components/casita/Casita';
 import DetalleRadicadosModal from './components/DetalleRadicadosModal';
 import { getBusinessDaysDifference, addBusinessDays } from './utils/businessDays';
 import { computeFilterViews, normalizeGrupo, normalizePlantaName } from './utils/filterEngine';
@@ -86,9 +87,7 @@ const DENSIDADES: Array<{ id: Densidad; label: string; zoom: number; size: strin
 // ── TabSuspense wrapper ──────────────────────────────────────────────────────
 function TabFallback() {
     return (
-        <div className="flex items-center justify-center py-24">
-            <div className="w-7 h-7 rounded-full border-[3px] border-border border-t-brand animate-spin" />
-        </div>
+        <CargaEnLinea />
     );
 }
 
@@ -719,16 +718,7 @@ export default function IndicadoresMacPage() {
     ];
 
     if (loading) {
-        return (
-            <div className="flex h-screen flex-col items-center justify-center gap-5 bg-cream">
-                <img src="/logo-firplak-wordmark.png" alt="FIRPLAK" className="h-5 w-auto opacity-90" />
-                <div className="h-1 w-40 overflow-hidden rounded-full bg-border">
-                    <div className="h-full w-1/3 animate-[mac-loading_1.1s_ease-in-out_infinite] rounded-full bg-brand" />
-                </div>
-                <p className="text-xs tracking-[0.18em] uppercase text-brand-light">Cargando indicadores</p>
-                <style>{`@keyframes mac-loading { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }`}</style>
-            </div>
-        );
+        return <CargaCasita texto="Cargando indicadores" />;
     }
 
     const crossFilterDefs = [
@@ -750,18 +740,17 @@ export default function IndicadoresMacPage() {
 
     return (
         <div className="min-h-screen bg-cream flex flex-col font-sans text-brand-dark" style={{ zoom }}>
-            <header className="bg-white/95 backdrop-blur border-b border-border sticky top-0 z-20">
-                <div className="px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3 min-w-0">
-                        <Link href="/" aria-label="Volver al menú principal" className="w-9 h-9 max-md:w-11 max-md:h-11 flex items-center justify-center rounded-lg text-stone-500 hover:text-brand hover:bg-cream-light transition-colors" title="Volver al menú principal">
-                            <ArrowLeftIcon className="w-5 h-5" />
+            <header className="encabezado sticky top-0 z-20">
+                <div className="encabezado-fila px-3 sm:px-6 justify-between">
+                    <div className="flex items-center gap-2 min-w-0">
+                        <Link href="/" aria-label="Volver al menú principal" title="Volver al menú principal" className="regresar rounded-full">
+                            <ArrowLeftIcon />
                         </Link>
-                        <div className="flex flex-col">
-                            <img src="/logo-firplak-wordmark.png" alt="FIRPLAK" className="h-[15px] w-auto self-start" />
-                            <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-brand-light mt-1">Indicadores MAC</span>
+                        <CasitaMini />
+                        <div className="min-w-0">
+                            <h1>Indicadores MAC</h1>
+                            <p className="hidden lg:block">Inteligencia de la Mesa de Atención al Cliente</p>
                         </div>
-                        <span className="hidden lg:block w-px h-7 bg-border mx-2" />
-                        <p className="hidden lg:block text-xs text-ink-muted truncate">Inteligencia de la Mesa de Atención al Cliente</p>
                     </div>
 
                     <div className="flex items-center gap-3">
@@ -774,15 +763,14 @@ export default function IndicadoresMacPage() {
                         <span className="hidden md:inline text-xs text-stone-500 tabular-nums">
                             <span className="font-semibold text-brand-dark">{filteredData.length.toLocaleString('es-CO')}</span> de {data.length.toLocaleString('es-CO')} registros
                         </span>
-                        <div className="hidden sm:flex items-center p-0.5 rounded-xl bg-cream-light border border-border" role="group" aria-label="Tamaño de la vista">
+                        <div className="vista max-sm:hidden" role="group" aria-label="Tamaño de la vista">
                             {DENSIDADES.map(d => (
                                 <button
                                     key={d.id}
                                     onClick={() => cambiarDensidad(d.id)}
                                     title={`Vista ${d.label.toLowerCase()}`}
-                                    className={`h-8 px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                                        densidad === d.id ? 'bg-white text-brand shadow-[0_1px_3px_rgba(37,65,83,0.15)]' : 'text-stone-500 hover:text-brand-dark'
-                                    }`}
+                                    aria-pressed={densidad === d.id}
+                                    className="flex items-center gap-1.5"
                                 >
                                     <span className={`font-semibold leading-none ${d.size}`}>A</span>
                                     <span className="hidden xl:inline">{d.label}</span>
@@ -791,7 +779,7 @@ export default function IndicadoresMacPage() {
                         </div>
                         <button
                             onClick={() => setShowExportModal(true)}
-                            className="flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold text-white bg-brand hover:bg-brand-hover rounded-xl transition-colors whitespace-nowrap cursor-pointer"
+                            className="boton"
                         >
                             <DownloadIcon className="w-3.5 h-3.5" />
                             <span>Exportar<span className="hidden sm:inline"> Excel</span></span>
@@ -800,7 +788,7 @@ export default function IndicadoresMacPage() {
                 </div>
 
                 {/* Pestañas */}
-                <nav className="px-2 sm:px-4 flex gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
+                <nav className="pestanas px-2 sm:px-6 [scrollbar-width:none]" role="tablist" aria-label="Hojas de indicadores">
                     {tabs.map((tab) => {
                         const Icon = tab.icon;
                         const active = activeTab === tab.id;
@@ -808,9 +796,9 @@ export default function IndicadoresMacPage() {
                             <button
                                 key={tab.label}
                                 onClick={() => startTransition(() => setActiveTab(tab.id))}
-                                className={`inline-flex items-center gap-2 px-3.5 py-3 text-xs font-medium whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer ${
-                                    active ? 'border-brand text-brand' : 'border-transparent text-stone-500 hover:text-brand-dark'
-                                }`}
+                                role="tab"
+                                aria-selected={active}
+                                className="pestana"
                             >
                                 <Icon className="w-4 h-4" />
                                 {tab.label}
@@ -822,7 +810,7 @@ export default function IndicadoresMacPage() {
 
             {/* Filtros cruzados activos */}
             {crossFilterDefs.some(f => (filters[f.key as keyof FilterState] as string[]).length > 0) && (
-                <div className="bg-white/90 backdrop-blur border-b border-border px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 md:sticky top-[7.1rem] z-10">
+                <div className="bg-white/90 backdrop-blur border-b border-border px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 md:sticky top-[7.5rem] z-10">
                     <div className="flex flex-wrap items-center gap-2 flex-1">
                         <span className="text-[11px] font-medium tracking-[0.12em] uppercase text-brand-light mr-1 flex items-center gap-1.5"><ListFilterIcon className="w-3.5 h-3.5" />Filtros cruzados</span>
                         {crossFilterDefs.map(f => (filters[f.key as keyof FilterState] as string[]).map((val: string, idx: number) => {
@@ -903,11 +891,7 @@ export default function IndicadoresMacPage() {
                     </div>
                 ) : (
                     <div className="space-y-4">
-                        {activeTab !== 0 && (
-                            <div className="mb-2">
-                                <Filters filters={filters} setFilters={setFilters} data={data} activeTab={activeTab} isVertical={false} />
-                            </div>
-                        )}
+                        <Filters filters={filters} setFilters={setFilters} data={data} activeTab={activeTab} isVertical={false} />
 
                         <div className="mt-2 transition-opacity duration-300">
                             <Suspense fallback={<TabFallback />}>
@@ -932,7 +916,6 @@ export default function IndicadoresMacPage() {
                                         razones={razones}
                                         defectosRef={defectosRef}
                                         responsablesRef={responsablesRef}
-                                        filtersComponent={verticalFiltersEl}
                                     />
                                 )}
                                 {activeTab === 1 && <DetalleMac data={filteredData} dataForMesPresupuesto={dataForMesPresupuesto} dataForMesCreacion={dataForMesCreacion} dataForEstadoRiesgo={dataForEstadoRiesgo} dataForDiaCreacion={dataForDiaCreacion} prevData={data} filters={deferredFilters} setFilters={setFilters} onFilterToggle={handleFilterToggle} />}
@@ -1001,7 +984,7 @@ export default function IndicadoresMacPage() {
                                 </div>
                             </div>
 
-                            <div className="flex justify-end gap-3 pt-4 border-t border-border">
+                            <div className="flex flex-wrap items-center justify-end [&>button]:whitespace-nowrap gap-3 pt-4 border-t border-border">
                                 <button
                                     onClick={() => setShowExportModal(false)}
                                     className="px-4 py-2 text-sm font-bold text-stone-500 hover:bg-cream-light rounded-lg transition-colors"

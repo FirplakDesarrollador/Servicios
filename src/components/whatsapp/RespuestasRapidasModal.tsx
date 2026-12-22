@@ -198,7 +198,7 @@ export default function RespuestasRapidasModal({ isOpen, onClose, onChanged, ini
                         rows={4}
                         className="w-full px-3 py-1.5 text-xs bg-white border border-brand-light rounded-xl outline-none text-brand-dark resize-y"
                       />
-                      <div className="flex justify-end gap-2">
+                      <div className="flex flex-wrap items-center justify-end [&>button]:whitespace-nowrap gap-2">
                         <button
                           onClick={() => handleSaveEdit(r.id)}
                           disabled={loading}

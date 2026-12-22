@@ -753,8 +753,8 @@ function priorityOrd(p: PriorityLevel): number {
 }
 
 export const PRIORITY_CONFIG: Record<PriorityLevel, { label: string; emoji: string; color: string; bgColor: string; borderColor: string }> = {
-    inmediato: { label: 'ATACAR INMEDIATAMENTE', emoji: '🔴', color: '#dc2626', bgColor: '#fef2f2', borderColor: '#fecaca' },
-    seguimiento: { label: 'SEGUIMIENTO PRIORITARIO', emoji: '🟠', color: '#ea580c', bgColor: '#fff7ed', borderColor: '#fed7aa' },
-    vigilar: { label: 'VIGILAR', emoji: '🟡', color: '#ca8a04', bgColor: '#fefce8', borderColor: '#fef08a' },
-    estable: { label: 'ESTABLE / SIN ALERTA', emoji: '🟢', color: '#16a34a', bgColor: '#f0fdf4', borderColor: '#bbf7d0' },
+    inmediato: { label: 'ATACAR INMEDIATAMENTE', emoji: '🔴', color: 'var(--t-peligro)', bgColor: 'color-mix(in srgb, var(--t-peligro) 13%, transparent)', borderColor: 'color-mix(in srgb, var(--t-peligro) 32%, transparent)' },
+    seguimiento: { label: 'SEGUIMIENTO PRIORITARIO', emoji: '🟠', color: 'var(--t-alerta)', bgColor: 'color-mix(in srgb, var(--t-alerta) 13%, transparent)', borderColor: 'color-mix(in srgb, var(--t-alerta) 32%, transparent)' },
+    vigilar: { label: 'VIGILAR', emoji: '🟡', color: 'var(--t-aviso)', bgColor: 'color-mix(in srgb, var(--t-aviso) 13%, transparent)', borderColor: 'color-mix(in srgb, var(--t-aviso) 32%, transparent)' },
+    estable: { label: 'ESTABLE / SIN ALERTA', emoji: '🟢', color: 'var(--t-bien)', bgColor: 'color-mix(in srgb, var(--t-bien) 13%, transparent)', borderColor: 'color-mix(in srgb, var(--t-bien) 32%, transparent)' },
 };

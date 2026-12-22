@@ -197,12 +197,12 @@ export interface AllAnalyses {
 export type QRREstado = 'pendiente' | 'en_analisis' | 'en_ejecucion' | 'en_validacion' | 'cerrado' | 'vencido';
 
 export const QRR_ESTADO_CONFIG: Record<QRREstado, { label: string; emoji: string; color: string; bgColor: string }> = {
-    pendiente: { label: 'Pendiente', emoji: '🔴', color: '#ef4444', bgColor: '#fef2f2' },
-    en_analisis: { label: 'En análisis', emoji: '🟠', color: '#f97316', bgColor: '#fff7ed' },
-    en_ejecucion: { label: 'En ejecución', emoji: '🟡', color: '#eab308', bgColor: '#fefce8' },
-    en_validacion: { label: 'En validación', emoji: '🔵', color: '#3b82f6', bgColor: '#eff6ff' },
-    cerrado: { label: 'Cerrado', emoji: '🟢', color: '#10b981', bgColor: '#ecfdf5' },
-    vencido: { label: 'Vencido', emoji: '⚫', color: '#374151', bgColor: '#f3f4f6' },
+    pendiente: { label: 'Pendiente', emoji: '🔴', color: 'var(--t-peligro)', bgColor: 'color-mix(in srgb, var(--t-peligro) 13%, transparent)' },
+    en_analisis: { label: 'En análisis', emoji: '🟠', color: 'var(--t-alerta)', bgColor: 'color-mix(in srgb, var(--t-alerta) 13%, transparent)' },
+    en_ejecucion: { label: 'En ejecución', emoji: '🟡', color: 'var(--t-aviso)', bgColor: 'color-mix(in srgb, var(--t-aviso) 13%, transparent)' },
+    en_validacion: { label: 'En validación', emoji: '🔵', color: 'var(--t-info)', bgColor: 'color-mix(in srgb, var(--t-info) 13%, transparent)' },
+    cerrado: { label: 'Cerrado', emoji: '🟢', color: 'var(--t-bien)', bgColor: 'color-mix(in srgb, var(--t-bien) 13%, transparent)' },
+    vencido: { label: 'Vencido', emoji: '⚫', color: 'var(--c-apagado)', bgColor: 'color-mix(in srgb, var(--c-apagado) 13%, transparent)' },
 };
 
 export const QRR_ORIGEN_OPTIONS = [

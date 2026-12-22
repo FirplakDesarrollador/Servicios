@@ -3,7 +3,9 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Search, Calendar, X } from 'lucide-react'
+import { Search, Calendar, X } from 'lucide-react'
+import Encabezado from '@/components/Encabezado'
+import { CargaCasita } from '@/components/casita/Casita'
 import { useRouter } from 'next/navigation'
 import PanelFiltros from '@/components/PanelFiltros'
 import ApprovalServiceCard from '@/components/aprobaciones/ApprovalServiceCard'
@@ -182,28 +184,13 @@ export default function AprobacionesPage() {
 
 
     if (loading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand"></div>
-            </div>
-        )
+        return <CargaCasita />;
     }
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
             {/* Header */}
-            <div className="max-lg:sticky max-lg:top-0 max-lg:z-30 bg-gradient-to-r from-brand to-brand-dark text-white shadow-lg">
-                <div className="max-w-7xl mx-auto px-3 py-2 md:px-4 md:py-4 flex items-center gap-2 md:gap-4">
-                    <button
-                        onClick={() => router.push('/')}
-                        aria-label="Volver al inicio"
-                        className="p-2 hover:bg-white/10 rounded-lg transition-colors"
-                    >
-                        <ArrowLeft className="w-6 h-6" />
-                    </button>
-                    <h1 className="text-lg md:text-2xl font-bold">Aprobaciones</h1>
-                </div>
-            </div>
+            <Encabezado titulo="Aprobaciones" volver={() => router.push('/')} interior="max-w-7xl mx-auto px-3 md:px-4" />
 
             <div className="max-w-7xl mx-auto px-4 py-6">
                 {/* Filters */}
@@ -345,12 +332,12 @@ export default function AprobacionesPage() {
                                     <button
                                         key={tab}
                                         onClick={() => setActiveTab(tab)}
-                                        className={`flex-1 px-1 py-3 text-sm md:px-6 md:py-4 md:text-base font-medium transition-all relative ${activeTab === tab
+                                        className={`flex-1 min-w-0 px-0.5 py-3 text-[13px] sm:text-sm md:px-6 md:py-4 md:text-base font-medium whitespace-nowrap transition-all relative ${activeTab === tab
                                             ? 'text-brand bg-slate-50'
                                             : 'text-slate-600 hover:bg-slate-50'
                                             }`}
                                     >
-                                        {tab}s ({count})
+                                        {tab}s <span className="max-sm:block max-sm:text-xs">({count})</span>
                                         {activeTab === tab && (
                                             <motion.div
                                                 layoutId="activeTab"
