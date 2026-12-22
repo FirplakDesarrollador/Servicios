@@ -3,7 +3,9 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Calendar as CalendarIcon, Plus } from 'lucide-react'
+import { Calendar as CalendarIcon, Plus } from 'lucide-react'
+import Encabezado from '@/components/Encabezado'
+import { CargaCasita } from '@/components/casita/Casita'
 import { useRouter } from 'next/navigation'
 import { format, startOfWeek, addDays, subDays } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -114,41 +116,18 @@ export default function MiAgendaPage() {
     }, [])
 
     if (loading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--c-navy-texto)] mx-auto mb-4"></div>
-                    <p className="text-slate-600">Cargando agenda...</p>
-                </div>
-            </div>
-        )
+        return <CargaCasita texto="Cargando agenda..." />;
     }
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
             {/* Header */}
-            <div className="max-lg:sticky max-lg:top-0 max-lg:z-30 bg-gradient-to-r from-[var(--c-navy)] to-[var(--c-navy-hondo)] text-white shadow-lg">
-                <div className="max-w-7xl mx-auto px-3 py-2 md:px-4 md:py-4 flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <button
-                            onClick={() => router.push('/')}
-                            className="p-2 hover:bg-white/10 rounded-lg transition-colors"
-                            aria-label="Volver"
-                        >
-                            <ArrowLeft className="w-6 h-6" />
-                        </button>
-                        <h1 className="text-lg md:text-2xl font-bold">Mi Agenda</h1>
-                    </div>
-
-                    <button
-                        onClick={() => {/* TODO: Abrir modal crear evento */ }}
-                        className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors"
-                    >
-                        <Plus className="w-5 h-5" />
-                        <span className="hidden sm:inline">Agregar evento</span>
-                    </button>
-                </div>
-            </div>
+            <Encabezado titulo="Mi Agenda" volver={() => router.push('/')} interior="max-w-7xl mx-auto px-3 md:px-4">
+                <button onClick={() => {/* TODO: Abrir modal crear evento */ }} aria-label="Agregar evento" className="boton-2 max-sm:w-11 max-sm:!p-0">
+                    <Plus />
+                    <span className="hidden sm:inline">Agregar evento</span>
+                </button>
+            </Encabezado>
 
             <div className="max-w-7xl mx-auto px-4 py-6">
                 {/* Calendar Section */}

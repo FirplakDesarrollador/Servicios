@@ -4,20 +4,9 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
-import {
-    Users,
-    ArrowLeft,
-    Search,
-    UserCircle,
-    MoreVertical,
-    Key,
-    Shield,
-    Loader2,
-    Check,
-    X,
-    UserPlus,
-    RefreshCw
-} from 'lucide-react';
+import { Users, Search, UserCircle, MoreVertical, Key, Shield, Loader2, Check, X, UserPlus, RefreshCw } from 'lucide-react';
+import Encabezado from '@/components/Encabezado';
+import { CargaEnLinea } from '@/components/casita/Casita';
 
 export default function UsuariosPage() {
     const [users, setUsers] = useState<any[]>([]);
@@ -112,20 +101,9 @@ export default function UsuariosPage() {
 
     return (
         <div className="min-h-screen bg-[var(--c-suave)] text-slate-800 font-sans pb-10">
-            <header className="fixed top-0 left-0 w-full bg-brand text-white z-50 h-[3.5rem] flex items-center px-6 shadow-lg">
-                <button aria-label="Volver"
-                    onClick={() => router.push('/configuracion')}
-                    className="mr-4 p-2 hover:bg-white/10 rounded-lg transition-colors"
-                >
-                    <ArrowLeft className="w-5 h-5" />
-                </button>
-                <div className="flex items-center gap-2">
-                    <Users className="w-5 h-5 opacity-70" />
-                    <h1 className="font-black text-xl tracking-tight uppercase">Gestión de Usuarios</h1>
-                </div>
-            </header>
+            <Encabezado titulo="Gestión de Usuarios" volver={() => router.push('/configuracion')} etiquetaVolver="Volver" />
 
-            <main className="pt-24 px-4 max-w-6xl mx-auto">
+            <main className="pt-6 px-4 max-w-6xl mx-auto">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
                     <div>
                         <h2 className="text-3xl font-black text-brand tracking-tighter">Usuarios</h2>
@@ -150,10 +128,7 @@ export default function UsuariosPage() {
                 </div>
 
                 {loading ? (
-                    <div className="flex flex-col items-center justify-center py-20">
-                        <Loader2 className="w-12 h-12 text-brand animate-spin mb-4" />
-                        <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">Cargando Usuarios...</p>
-                    </div>
+                    <CargaEnLinea texto="Cargando usuarios..." />
                 ) : error ? (
                     <div className="flex flex-col items-center justify-center py-20 bg-white rounded-[2rem] border-2 border-dashed border-red-100 p-10 shadow-xl shadow-red-50">
                         <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mb-4">

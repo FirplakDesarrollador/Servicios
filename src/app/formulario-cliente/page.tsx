@@ -496,7 +496,7 @@ export default function FormularioClientePage() {
                                         key={tipo}
                                         type="button"
                                         onClick={() => setFormData(prev => ({ ...prev, tipoPersona: tipo as any }))}
-                                        className={`py-3 px-4 rounded-xl font-bold text-sm transition-all ${formData.tipoPersona === tipo
+                                        className={`py-3 px-2 sm:px-4 whitespace-nowrap rounded-xl font-bold text-sm transition-all ${formData.tipoPersona === tipo
                                             ? 'bg-brand text-white shadow-lg scale-105'
                                             : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:shadow-md'
                                             }`}
@@ -782,7 +782,7 @@ export default function FormularioClientePage() {
                                                         key={cantidad}
                                                         type="button"
                                                         onClick={() => handleUpdateProduct(index, 'cantidadPersonas', cantidad)}
-                                                        className={`py-3 px-4 rounded-xl font-bold text-sm transition-all ${producto.cantidadPersonas === cantidad
+                                                        className={`py-3 px-2 sm:px-4 whitespace-nowrap rounded-xl font-bold text-sm transition-all ${producto.cantidadPersonas === cantidad
                                                             ? 'bg-brand text-white shadow-lg scale-105'
                                                             : 'bg-white text-slate-700 hover:bg-slate-100 hover:shadow-md border-2 border-slate-300'
                                                             }`}
@@ -809,7 +809,7 @@ export default function FormularioClientePage() {
                                                         key={option.label}
                                                         type="button"
                                                         onClick={() => handleUpdateProduct(index, 'tieneCalentadorGas', option.value)}
-                                                        className={`py-3 px-4 rounded-xl font-bold text-sm transition-all ${producto.tieneCalentadorGas === option.value
+                                                        className={`py-3 px-2 sm:px-4 whitespace-nowrap rounded-xl font-bold text-sm transition-all ${producto.tieneCalentadorGas === option.value
                                                             ? 'bg-brand text-white shadow-lg scale-105'
                                                             : 'bg-white text-slate-700 hover:bg-slate-100 hover:shadow-md border-2 border-slate-300'
                                                             }`}

@@ -3,6 +3,7 @@ import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { RegistroMAC, FilterState, QRRRecord } from '../types';
 import { RamasDefectos, FlechaRama } from '../components/ArbolProblemas';
 import { ComparacionDetalle, ComparacionResumen, DecisionesRecomendadas, fmtVar, periodoAnteriorAutomatico, periodoDesdeFiltros } from '../components/ComparacionPeriodos';
+import { CargaEnLinea } from '@/components/casita/Casita';
 import PanoramaMetas from '../components/PanoramaMetas';
 import { grupoDeVenta, normalizeGrupo, plantaDeVenta } from '../utils/filterEngine';
 import { META_CALIDAD, META_ECONOMICA, generarDecisiones, generarResumen, getMercadoVenta, indicadoresDe, normalizeCanalName, type Entidad } from '../utils/panorama';
@@ -63,7 +64,7 @@ interface VentaRecord {
 const valoresConPrefijo = (filtros: string[], prefijo: 'GF:' | 'PL:') =>
     filtros.filter((f) => String(f).toUpperCase().startsWith(prefijo)).map((f) => String(f).substring(3));
 const MONTH_SHORT = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-const COLORS = ['var(--serie-navy)', 'var(--serie-oliva)', 'var(--c-alerta)', 'var(--serie-arena)', 'var(--serie-petroleo)', '#10b981', '#f59e0b', '#ef4444', 'var(--serie-arena)', 'var(--serie-petroleo)', 'var(--c-apagado)', 'var(--serie-petroleo)', '#ec4899', '#f97316'];
+const COLORS = ['var(--serie-navy)', 'var(--serie-oliva)', 'var(--c-alerta)', 'var(--serie-arena)', 'var(--serie-petroleo)', 'var(--serie-verde)', 'var(--serie-ambar)', 'var(--serie-rosa)', 'var(--serie-arena)', 'var(--serie-petroleo)', 'var(--c-apagado)', 'var(--serie-petroleo)', '#ec4899', '#f97316'];
 
 const fmt$ = (v: number) => `$${Math.round(v).toLocaleString('es-CO')}`;
 const fmtN = (v: number) => Math.round(v).toLocaleString('es-CO');
@@ -899,10 +900,7 @@ La inversión total representó el **${fmtPct(kpis.pctInversion)}** de las venta
 
     if (loadingVentas) {
         return (
-            <div className="flex flex-col items-center justify-center py-32 space-y-4">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--c-navy-texto)]" />
-                <p className="text-[var(--c-oliva-texto)] font-medium">Cruzando información con el módulo de Ventas...</p>
-            </div>
+            <CargaEnLinea texto="Cruzando información con el módulo de Ventas..." />
         );
     }
 
@@ -1144,15 +1142,15 @@ La inversión total representó el **${fmtPct(kpis.pctInversion)}** de las venta
                                 
                                 {/* Footer Metrics */}
                                 <div className="flex flex-col gap-1.5 pt-1 border-t border-border">
-                                    <div className="flex justify-between items-center text-[10px]">
+                                    <div className="flex justify-between gap-2 items-center text-[10px]">
                                         <span className="text-stone-500">Ventas: <strong className="text-[var(--c-navy-texto)]">{fmt$(c.ventasTotales)}</strong></span>
                                         <span className="text-stone-500">Inv MAC: <strong className={c.pctInversion <= META_ECONOMICA ? 'text-emerald-600' : 'text-red-600'}>{fmt$(c.inversion)} ({fmtPct(c.pctInversion)})</strong></span>
                                     </div>
-                                    <div className="flex justify-between items-center text-[10px]">
+                                    <div className="flex justify-between gap-2 items-center text-[10px]">
                                         <span className="text-stone-500">Unds: <strong className="text-[var(--c-navy-texto)]">{fmtN(c.unidadesVendidas)}</strong></span>
                                         <span className="text-stone-500">Novedad: <strong className={c.pctNovedad <= META_CALIDAD ? 'text-emerald-600' : 'text-red-600'}>{fmtN(c.unidadesNovedad)} unds ({fmtPct(c.pctNovedad)})</strong></span>
                                     </div>
-                                    <div className="flex justify-between items-center text-[10px] pt-1 border-t border-border">
+                                    <div className="flex justify-between gap-2 items-center text-[10px] pt-1 border-t border-border">
                                         <span className="text-stone-500 font-medium">Mercado:</span>
                                         <span className="font-bold text-stone-700">Nac: {c.mercadoNacionalPct}% • Int: {c.mercadoInternacionalPct}%</span>
                                     </div>
@@ -1364,7 +1362,7 @@ La inversión total representó el **${fmtPct(kpis.pctInversion)}** de las venta
                                             <td className="p-3 font-medium text-[var(--c-tinta)]">{m.monthLabel}</td>
                                             <td className="p-3 text-right">{fmtN(m.unidadesVendidas)}</td>
                                             <td className="p-3 text-right font-bold text-[var(--c-alerta)]">{fmtN(m.unidadesNovedad)}</td>
-                                            <td className="p-3 text-right font-bold text-[#3b778c]">{fmtN(m.registros)}</td>
+                                            <td className="p-3 text-right font-bold text-[var(--c-navy-texto)]">{fmtN(m.registros)}</td>
                                             <td className="p-3 text-right">
                                                 <div className={`font-bold ${m.pctNovedad > META_CALIDAD ? 'text-red-600' : 'text-green-600'}`}>{fmtPct(m.pctNovedad)}</div>
                                                 {m.varPctNovedad !== null && (

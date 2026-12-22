@@ -172,11 +172,11 @@ export default function QrrMac({ data, prevData, filters, qrrRecords, setQrrReco
 
     // ── Kanban columns ──────────────────────────────────────────────────────
     const kanbanColumns: { key: QRREstado; label: string; emoji: string; color: string }[] = [
-        { key: 'pendiente', label: 'Pendiente', emoji: '🔴', color: '#ef4444' },
-        { key: 'en_analisis', label: 'En Análisis', emoji: '🟠', color: '#f97316' },
-        { key: 'en_ejecucion', label: 'En Ejecución', emoji: '🟡', color: '#eab308' },
+        { key: 'pendiente', label: 'Pendiente', emoji: '🔴', color: 'var(--t-peligro)' },
+        { key: 'en_analisis', label: 'En Análisis', emoji: '🟠', color: 'var(--t-alerta)' },
+        { key: 'en_ejecucion', label: 'En Ejecución', emoji: '🟡', color: 'var(--t-aviso)' },
         { key: 'en_validacion', label: 'En Validación', emoji: '🔵', color: 'var(--serie-petroleo)' },
-        { key: 'cerrado', label: 'Cerrado', emoji: '🟢', color: '#10b981' },
+        { key: 'cerrado', label: 'Cerrado', emoji: '🟢', color: 'var(--t-bien)' },
     ];
 
     const kanbanData = useMemo(() => {
@@ -251,10 +251,10 @@ export default function QrrMac({ data, prevData, filters, qrrRecords, setQrrReco
             {/* ── KPIs ───────────────────────────────────────────────────────── */}
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
                 <KpiCard title="QRR Abiertos" value={stats.abiertos} emoji="📋" color="var(--serie-navy)" />
-                <KpiCard title="QRR Vencidos" value={stats.vencidos} emoji="⚫" color={stats.vencidos > 0 ? '#ef4444' : 'var(--c-apagado)'} />
-                <KpiCard title="En Ejecución" value={stats.enEjecucion} emoji="🟡" color="#eab308" />
+                <KpiCard title="QRR Vencidos" value={stats.vencidos} emoji="⚫" color={stats.vencidos > 0 ? 'var(--t-peligro)' : 'var(--c-apagado)'} />
+                <KpiCard title="En Ejecución" value={stats.enEjecucion} emoji="🟡" color="var(--t-aviso)" />
                 <KpiCard title="En Validación" value={stats.enValidacion} emoji="🔵" color="var(--serie-petroleo)" />
-                <KpiCard title="QRR Cerrados" value={stats.cerrados} emoji="🟢" color="#10b981" />
+                <KpiCard title="QRR Cerrados" value={stats.cerrados} emoji="🟢" color="var(--t-bien)" />
                 <KpiCard title="Impacto $$$ abierto" value={fmt$(stats.impactoAbierto)} emoji="💰" color="var(--serie-navy)" />
                 <KpiCard title="Casos afectados" value={stats.casosAfectados} emoji="📊" color="var(--c-alerta)" />
                 <KpiCard title="Uds. afectadas" value={stats.udsAfectadas} emoji="📦" color="var(--serie-oliva)" />
@@ -282,7 +282,7 @@ export default function QrrMac({ data, prevData, filters, qrrRecords, setQrrReco
             )}
 
             {/* ── Toolbar ────────────────────────────────────────────────────── */}
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                     <button
                         onClick={() => setViewMode('kanban')}
@@ -300,7 +300,7 @@ export default function QrrMac({ data, prevData, filters, qrrRecords, setQrrReco
                 <div className="flex items-center gap-2">
                     <button
                         onClick={() => setEditingQRR(newQRR())}
-                        className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-[var(--c-navy)] hover:bg-[var(--c-navy-hondo)] rounded-lg shadow-sm transition-all"
+                        className="flex items-center gap-1.5 whitespace-nowrap px-3 py-2 text-xs font-bold text-white bg-[var(--c-navy)] hover:bg-[var(--c-navy-hondo)] rounded-lg shadow-sm transition-all"
                     >
                         <PlusIcon className="w-3.5 h-3.5" /> Nuevo QRR
                     </button>

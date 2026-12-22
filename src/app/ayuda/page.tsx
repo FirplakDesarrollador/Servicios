@@ -3,7 +3,9 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { motion } from 'framer-motion'
-import { ArrowLeft, RefreshCw, PlayCircle, Image as ImageIcon } from 'lucide-react'
+import { RefreshCw, PlayCircle, Image as ImageIcon } from 'lucide-react'
+import Encabezado from '@/components/Encabezado'
+import { CargaCasita } from '@/components/casita/Casita'
 import { useRouter } from 'next/navigation'
 
 interface Ayuda {
@@ -48,43 +50,17 @@ export default function AyudaPage() {
     const imagenes = ayudas.filter(ayuda => getFileExtension(ayuda.link_ayuda) === 'jpg')
 
     if (loading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--c-navy-texto)] mx-auto mb-4"></div>
-                    <p className="text-slate-600">Cargando ayuda...</p>
-                </div>
-            </div>
-        )
+        return <CargaCasita texto="Cargando ayuda..." />;
     }
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
             {/* Header */}
-            <div className="max-lg:sticky max-lg:top-0 max-lg:z-30 bg-gradient-to-r from-[var(--c-navy)] to-[var(--c-navy-hondo)] text-white shadow-lg">
-                <div className="max-w-7xl mx-auto px-3 py-2 md:px-4 md:py-4">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-4">
-                            <button
-                                onClick={() => router.push('/')}
-                                className="p-2 hover:bg-white/10 rounded-lg transition-colors"
-                                aria-label="Volver"
-                            >
-                                <ArrowLeft className="w-6 h-6" />
-                            </button>
-                            <h1 className="text-lg md:text-2xl font-bold">Ayuda</h1>
-                        </div>
-
-                        <button
-                            onClick={loadAyudas}
-                            className="p-2 hover:bg-white/10 rounded-lg transition-colors"
-                            aria-label="Recargar"
-                        >
-                            <RefreshCw className="w-6 h-6" />
-                        </button>
-                    </div>
-                </div>
-            </div>
+            <Encabezado titulo="Ayuda" volver={() => router.push('/')} interior="max-w-7xl mx-auto px-3 md:px-4">
+                <button onClick={loadAyudas} className="boton-icono rounded-full" aria-label="Recargar" title="Recargar">
+                    <RefreshCw />
+                </button>
+            </Encabezado>
 
             <div className="max-w-7xl mx-auto px-4 py-8">
                 {/* Videotutoriales */}

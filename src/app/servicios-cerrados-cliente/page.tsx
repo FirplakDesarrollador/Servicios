@@ -4,30 +4,9 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-    ArrowLeft,
-    Search,
-    Eraser,
-    Calendar as CalendarIcon,
-    ChevronDown,
-    Filter,
-    FileDown,
-    Loader2,
-    LayoutGrid,
-    List,
-    AlertCircle,
-    User,
-    Settings,
-    Headphones,
-    ChevronLeft,
-    ChevronRight,
-    Users,
-    Package,
-    Clock,
-    CheckCircle2,
-    Info,
-    History
-} from 'lucide-react';
+import { Search, Eraser, Calendar as CalendarIcon, ChevronDown, Filter, FileDown, Loader2, LayoutGrid, List, AlertCircle, User, Settings, Headphones, ChevronLeft, ChevronRight, Users, Package, Clock, CheckCircle2, Info } from 'lucide-react';
+import Encabezado from '@/components/Encabezado';
+import { CargaCasita } from '@/components/casita/Casita';
 
 export default function ServiciosCerradosClientePage() {
     const router = useRouter();
@@ -117,42 +96,13 @@ export default function ServiciosCerradosClientePage() {
     };
 
     if (loading) {
-        return (
-            <div className="min-h-screen bg-[var(--c-suave)] flex flex-col items-center justify-center p-4">
-                <motion.div
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className="flex flex-col items-center gap-4"
-                >
-                    <div className="relative">
-                        <div className="w-16 h-16 border-4 border-slate-200 border-t-brand rounded-full animate-spin"></div>
-                        <History className="w-6 h-6 text-brand absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse" />
-                    </div>
-                    <p className="text-slate-500 font-bold animate-pulse uppercase tracking-widest text-xs">Cargando servicios cerrados...</p>
-                </motion.div>
-            </div>
-        );
+        return <CargaCasita texto="Cargando servicios cerrados..." />;
     }
 
     return (
         <div className="min-h-screen bg-[var(--c-suave)]">
             {/* Header */}
-            <header className="bg-brand text-white sticky top-0 z-40 shadow-lg px-3 py-2 md:px-8 md:py-4">
-                <div className="max-w-7xl mx-auto flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <button
-                            onClick={() => router.push('/')}
-                            aria-label="Volver al inicio"
-                            className="p-2 hover:bg-white/10 rounded-full transition-colors"
-                        >
-                            <ArrowLeft className="w-6 h-6" />
-                        </button>
-                        <h1 className="text-xl md:text-2xl font-black uppercase tracking-tight">
-                            Servicios Cerrados / Historial
-                        </h1>
-                    </div>
-                </div>
-            </header>
+            <Encabezado titulo="Servicios Cerrados / Historial" volver={() => router.push('/')} />
 
             <main className="max-w-7xl mx-auto p-4 md:p-8">
                 {/* Filters Section */}

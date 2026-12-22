@@ -16,10 +16,10 @@ interface Props {
 }
 
 const COLORS = {
-    excelente: '#10b981', // green-500
-    regular: '#f59e0b',   // amber-500
-    riesgo: '#f97316',    // orange-500
-    demandante: '#ef4444',// red-500
+    excelente: '#12805f',
+    regular: '#96690a',  
+    riesgo: '#c4501a',   
+    demandante: '#b3264a',
     brand: 'var(--serie-navy)'
 };
 
@@ -140,10 +140,10 @@ export default function AgentesMac({ data, prevData, filters, onFilterToggle, da
 
     const getRowColor = (riesgo?: string) => {
         switch (riesgo) {
-            case 'Excelente': return 'border-l-4 border-l-[#10b981]';
-            case 'Regular': return 'border-l-4 border-l-[#f59e0b]';
-            case 'Riesgo de demanda': return 'border-l-4 border-l-[#f97316]';
-            case 'Demandante': return 'border-l-4 border-l-[#ef4444] bg-red-50/30';
+            case 'Excelente': return 'border-l-4 border-l-[#12805f]';
+            case 'Regular': return 'border-l-4 border-l-[#96690a]';
+            case 'Riesgo de demanda': return 'border-l-4 border-l-[#c4501a]';
+            case 'Demandante': return 'border-l-4 border-l-[#b3264a] bg-red-50/30';
             default: return '';
         }
     };
@@ -253,9 +253,9 @@ export default function AgentesMac({ data, prevData, filters, onFilterToggle, da
                                     <td className="p-3 text-xs font-bold text-center">
                                         {d.estado === 'Abierto' ? (
                                             <span className={`px-2 py-0.5 rounded text-white ${
-                                                d._estadoRiesgo === 'Excelente' ? 'bg-[#10b981]' : 
-                                                d._estadoRiesgo === 'Regular' ? 'bg-[#f59e0b]' : 
-                                                d._estadoRiesgo === 'Riesgo de demanda' ? 'bg-[#f97316]' : 'bg-[#ef4444]'
+                                                d._estadoRiesgo === 'Excelente' ? 'bg-[#12805f]' : 
+                                                d._estadoRiesgo === 'Regular' ? 'bg-[#96690a]' : 
+                                                d._estadoRiesgo === 'Riesgo de demanda' ? 'bg-[#c4501a]' : 'bg-[#b3264a]'
                                             }`}>
                                                 {d._diasHabilesAbierta}
                                             </span>

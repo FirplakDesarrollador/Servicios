@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { parseLocalTimestamp } from '@/lib/dateUtils';
+import { CargaCasita, CasitaGrande } from '@/components/casita/Casita';
 
 interface EstadoServicio {
     consecutivo: string;
@@ -163,16 +164,12 @@ function ConsultarEstadoContent() {
                     animate={{ opacity: 1, y: 0 }}
                     className="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden"
                 >
-                    <div className="bg-gradient-to-br from-[var(--c-navy)] to-[var(--c-navy-claro)] p-8 text-white relative">
-                        <div className="absolute top-0 right-0 p-8 opacity-10">
-                            <Search size={120} />
-                        </div>
-                        <div className="relative z-10 flex flex-col items-center">
-                            <div className="mb-6 bg-white/10 p-4 rounded-2xl backdrop-blur-md">
-                                <img src="/logo-firplak.png" alt="FIRPLAK" className="h-12 w-auto brightness-0 invert" style={{ filter: 'brightness(0) invert(1)' }} />
-                            </div>
-                            <h2 className="text-2xl font-bold mb-2">Estado de Solicitud</h2>
-                            <p className="text-slate-100 text-center text-sm opacity-90">
+                    <div className="px-8 pt-6">
+                        <div className="flex flex-col items-center">
+                            <CasitaGrande className="h-56 w-full" escala={.7} centro={.5} />
+                            <img src="/logo-firplak-wordmark.png" alt="FIRPLAK" className="h-5 w-auto mb-5" />
+                            <h2 className="text-2xl font-light mb-2">Estado de Solicitud</h2>
+                            <p className="text-[var(--c-apagado)] text-center text-sm">
                                 Realiza el seguimiento en tiempo real de tu servicio técnico.
                             </p>
                         </div>
@@ -517,9 +514,7 @@ function ConsultarEstadoContent() {
 export default function ConsultarEstadoPage() {
     return (
         <Suspense fallback={
-            <div className="min-h-screen flex items-center justify-center bg-slate-50">
-                <Loader2 className="animate-spin text-brand" size={48} />
-            </div>
+            <CargaCasita />
         }>
             <ConsultarEstadoContent />
         </Suspense>

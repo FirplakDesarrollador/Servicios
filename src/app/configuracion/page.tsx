@@ -3,14 +3,8 @@
 import { motion } from 'framer-motion';
 import { PanelApariencia } from '@/components/Apariencia';
 import { useRouter } from 'next/navigation';
-import {
-    Users,
-    ShieldCheck,
-    ArrowLeft,
-    ChevronRight,
-    Settings,
-    Lock
-} from 'lucide-react';
+import { Users, ShieldCheck, ChevronRight, Lock } from 'lucide-react';
+import Encabezado from '@/components/Encabezado';
 
 export default function ConfigurationPage() {
     const router = useRouter();
@@ -43,20 +37,9 @@ export default function ConfigurationPage() {
 
     return (
         <div className="min-h-screen bg-[var(--c-suave)] text-slate-800 font-sans pb-10">
-            <header className="fixed top-0 left-0 w-full bg-brand text-white z-50 h-[3.5rem] flex items-center px-6 shadow-lg">
-                <button aria-label="Volver"
-                    onClick={() => router.push('/')}
-                    className="mr-4 p-2 hover:bg-white/10 rounded-lg transition-colors"
-                >
-                    <ArrowLeft className="w-5 h-5" />
-                </button>
-                <div className="flex items-center gap-2">
-                    <Settings className="w-5 h-5 opacity-70" />
-                    <h1 className="font-black text-xl tracking-tight uppercase">Configuración</h1>
-                </div>
-            </header>
+            <Encabezado titulo="Configuración" volver={() => router.push('/')} />
 
-            <main className="pt-24 px-4 max-w-4xl mx-auto">
+            <main className="pt-6 px-4 max-w-4xl mx-auto">
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}

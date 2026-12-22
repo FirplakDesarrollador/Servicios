@@ -267,7 +267,7 @@ export default function ModalEditDistribuidor({
                         </form>
                     </div>
 
-                    <div className="p-6 border-t border-slate-100 bg-slate-50 flex justify-end gap-3">
+                    <div className="p-6 border-t border-slate-100 bg-slate-50 flex flex-wrap items-center justify-end [&>button]:whitespace-nowrap gap-3">
                         <button
                             type="button"
                             onClick={onClose}

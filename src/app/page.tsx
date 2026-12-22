@@ -7,13 +7,26 @@ import {
   LogOut as LogOutIcon,
   Bell,
   BellPlus,
-  Loader2,
   CheckCircle2,
   Link
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { modulosVisibles, nombreDe, rutaDe } from '@/lib/modulos';
 import { borrarBorradores } from '@/lib/useBorrador';
+import { CargaCasita, CasitaGrande, CasitaPlana } from '@/components/casita/Casita';
+
+// Como en el Dock de Mac: los iconos cercanos al cursor crecen y se encienden (--k va de 0 a 1)
+const acercaIconos = (e: React.PointerEvent<HTMLElement>) => {
+  if (e.pointerType === 'touch') return;
+  const { clientX, clientY } = e;
+  e.currentTarget.querySelectorAll<HTMLElement>('.modulo').forEach(m => {
+    const r = m.getBoundingClientRect();
+    const d = Math.hypot(clientX - r.left - r.width / 2, (clientY - r.top - r.height / 2) * 1.3);
+    m.style.setProperty('--k', Math.exp(-((d / 110) ** 2)).toFixed(3));
+  });
+};
+const sueltaIconos = (e: React.PointerEvent<HTMLElement>) =>
+  e.currentTarget.querySelectorAll<HTMLElement>('.modulo').forEach(m => m.style.setProperty('--k', '0'));
 
 export default function Home() {
   const [user, setUser] = useState<any>(null);
@@ -129,16 +142,7 @@ export default function Home() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
-        >
-          <Loader2 className="w-12 h-12 text-brand" />
-        </motion.div>
-      </div>
-    );
+    return <CargaCasita />;
   }
 
   if (!user) return null;
@@ -156,117 +160,80 @@ export default function Home() {
   const modulos = modulosVisibles(permissions, isCliente);
 
   return (
-    <div className="min-h-screen bg-[var(--c-suave)] text-slate-800 font-sans flex flex-col">
-      <header className="fixed top-0 left-0 w-full bg-brand text-white z-50 h-12 flex items-center px-4 justify-between shadow-md">
-        <div className="flex items-center">
-          <img src="/logo-firplak.png" alt="FIRPLAK" className="h-5 w-auto invert brightness-0" style={{ filter: 'brightness(0) invert(1)' }} />
+    <div className="inicio">
+      <header className="inicio-cabeza">
+        <div className="flex items-center gap-2.5">
+          <CasitaPlana className="h-6 w-6 text-[var(--c-navy-texto)]" />
+          <span className="text-[15px] font-medium">FIRPLAK <span className="font-normal text-[var(--c-apagado)] max-sm:hidden">Servicios</span></span>
         </div>
-
-        <div className="absolute left-1/2 -translate-x-1/2 text-center">
-          <span className="text-xs font-bold text-white/90 tabular-nums tracking-wide">{currentTime}</span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button className="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all shadow-none">
-            <BellPlus className="w-4 h-4" />
+        <span className="text-base font-medium tabular-nums">{currentTime}</span>
+        <div className="flex items-center justify-end gap-1">
+          <button className="w-11 h-11 flex items-center justify-center rounded-full">
+            <BellPlus className="w-[18px] h-[18px]" strokeWidth={1.6} />
           </button>
-          <button className="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all shadow-none">
-            <Bell className="w-4 h-4" />
+          <button className="w-11 h-11 flex items-center justify-center rounded-full">
+            <Bell className="w-[18px] h-[18px]" strokeWidth={1.6} />
           </button>
-          <button
-            onClick={handleSignOut}
-            aria-label="Cerrar sesión"
-            className="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 hover:bg-red-500 text-white transition-all shadow-none"
-          >
-            <LogOutIcon className="w-4 h-4" />
+          <button onClick={handleSignOut} aria-label="Cerrar sesión" className="w-11 h-11 flex items-center justify-center rounded-full">
+            <LogOutIcon className="w-[18px] h-[18px]" strokeWidth={1.6} />
           </button>
         </div>
       </header>
 
-      <main className="pt-20 pb-8 px-3 sm:px-6 w-full max-w-[96%] xl:max-w-[1800px] mx-auto flex flex-col items-stretch">
-        {/* Compact Profile Card */}
-        <motion.section
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-lg mx-auto bg-white p-3 py-3 rounded-xl border border-gray-200/80 shadow-sm mb-3 flex flex-row items-center justify-center text-left gap-3.5 relative overflow-hidden"
-        >
-          {/* Decorative Background Blob */}
-          <div className="absolute -top-10 -right-10 w-32 h-32 bg-brand/5 rounded-full blur-3xl animate-pulse" />
+      <CasitaGrande className="inicio-casita" escala={.72} centro={.5} />
 
-          <div className="relative group shrink-0">
-            <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center border-2 border-slate-100 shadow-sm overflow-hidden">
+      <main className="inicio-cuerpo">
+        <motion.section
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}
+          className="inicio-hola"
+        >
+          <h1>{isCliente ? '¡Bienvenido Cliente Firplak!' : '¡Bienvenido!'}</h1>
+          <div className="inicio-perfil">
+            <span className="relative shrink-0">
               <img
                 src={userPhoto || defaultPhoto}
                 alt={fullName}
-                className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                className="w-12 h-12 rounded-full object-cover"
                 onError={(e: any) => { e.target.src = defaultPhoto; }}
               />
-            </div>
-            <div className="absolute -bottom-0.5 -right-0.5 w-4.5 h-4.5 bg-emerald-500 rounded-full border-2 border-white flex items-center justify-center shadow-md">
-              <CheckCircle2 className="w-2.5 text-white" />
-            </div>
-          </div>
-
-          <div className="flex flex-col items-start min-w-0">
-            <h1 className="text-sm font-black text-[var(--c-navy-texto)] tracking-tight leading-none mb-1">
-              {isCliente ? '¡Bienvenido Cliente Firplak!' : '¡Bienvenido!'}
-            </h1>
-            <p className="text-[11px] font-semibold text-slate-700 leading-tight mb-0.5">{fullName}</p>
-            <p className="text-[10px] font-semibold text-slate-400 mb-1.5 truncate w-full">{user.email}</p>
-            <span className="inline-block px-2 py-0.5 bg-brand/10 border border-brand/20 text-brand text-[8px] font-black uppercase tracking-[0.12em] rounded-full shadow-none">
-              {userRole}
+              <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[var(--e-progreso)] ring-2 ring-[var(--lienzo)]" />
+            </span>
+            <span className="min-w-0 text-left">
+              <span className="block text-base font-medium truncate">{fullName}</span>
+              <span className="block text-sm text-[var(--c-apagado)] truncate">{user.email}</span>
+              <span className="inicio-rol">{userRole.replace(/_/g, ' ').toLowerCase()}</span>
             </span>
           </div>
+
+          {/* El enlace del formulario no aplica para clientes */}
+          {!isCliente && (
+            <button onClick={copyFormLink} className="boton" title="Copiar enlace para enviar a clientes">
+              <Link aria-hidden /> Copiar enlace del formulario de cliente
+            </button>
+          )}
         </motion.section>
 
-        {/* Share Form Button - Hidden for clients */}
-        {!isCliente && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            whileHover={{ y: -1 }}
-            onClick={copyFormLink}
-            className="w-full max-w-lg mx-auto bg-white border border-gray-200/80 p-2.5 px-3 rounded-lg shadow-sm hover:border-brand/40 hover:shadow-md hover:shadow-brand/5 transition-all mb-5 flex flex-col sm:flex-row items-center justify-between gap-2.5 group cursor-pointer"
-          >
-            <div className="flex flex-col sm:flex-row items-center gap-2.5 text-center sm:text-left">
-              <div className="w-8 h-8 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-md flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform mx-auto sm:mx-0">
-                <Link className="w-3.5 h-3.5" />
-              </div>
-              <div className="text-left">
-                <div className="font-bold text-slate-800 text-[11px] leading-tight">Compartir Formulario de Cliente</div>
-                <div className="text-[10px] text-slate-400 font-medium">Copiar enlace para enviar a clientes</div>
-              </div>
-            </div>
-            <button className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-[9px] uppercase tracking-wider transition-colors shrink-0">
-              Copiar enlace
-            </button>
-          </motion.div>
-        )}
-
-        {/* Compact Action Grid */}
-        <div className="grid gap-3 w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10 min-[1700px]:grid-cols-12 justify-center">
+        <nav className="inicio-modulos" aria-label="Módulos" onPointerMove={acercaIconos} onPointerLeave={sueltaIconos}>
           {modulos.map((modulo, index) => (
             <motion.button
               key={modulo.titulo}
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: index * 0.02 }}
-              whileHover={{ y: -3 }}
-              whileTap={{ scale: 0.97 }}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.25 + index * 0.025, duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}
               onClick={() => router.push(rutaDe(modulo, isCliente))}
-              className="gota-boton group flex flex-col items-center justify-start gap-2.5 px-1 py-2 rounded-2xl w-full max-w-[130px] mx-auto"
+              className="modulo rounded-2xl"
             >
-              <span className="gota" aria-hidden="true">
-                <modulo.icono className="w-6 h-6" strokeWidth={1.9} />
+              <span className="modulo-icono" aria-hidden="true">
+                <modulo.icono strokeWidth={1.5} />
               </span>
-              <div className="flex flex-col items-center justify-center w-full">
-                <span className="text-[11px] font-semibold text-slate-800 tracking-wide text-center leading-snug group-hover:text-[var(--c-oliva-texto)] group-focus-visible:text-[var(--c-oliva-texto)] transition-colors">
-                  {nombreDe(modulo, isCliente)}
-                </span>
-              </div>
+              <span>{nombreDe(modulo, isCliente)}</span>
             </motion.button>
           ))}
-        </div>
+        </nav>
+
+        <footer className="inicio-pie">FIRPLAK S.A. &copy; 2026</footer>
       </main>
 
       {/* Toast Notification */}
@@ -276,19 +243,14 @@ export default function Home() {
             initial={{ opacity: 0, y: 50 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 50 }}
-            className="fixed bottom-8 right-8 bg-emerald-600 text-white px-5 py-3 rounded-lg shadow-lg flex items-center gap-2.5 z-50 text-xs font-bold border border-emerald-500 animate-in fade-in"
+            role="status"
+            className="fixed bottom-8 right-8 z-50 flex items-center gap-2.5 px-5 py-3.5 rounded-full bg-brand text-white text-[15px] font-medium shadow-[0_0_40px_-8px_var(--luz)]"
           >
-            <CheckCircle2 className="w-4 h-4" />
+            <CheckCircle2 className="w-[18px] h-[18px]" />
             <span>¡Enlace copiado al portapapeles!</span>
           </motion.div>
         )}
       </AnimatePresence>
-
-      <footer className="mt-auto py-6 text-center border-t border-slate-100 bg-white">
-        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-[0.2em]">
-          FIRPLAK S.A. &copy; 2026
-        </p>
-      </footer>
     </div>
   );
 }

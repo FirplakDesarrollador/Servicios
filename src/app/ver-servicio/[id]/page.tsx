@@ -20,7 +20,7 @@ import {
     formatFromLocalInput
 } from '@/lib/dateUtils';
 import {
-    ArrowLeft,
+    
     Calendar,
     CalendarOff,
     User,
@@ -61,6 +61,8 @@ import {
     Check,
     Play,
 } from 'lucide-react';
+import Encabezado from '@/components/Encabezado';
+import { CargaCasita, CargaEnLinea } from '@/components/casita/Casita';
 import { InfoField, InfoSection } from '@/components/InfoField';
 import ProductsModal from '@/components/ProductsModal';
 import CommentModal from '@/components/CommentModal';
@@ -676,18 +678,7 @@ export default function VerServicioPage() {
     ], []);
 
     if (loading) {
-        return (
-            <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
-                <motion.div
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className="flex flex-col items-center gap-4"
-                >
-                    <Loader2 className="w-12 h-12 text-brand animate-spin" />
-                    <p className="text-slate-500 font-medium tracking-tight">Cargando detalles del servicio...</p>
-                </motion.div>
-            </div>
-        );
+        return <CargaCasita texto="Cargando detalles del servicio..." />;
     }
 
     if (!service) {
@@ -708,60 +699,26 @@ export default function VerServicioPage() {
     return (
         <div className="min-h-screen bg-slate-50">
             {/* Header */}
-            <header className="bg-white border-b border-slate-200 max-lg:sticky max-lg:top-0 max-lg:z-30">
-                <div className="max-w-7xl mx-auto px-3 md:px-4 h-14 md:h-16 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 md:gap-4 min-w-0">
-                        <button aria-label="Volver"
-                            onClick={() => {
-                                // Si se llegó navegando dentro de la app, volver atrás. Si esta página fue la
-                                // que se cargó en la pestaña (pestaña nueva, enlace directo o tras el login),
-                                // no hay a dónde volver dentro de la app: ir al listado.
-                                const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-                                const cargaDirecta = !nav || new URL(nav.name).pathname === window.location.pathname;
-                                if (!cargaDirecta && window.history.length > 1) {
-                                    router.back();
-                                } else {
-                                    router.push(service.estado === false ? '/servicios-cerrados' : '/servicios-abiertos');
-                                }
-                            }}
-                            className="p-2 hover:bg-slate-100 rounded-md transition-colors"
-                        >
-                            <ArrowLeft className="w-5 h-5 text-slate-500" />
-                        </button>
-                        <div>
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider hidden md:block leading-none mb-1">Servicios Profesionales</span>
-                            <h1 className="text-base font-bold text-slate-900 leading-tight md:leading-none">Detalle<span className="hidden md:inline"> del Servicio</span></h1>
-                            <span className="md:hidden block text-xs font-medium text-slate-500 truncate max-w-[9.5rem]">{service.consecutivo}</span>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 md:gap-3 shrink-0">
-                        <div className="hidden md:flex flex-col items-end mr-4">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{service.consecutivo}</span>
-                            <span className="text-xs font-medium text-slate-600">ID: {service.id}</span>
-                        </div>
-                        <div className={`
-                            px-2 md:px-3 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-wider flex items-center gap-2
-                            ${service.estado !== false
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
-                                : 'bg-rose-50 text-rose-700 border border-rose-100'
-                            }
-                        `}>
-                            <div className={`w-1.5 h-1.5 rounded-full ${service.estado !== false ? 'bg-emerald-500' : 'bg-rose-500'}`} />
-                            {service.estado !== false ? 'Abierto' : 'Cerrado'}
-                        </div>
-                        {service.facturado && (
-                            <div className="px-2 md:px-3 py-1.5 rounded-md bg-blue-50 text-blue-700 border border-blue-100 text-[11px] font-bold uppercase tracking-wider flex items-center gap-2">
-                                <Zap className="w-3.5 h-3.5 max-md:hidden" />
-                                Facturado
-                            </div>
-                        )}
-                    </div>
-                </div>
-
-                {/* Navigation Tabs */}
-                <div className="max-w-7xl mx-auto px-4">
-                    <div className="flex gap-6 md:gap-8 overflow-x-auto scrollbar-hide">
+            <Encabezado
+                titulo={<>Detalle<span className="hidden md:inline"> del Servicio</span></>}
+                detalle={<>{service.consecutivo}<span className="hidden md:inline"> · ID: {service.id}</span></>}
+                volver={() => {
+                        // Si se llegó navegando dentro de la app, volver atrás. Si esta página fue la
+                        // que se cargó en la pestaña (pestaña nueva, enlace directo o tras el login),
+                        // no hay a dónde volver dentro de la app: ir al listado.
+                        const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+                        const cargaDirecta = !nav || new URL(nav.name).pathname === window.location.pathname;
+                        if (!cargaDirecta && window.history.length > 1) {
+                            router.back();
+                        } else {
+                            router.push(service.estado === false ? '/servicios-cerrados' : '/servicios-abiertos');
+                        }
+                    }}
+                etiquetaVolver="Volver"
+                className="max-lg:sticky max-lg:top-0 z-30"
+                interior="max-w-7xl mx-auto px-3 md:px-4"
+                pestanas={
+                    <div className="pestanas max-w-7xl mx-auto px-3 md:px-4 scrollbar-hide" role="tablist">
                         {tabs.map((tab) => {
                             const Icon = tab.icon;
                             const isActive = activeTab === tab.id;
@@ -769,21 +726,27 @@ export default function VerServicioPage() {
                                 <button
                                     key={tab.id}
                                     onClick={() => setActiveTab(tab.id)}
-                                    className={`
-                                        flex items-center gap-2 py-3 md:py-4 text-xs font-bold uppercase tracking-wider md:tracking-widest border-b-2 transition-all whitespace-nowrap
-                                        ${isActive 
-                                            ? 'border-blue-600 text-blue-600' 
-                                            : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'}
-                                    `}
+                                    role="tab"
+                                aria-selected={isActive}
+                                className="pestana"
                                 >
-                                    <Icon className="w-4 h-4" />
+                                    <Icon aria-hidden />
                                     {tab.label}
                                 </button>
                             );
                         })}
                     </div>
-                </div>
-            </header>
+                }
+            >
+                <span className="estado-luz text-[15px] font-medium" style={{ '--e': service.estado !== false ? 'var(--e-progreso)' : 'var(--e-cancelado)' } as React.CSSProperties}>
+                    {service.estado !== false ? 'Abierto' : 'Cerrado'}
+                </span>
+                {service.facturado && (
+                    <span className="estado-luz ml-3 text-[15px] font-medium" style={{ '--e': 'var(--e-agendado)' } as React.CSSProperties}>
+                        Facturado
+                    </span>
+                )}
+            </Encabezado>
 
             {/* Main Content Area */}
             <main className="max-w-7xl mx-auto p-3 md:p-6">
@@ -1186,7 +1149,7 @@ function InformacionTab({
                         {service.estado === false && (
                             <button
                                 onClick={() => router.push(`/solicitar-servicio?parent_id=${service.id}`)}
-                                className="w-full h-12 flex items-center justify-center gap-3 bg-emerald-600 text-white rounded-md text-sm font-semibold hover:bg-emerald-700 transition-colors"
+                                className="w-full h-12 flex items-center justify-center gap-3 whitespace-nowrap lg:max-xl:[&>svg]:hidden bg-emerald-600 text-white rounded-md text-sm font-semibold hover:bg-emerald-700 transition-colors"
                             >
                                 <LinkIcon className="w-4 h-4" />
                                 Crear servicio enlazado
@@ -1196,7 +1159,7 @@ function InformacionTab({
                         <button
                             onClick={handleOpenCrearRadicado}
                             disabled={loadingRadicado}
-                            className="w-full h-12 flex items-center justify-center gap-3 bg-amber-500 text-white rounded-md text-sm font-semibold hover:bg-amber-600 transition-colors mt-3 disabled:opacity-50"
+                            className="w-full h-12 flex items-center justify-center gap-3 whitespace-nowrap lg:max-xl:[&>svg]:hidden bg-amber-500 text-white rounded-md text-sm font-semibold hover:bg-amber-600 transition-colors mt-3 disabled:opacity-50"
                         >
                             <FileText className="w-4 h-4" />
                             Crear Radicado Enlazado
@@ -1459,15 +1422,13 @@ function ObservacionesTab({ service, refreshTrigger, onAddComment, currentUser }
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center py-20">
-                <Loader2 className="w-8 h-8 text-brand animate-spin" />
-            </div>
+            <CargaEnLinea />
         );
     }
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                     <MessageSquare className="w-5 h-5 text-brand" />
                     Observaciones
@@ -1478,7 +1439,7 @@ function ObservacionesTab({ service, refreshTrigger, onAddComment, currentUser }
                 {service.estado !== false ? (
                     <button 
                         onClick={onAddComment}
-                        className="bg-brand text-white px-5 py-2.5 rounded-2xl text-sm font-bold shadow-lg shadow-brand/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
+                        className="bg-brand text-white px-5 py-2.5 rounded-2xl text-sm font-bold whitespace-nowrap shadow-lg shadow-brand/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
                     >
                         Añadir observación
                     </button>
@@ -1634,7 +1595,7 @@ function ObservacionesTab({ service, refreshTrigger, onAddComment, currentUser }
                                                 </div>
                                             </div>
 
-                                            <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+                                            <div className="flex flex-wrap items-center justify-end [&>button]:whitespace-nowrap gap-3 pt-4 border-t border-slate-100">
                                                 <button
                                                     onClick={handleCancelEdit}
                                                     className="px-6 py-3 text-xs font-black text-slate-400 uppercase tracking-widest hover:text-slate-600 transition-all"
@@ -2204,10 +2165,7 @@ function AgendamientoTab({ service, technicians, currentUser, onRefresh }: { ser
 
     if (loadingVisit) {
         return (
-            <div className="flex flex-col items-center justify-center py-20 gap-4">
-                <Loader2 className="w-10 h-10 text-brand animate-spin" />
-                <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px]">Cargando agenda...</p>
-            </div>
+            <CargaEnLinea texto="Cargando agenda..." />
         );
     }
 
@@ -2306,18 +2264,18 @@ function AgendamientoTab({ service, technicians, currentUser, onRefresh }: { ser
                             <motion.div 
                                 initial={{ opacity: 0, scale: 0.95 }}
                                 animate={{ opacity: 1, scale: 1 }}
-                                className="flex items-center gap-6 p-8 bg-gradient-to-br from-emerald-50 via-teal-50 to-emerald-50/30 border border-emerald-100 rounded-[2.5rem] shadow-xl shadow-emerald-500/5"
+                                className="flex flex-wrap items-center gap-x-6 gap-y-5 p-5 sm:p-8 bg-gradient-to-br from-emerald-50 via-teal-50 to-emerald-50/30 border border-emerald-100 rounded-[2.5rem] shadow-xl shadow-emerald-500/5"
                             >
                                 <div className="w-16 h-16 bg-emerald-500 rounded-[1.5rem] flex items-center justify-center shadow-2xl shadow-emerald-500/40 transform rotate-3">
                                     <Calendar className="w-8 h-8 text-white" />
                                 </div>
-                                <div className="flex-1">
+                                <div className="flex-1 min-w-[13rem]">
                                     <p className="text-[10px] font-black text-emerald-600 uppercase tracking-[0.4em] mb-2">Visita Programada</p>
                                     <h5 className="text-xl font-black text-slate-800 tracking-tight leading-none mb-2">
                                         {format(parseLocalTimestamp(fechaInicio)!, "EEEE, d 'de' MMMM", { locale: es })}
                                     </h5>
-                                    <div className="flex items-center gap-4">
-                                        <div className="flex items-center gap-2 px-3 py-1.5 bg-white rounded-xl border border-emerald-100 shadow-sm">
+                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                                        <div className="flex items-center gap-2 px-3 py-1.5 bg-white rounded-xl border border-emerald-100 shadow-sm whitespace-nowrap">
                                             <Clock className="w-3.5 h-3.5 text-emerald-500" />
                                             <span className="text-xs font-black text-slate-700">
                                                 {format(parseLocalTimestamp(fechaInicio)!, 'HH:mm', { locale: es })} 
@@ -2326,7 +2284,7 @@ function AgendamientoTab({ service, technicians, currentUser, onRefresh }: { ser
                                             </span>
                                         </div>
                                         {fechaFin && (
-                                            <span className="text-[10px] font-black text-emerald-600 uppercase tracking-widest bg-emerald-100/50 px-3 py-1.5 rounded-xl">
+                                            <span className="text-[10px] font-black text-emerald-600 uppercase tracking-widest bg-emerald-100/50 px-3 py-1.5 rounded-xl whitespace-nowrap">
                                                 Duración: {Math.round(((parseLocalTimestamp(fechaFin)?.getTime() || 0) - (parseLocalTimestamp(fechaInicio)?.getTime() || 0)) / 60000)} min
                                             </span>
                                         )}
@@ -2336,7 +2294,7 @@ function AgendamientoTab({ service, technicians, currentUser, onRefresh }: { ser
                                     {!isClosed && hasSavedVisit && !isCancelling && (
                                         <button
                                             onClick={() => setIsCancelling(true)}
-                                            className="px-6 py-4 bg-rose-500 text-white text-[9px] font-black uppercase tracking-widest rounded-2xl shadow-xl shadow-rose-500/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2"
+                                            className="px-6 py-4 bg-rose-500 text-white text-[9px] font-black uppercase tracking-widest rounded-2xl shadow-xl shadow-rose-500/20 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2 whitespace-nowrap"
                                         >
                                             <XCircle className="w-4 h-4" />
                                             Cancelar Cita
@@ -2360,13 +2318,13 @@ function AgendamientoTab({ service, technicians, currentUser, onRefresh }: { ser
                             <motion.div 
                                 initial={{ opacity: 0, scale: 0.95 }}
                                 animate={{ opacity: 1, scale: 1 }}
-                                className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 p-8 bg-gradient-to-br from-amber-50 via-orange-50/50 to-amber-50/30 border border-amber-200/60 rounded-[2.5rem] shadow-xl shadow-amber-500/5"
+                                className="flex flex-wrap items-center justify-between gap-x-6 gap-y-5 p-5 sm:p-8 bg-gradient-to-br from-amber-50 via-orange-50/50 to-amber-50/30 border border-amber-200/60 rounded-[2.5rem] shadow-xl shadow-amber-500/5"
                             >
-                                <div className="flex items-center gap-6">
+                                <div className="flex flex-1 min-w-[min(100%,19rem)] items-center gap-4 sm:gap-6">
                                     <div className="w-16 h-16 bg-amber-500 rounded-[1.5rem] flex items-center justify-center shadow-2xl shadow-amber-500/30 transform rotate-3">
                                         <CalendarOff className="w-8 h-8 text-white" />
                                     </div>
-                                    <div>
+                                    <div className="min-w-0">
                                         <span className="inline-block text-[10px] font-black text-amber-700 uppercase tracking-[0.3em] mb-1">
                                             Agendado Sin Fecha
                                         </span>
@@ -2379,11 +2337,11 @@ function AgendamientoTab({ service, technicians, currentUser, onRefresh }: { ser
                                     </div>
                                 </div>
                                 {!isClosed && (
-                                    <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+                                    <div className="flex flex-wrap items-center gap-3">
                                         <button
                                             type="button"
                                             onClick={() => setHasSavedVisit(false)}
-                                            className="px-5 py-3.5 bg-white border border-slate-200 hover:border-brand/40 text-slate-700 hover:text-brand text-[10px] font-black uppercase tracking-wider rounded-2xl shadow-sm hover:shadow transition-all flex items-center gap-2"
+                                            className="px-5 py-3.5 bg-white border border-slate-200 hover:border-brand/40 text-slate-700 hover:text-brand text-[10px] font-black uppercase tracking-wider rounded-2xl shadow-sm hover:shadow transition-all flex items-center gap-2 whitespace-nowrap"
                                             title="Abrir calendario para asignar fecha y hora"
                                         >
                                             <Calendar className="w-4 h-4 text-brand" />
@@ -2393,7 +2351,7 @@ function AgendamientoTab({ service, technicians, currentUser, onRefresh }: { ser
                                             <button
                                                 type="button"
                                                 onClick={() => setIsCancelling(true)}
-                                                className="px-5 py-3.5 bg-rose-500 text-white text-[10px] font-black uppercase tracking-wider rounded-2xl shadow-xl shadow-rose-500/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2"
+                                                className="px-5 py-3.5 bg-rose-500 text-white text-[10px] font-black uppercase tracking-wider rounded-2xl shadow-xl shadow-rose-500/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 whitespace-nowrap"
                                             >
                                                 <XCircle className="w-4 h-4" />
                                                 Cancelar Cita
@@ -2431,7 +2389,7 @@ function AgendamientoTab({ service, technicians, currentUser, onRefresh }: { ser
                                         rows={3}
                                     />
 
-                                    <div className="flex justify-end gap-3">
+                                    <div className="flex flex-wrap items-center justify-end [&>button]:whitespace-nowrap gap-3">
                                         <button
                                             onClick={() => { setIsCancelling(false); setCancelReason(''); }}
                                             className="px-6 py-3 bg-white text-slate-400 text-[9px] font-black uppercase rounded-2xl border border-slate-200 hover:bg-slate-50 transition-all"
@@ -3503,9 +3461,7 @@ function ServiciosRelacionadosTab({ service }: { service: any }) {
 
     if (loading) {
         return (
-            <div className="flex justify-center py-12">
-                <Loader2 className="w-8 h-8 text-brand animate-spin" />
-            </div>
+            <CargaEnLinea />
         );
     }
 
