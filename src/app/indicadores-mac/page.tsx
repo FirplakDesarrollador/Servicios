@@ -700,11 +700,11 @@ export default function IndicadoresMacPage() {
             }
         });
 
-        const XLSX = await import('xlsx');
-        const worksheet = XLSX.utils.json_to_sheet(allRows);
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Base de Datos MAC");
-        XLSX.writeFile(workbook, `Base_Datos_MAC_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        const { descargarExcel } = await import('@/lib/descargarExcel');
+        await descargarExcel(`Base_Datos_MAC_${new Date().toISOString().slice(0, 10)}.xlsx`, [{
+            nombre: 'Base de Datos MAC',
+            objetos: allRows,
+        }]);
     };
 
     // El id se conserva aunque se quiten hojas: 3 = Informe, 5 = QRR, 6 = WhatsApp

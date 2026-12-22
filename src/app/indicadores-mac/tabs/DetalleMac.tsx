@@ -263,11 +263,11 @@ export default function DetalleMac({ data, dataForMesPresupuesto, dataForMesCrea
             'Valor Invertido': d._valorInvertido
         }));
 
-        const XLSX = await import('xlsx');
-        const worksheet = XLSX.utils.json_to_sheet(rows);
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Detalle MAC");
-        XLSX.writeFile(workbook, `Detalle_MAC_${new Date().toISOString().slice(0,10)}.xlsx`);
+        const { descargarExcel } = await import('@/lib/descargarExcel');
+        await descargarExcel(`Detalle_MAC_${new Date().toISOString().slice(0,10)}.xlsx`, [{
+            nombre: 'Detalle MAC',
+            objetos: rows,
+        }]);
     };
 
     // Agent Data Aggregation

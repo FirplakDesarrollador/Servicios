@@ -28,7 +28,7 @@ Cuando el usuario comparta una consulta SQL de SAP:
   - URL local: `http://localhost:3000/api/sap/ordenes-liberadas`
 - **Endpoint SAP Service Layer (OData):**
   - Registro OData: `SQLQueries('ordenes_marmol_sl136')/List`
-  - URL HTTPS: `https://200.7.96.194:50000/b1s/v1/SQLQueries('ordenes_marmol_sl136')/List`
+  - URL HTTPS: `https://HOST:PUERTO/b1s/v1/SQLQueries('ordenes_marmol_sl136')/List` (host y puerto en `SAP_BASE_URL`, no en el código)
   - Header requerido: `Prefer: odata.maxpagesize=500`
 
 ### 3. Respuesta al Usuario

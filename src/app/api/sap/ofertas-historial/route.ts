@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { exigirSesion } from '@/lib/sesionApi';
-import { SAP_BASE_URL, getSapSessionCookie, sapGet, sapQueuedFetch } from '@/lib/sapServiceLayer';
+import { getSapBaseUrl, getSapSessionCookie, sapGet, sapQueuedFetch } from '@/lib/sapServiceLayer';
 
 // Historial de una oferta de venta (solo lectura): cada versión guardada por el registro de cambios
 // de SAP (tabla AQUT), con su fecha, hora, usuario y estado. Sirve para saber cuándo pasó a Confirmada.
@@ -17,7 +17,7 @@ const SQL =
 async function sapPedir(path: string, init: RequestInit = {}) {
   const cookie = await getSapSessionCookie();
   const res = await sapQueuedFetch(
-    `${SAP_BASE_URL}/${path}`,
+    `${getSapBaseUrl()}/${path}`,
     { ...init, headers: { Cookie: cookie, 'Content-Type': 'application/json', Accept: 'application/json' } },
     60000,
   );

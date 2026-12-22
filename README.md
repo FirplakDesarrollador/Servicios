@@ -19,6 +19,7 @@ Sistema integral de gestión de servicios postventa, atención al cliente (MAC),
 6. [Variables de Entorno (.env)](#-variables-de-entorno-env)
 7. [Instalación y Puesta en Marcha](#-instalación-y-puesta-en-marcha)
 8. [Estrategia de Ramas y Despliegue](#-estrategia-de-ramas-y-despliegue)
+9. [Reglas de la rama main](#-reglas-de-la-rama-main)
 
 ---
 
@@ -176,10 +177,14 @@ SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi...
 # -----------------------------------------------------------------------------
 # SAP BUSINESS ONE SERVICE LAYER
 # -----------------------------------------------------------------------------
-SAP_BASE_URL=https://<ip-o-dominio-sap>:50000/b1s/v1
-SAP_COMPANY_DB=Firplak_SA
-SAP_USERNAME=manager
+SAP_BASE_URL=https://HOST:PUERTO/b1s/v1
+SAP_COMPANY_DB=tu_company_db
+SAP_USERNAME=tu_usuario_sap
 SAP_PASSWORD=tu_password_sap
+# Huella SHA-256 del certificado (AA:BB:...). Vacía = verificación TLS del sistema.
+SAP_SL_CERT_SHA256=
+# Solo la función Supabase sync-sap-products, y solo si SAP_SL_CERT_SHA256 está definida.
+# SAP_SL_CA_PEM="-----BEGIN CERTIFICATE-----..."
 
 # -----------------------------------------------------------------------------
 # API SAP COMPLEMENTARIA (Opcional si aplica)
@@ -192,8 +197,8 @@ API_SAP_KEY=tu_api_key
 # App registrada en Azure como "Aplicación de página única" con redirección
 # https://<dominio>/auth/microsoft y permiso delegado Mail.Read. No lleva secreto.
 # -----------------------------------------------------------------------------
-NEXT_PUBLIC_MS_CLIENT_ID=00000000-0000-0000-0000-000000000000
-NEXT_PUBLIC_MS_TENANT_ID=organizations
+NEXT_PUBLIC_MS_CLIENT_ID=<client-id>
+NEXT_PUBLIC_MS_TENANT_ID=<tu-tenant-o-organizations>
 
 # -----------------------------------------------------------------------------
 # WHATSAPP CLOUD API (META)
@@ -207,6 +212,26 @@ WHATSAPP_WEBHOOK_VERIFY_TOKEN=token_verificacion_seguro_firplak
 # -----------------------------------------------------------------------------
 CRON_SECRET=tu_secreto_para_cron_jobs
 ```
+
+### Certificado del Service Layer
+
+La conexión no desactiva la verificación TLS. Si `SAP_SL_CERT_SHA256` no está definida, la app avisa por consola y usa la verificación del sistema. Un certificado autofirmado del Service Layer falla hasta configurar la huella.
+
+Huella SHA-256 (el valor `AA:BB:...`, sin el prefijo):
+
+```bash
+openssl s_client -connect HOST:PUERTO </dev/null | openssl x509 -noout -fingerprint -sha256
+```
+
+En Node (`src/lib/sapTls.ts`) esa huella se compara con `cert.fingerprint256` en el evento `secureConnect`. `rejectUnauthorized: false` solo se usa en ese camino, junto con la comparación: si la huella no coincide, se cierra el socket.
+
+La función de Supabase `sync-sap-products` no puede leer la huella del servidor dentro de `fetch`. Si `SAP_SL_CERT_SHA256` está definida, hace falta también `SAP_SL_CA_PEM` con el PEM del mismo certificado. La función comprueba que el SHA-256 del PEM coincide con la huella y crea el cliente con `Deno.createHttpClient({ caCerts })`, así la verificación sigue activa. El PEM se obtiene con:
+
+```bash
+openssl s_client -connect HOST:PUERTO </dev/null | openssl x509
+```
+
+Esas variables van en Vercel (`SAP_BASE_URL`, `SAP_USERNAME`, `SAP_PASSWORD`, `SAP_COMPANY_DB`, `SAP_SL_CERT_SHA256`) y, para la función, en los secretos de Supabase (las mismas, más `SAP_SL_CA_PEM` cuando se fija la huella).
 
 ---
 
@@ -245,21 +270,32 @@ npm run build
 
 ## 🌿 Estrategia de Ramas y Despliegue
 
-* **`mayerly`**: Rama principal de trabajo y validación de funcionalidades activas.
-* **`main`**: Rama de producción conectada a despliegue automático en **Vercel**.
-* **Flujo habitual de sincronización:**
-  ```powershell
-  # 1. Comitear y subir a la rama de trabajo
-  git add .
-  git commit -m "Descripción clara del cambio"
-  git push origin mayerly
+* **`mayerly`**: Rama habitual de trabajo y validación.
+* **`main`**: Producción. Cada actualización de `main` despliega en **Vercel**.
+* Los cambios llegan a `main` solo por pull request. El detalle está en [Reglas de la rama main](#-reglas-de-la-rama-main).
 
-  # 2. Fusionar a main para desplegar
-  git checkout main
-  git merge mayerly
-  git push origin main
-  git checkout mayerly
-  ```
+---
+
+## 🔒 Reglas de la rama main
+
+`main` no acepta cambios directos. No hay excepción, tampoco para administradores.
+
+* No se puede hacer push directo a `main`. Todo entra por un pull request desde otra rama.
+* Para fusionar tienen que pasar los checks `npm-audit`, `framework-version`, `secret-scan` y `env-files`.
+* El force push y el borrado de `main` están bloqueados.
+* Dependabot abre pull requests cada lunes (zona `America/Bogota`): npm en la raíz, con tope de 5 PRs abiertos y minors/patches agrupados, y GitHub Actions cada semana.
+
+El workflow está en `.github/workflows/security.yml`. En local:
+
+```bash
+npm ci --ignore-scripts
+npm audit --audit-level=low
+node scripts/ci/framework-version.mjs
+node scripts/ci/env-files.mjs
+gitleaks detect --no-git --source . --config .gitleaks.toml --redact --verbose
+```
+
+`gitleaks` se instala desde su release oficial (el workflow fija la 8.30.1), no con gitleaks-action. `detect --no-git` revisa el árbol de archivos y no el historial. En la 8.30 el equivalente es `gitleaks dir .`.
 
 ---
 
