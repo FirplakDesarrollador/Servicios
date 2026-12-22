@@ -584,7 +584,8 @@ rect.recharts-tooltip-cursor,
 }
 
 /* ── Menú principal ───────────────────────────────────────────────────────
-   La casita al centro, el saludo a la izquierda y los módulos abajo, sin tarjetas. */
+   El saludo a la izquierda, la casita al centro y los módulos justo debajo; todo el conjunto
+   queda centrado entre el encabezado y el pie. */
 .inicio { position: relative; display: flex; flex-direction: column; min-height: 100dvh; overflow: hidden; }
 .inicio-cabeza {
   position: relative;
@@ -596,23 +597,25 @@ rect.recharts-tooltip-cursor,
   height: 4.5rem;
   padding: 0 clamp(1rem, 3vw, 4rem);
 }
-.inicio-casita { position: absolute; z-index: 1; inset: 3.25rem 0 14rem; }
+.inicio-escena { position: relative; display: flex; align-items: center; height: clamp(15.5rem, 42dvh, 30rem); }
+.inicio-casita { position: absolute; z-index: 1; inset: -1rem 0 -4.5rem; }
 .inicio-casita::before {
   content: "";
   position: absolute;
-  inset: -20% 0;
+  inset: -45% 0;
   pointer-events: none;
   background: radial-gradient(48% 46% at 50% 50%, var(--mancha-a), transparent);
 }
 [data-tema="oscuro"] .inicio-casita::before { background: radial-gradient(44% 46% at 50% 50%, rgb(24 58 98 / 0.95), transparent); }
 .inicio-cuerpo { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; pointer-events: none; }
+.inicio-cuerpo::before { content: ""; flex: 1; }
 .inicio-cuerpo > * > * { pointer-events: auto; }
-.inicio-hola { margin: auto 0; padding: 0 clamp(1rem, 3vw, 4rem); width: min(27rem, 34vw); display: flex; flex-direction: column; align-items: flex-start; gap: 1.375rem; }
+.inicio-hola { position: relative; z-index: 2; padding: 0 clamp(1rem, 3vw, 4rem); width: min(27rem, 34vw); display: flex; flex-direction: column; align-items: flex-start; gap: 1.375rem; }
 .inicio-hola h1 { font-size: clamp(2.5rem, 3.4vw, 4rem); font-weight: 300; letter-spacing: -0.02em; line-height: 1.08; }
 .inicio-perfil { display: flex; align-items: center; gap: 0.875rem; max-width: 100%; }
 .inicio-rol { display: inline-block; margin-top: 0.25rem; font-size: 0.8125rem; color: var(--c-navy-texto); }
 .inicio-rol::first-letter { text-transform: uppercase; }
-.inicio-modulos { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 0; width: min(80rem, 94vw); margin: 0 auto; }
+.inicio-modulos { position: relative; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 0; width: min(80rem, 94vw); margin: 0.75rem auto 0; }
 .modulo {
   --k: 0;
   display: flex;
@@ -629,18 +632,18 @@ rect.recharts-tooltip-cursor,
 }
 .modulo-icono { color: color-mix(in srgb, var(--luz-viva) calc(var(--k) * 100%), var(--c-tinta)); transform: scale(calc(1 + var(--k) * 0.22)); transform-origin: 50% 100%; transition: transform 0.12s ease-out; }
 .modulo-icono svg { width: 1.75rem; height: 1.75rem; filter: drop-shadow(0 0 calc(var(--k) * 11px) color-mix(in srgb, var(--luz) calc(var(--k) * 100%), transparent)); }
-.inicio-pie { padding: 0.875rem 1rem 1.125rem; text-align: center; font-size: 0.8125rem; color: var(--c-apagado); }
+.inicio-pie { flex: 3; display: flex; align-items: flex-end; justify-content: center; padding: 0.875rem 1rem 1.125rem; text-align: center; font-size: 0.8125rem; color: var(--c-apagado); }
 
 @media (min-width: 1700px) {
   .inicio-cabeza { height: 5.25rem; }
   .inicio-modulos { width: min(98rem, 90vw); }
   .modulo { font-size: 1rem; gap: 0.75rem; }
   .modulo-icono svg { width: 2.125rem; height: 2.125rem; }
-  .inicio-casita { bottom: 16rem; }
 }
 @media (max-width: 1023px) {
   .inicio { min-height: calc(100dvh - var(--alto-nav)); }
-  .inicio-casita { position: relative; inset: auto; height: clamp(17rem, 40vh, 28rem); margin-top: -1rem; }
+  .inicio-escena { display: block; height: auto; }
+  .inicio-casita { position: relative; inset: auto; height: clamp(13rem, 30vh, 22rem); }
   .inicio-hola { margin: 0.25rem auto 0; width: 100%; align-items: center; text-align: center; }
   .inicio-hola h1 { font-size: 2.25rem; }
   .inicio-modulos { width: 100%; padding: 1.5rem 0.75rem 0; }
@@ -650,7 +653,6 @@ rect.recharts-tooltip-cursor,
 @media (max-height: 760px) and (min-width: 1024px) {
   .inicio-hola { gap: 0.875rem; }
   .modulo { padding-block: 0.5rem 0.4375rem; }
-  .inicio-casita { bottom: 12rem; }
 }
 
 .encabezado-fila { display: flex; align-items: center; gap: 0.5rem; min-height: 4.5rem; }
