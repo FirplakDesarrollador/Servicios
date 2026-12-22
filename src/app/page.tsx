@@ -5,8 +5,6 @@ import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import {
   LogOut as LogOutIcon,
-  Bell,
-  BellPlus,
   Loader2,
   CheckCircle2,
   Link
@@ -14,6 +12,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { modulosVisibles, nombreDe, rutaDe } from '@/lib/modulos';
 import { borrarBorradores } from '@/lib/useBorrador';
+import BotonesNotificaciones from '@/components/notificaciones/BotonesNotificaciones';
 
 export default function Home() {
   const [user, setUser] = useState<any>(null);
@@ -167,12 +166,7 @@ export default function Home() {
         </div>
 
         <div className="flex items-center gap-2">
-          <button className="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all shadow-none">
-            <BellPlus className="w-4 h-4" />
-          </button>
-          <button className="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all shadow-none">
-            <Bell className="w-4 h-4" />
-          </button>
+          <BotonesNotificaciones />
           <button
             onClick={handleSignOut}
             aria-label="Cerrar sesión"
