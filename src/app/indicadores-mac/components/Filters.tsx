@@ -104,7 +104,7 @@ export default function Filters({ filters, setFilters, data, activeTab, isVertic
     const formatFecha = (iso: string) => (iso ? iso.split('-').reverse().join('/') : '—');
 
     // Estilos generales
-    const selectClass = "block w-full rounded-md border-0 py-1.5 pl-3 pr-2 md:pr-10 text-brand-dark ring-1 ring-inset ring-border focus:ring-2 focus:ring-brand sm:text-xs sm:leading-6";
+    const selectClass = "block w-full md:h-10 rounded-md border-0 py-1.5 pl-3 pr-2 md:pr-10 text-brand-dark ring-1 ring-inset ring-border focus:ring-2 focus:ring-brand sm:text-xs sm:leading-6";
     const labelClass = "block text-[10px] font-bold text-stone-700 uppercase tracking-wider mb-1";
 
     return (

@@ -1118,7 +1118,7 @@ export const MercadosParticipacionCard = ({
                             </div>
 
                             {/* Métricas Compactas en Fila */}
-                            <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 max-sm:gap-x-3 max-sm:[&>.text-stone-300]:hidden text-[10px] bg-cream-light/80 px-2 py-1 rounded-md border border-border">
+                            <div className="metricas">
                                 <span className="text-stone-600">
                                     Regs: <strong className="font-bold text-brand-dark">{cat.regs.toLocaleString('es-CO')}</strong>
                                 </span>
@@ -1496,7 +1496,7 @@ export const CanalesVentaCard = ({ data, dataForCanalVenta, filters, onFilterTog
                             </div>
 
                             {/* Métricas Compactas en Fila */}
-                            <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 max-sm:gap-x-3 max-sm:[&>.text-stone-300]:hidden text-[10px] bg-cream-light/80 px-2 py-1 rounded-md border border-border">
+                            <div className="metricas">
                                 <span className="text-stone-600">
                                     Regs: <strong className="font-bold text-brand-dark">{cat.regs.toLocaleString('es-CO')}</strong>
                                 </span>
@@ -2254,12 +2254,22 @@ export default function GeneralMac({ data, dataForFechaCompra, dataForFechaFabri
             {filtersComponent}
 
             <section className="portada">
-                <CasitaGrande className="portada-casita" escala={.7} centro={.5} alerta={bajoMeta} />
-                <div className="portada-cifras">
+                <div className="portada-resumen bg-white rounded-2xl border border-border">
                     <div className={`portada-sla ${bajoMeta ? 'bajo' : ''}`} title="Cumplimiento SLA de 15 días hábiles (cerrados y abiertos vencidos)">
+                        <CasitaGrande className="portada-casita" escala={.54} centro={.5} alerta={bajoMeta} />
                         <b>{hayNacionales ? `${cumplimiento.toFixed(1)}%` : '—'}</b>
-                        <span>Cumplimiento SLA nacional</span>
-                        {hayNacionales && <small>{bajoMeta ? 'Por debajo de la meta del 90%' : 'En meta: 90% o más'}</small>}
+                        <div>
+                            <h3>Cumplimiento SLA nacional</h3>
+                            {hayNacionales && (
+                                <>
+                                    <div className="medidor" aria-hidden="true">
+                                        <i style={{ width: `${cumplimiento}%` }} />
+                                        <s style={{ left: `${META_CUMPLIMIENTO}%` }} />
+                                    </div>
+                                    <small>{bajoMeta ? 'Bajo la meta del 90%' : 'En meta: 90% o más'}</small>
+                                </>
+                            )}
+                        </div>
                     </div>
                     <div className="portada-kpis">
                         <KpiCard title="Total Solicitudes" value={totalNovedades} variacion={variacionNovedades} />
@@ -2270,20 +2280,18 @@ export default function GeneralMac({ data, dataForFechaCompra, dataForFechaFabri
                         <KpiCard title="Problemas Repetidos" value={(servicio.repetidos.tasa * 100).toFixed(1)} suffix="%" subtitle={`${servicio.repetidos.clientes} clientes · ≤${VENTANA_REPETIDOS_DIAS} días`} />
                     </div>
                 </div>
-                <div className="portada-reparto">
-                    <MercadosParticipacionCard
-                        data={data}
-                        dataForMercado={dataForMercado || data}
-                        filters={filters}
-                        onFilterToggle={onFilterToggle}
-                    />
-                    <CanalesVentaCard
-                        data={data}
-                        dataForCanalVenta={dataForCanalVenta || data}
-                        filters={filters}
-                        onFilterToggle={onFilterToggle}
-                    />
-                </div>
+                <MercadosParticipacionCard
+                    data={data}
+                    dataForMercado={dataForMercado || data}
+                    filters={filters}
+                    onFilterToggle={onFilterToggle}
+                />
+                <CanalesVentaCard
+                    data={data}
+                    dataForCanalVenta={dataForCanalVenta || data}
+                    filters={filters}
+                    onFilterToggle={onFilterToggle}
+                />
             </section>
 
             <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
