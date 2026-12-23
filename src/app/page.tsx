@@ -174,40 +174,41 @@ export default function Home() {
         </div>
       </header>
 
-      <CasitaGrande className="inicio-casita" escala={.72} centro={.5} />
-
       <main className="inicio-cuerpo">
-        <motion.section
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}
-          className="inicio-hola"
-        >
-          <h1>{isCliente ? '¡Bienvenido Cliente Firplak!' : '¡Bienvenido!'}</h1>
-          <div className="inicio-perfil">
-            <span className="relative shrink-0">
-              <img
-                src={userPhoto || defaultPhoto}
-                alt={fullName}
-                className="w-12 h-12 rounded-full object-cover"
-                onError={(e: any) => { e.target.src = defaultPhoto; }}
-              />
-              <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[var(--e-progreso)] ring-2 ring-[var(--lienzo)]" />
-            </span>
-            <span className="min-w-0 text-left">
-              <span className="block text-base font-medium truncate">{fullName}</span>
-              <span className="block text-sm text-[var(--c-apagado)] truncate">{user.email}</span>
-              <span className="inicio-rol">{userRole.replace(/_/g, ' ').toLowerCase()}</span>
-            </span>
-          </div>
+        <div className="inicio-escena">
+          <CasitaGrande className="inicio-casita" escala={.67} centro={.58} />
+          <motion.section
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}
+            className="inicio-hola"
+          >
+            <h1>{isCliente ? '¡Bienvenido Cliente Firplak!' : '¡Bienvenido!'}</h1>
+            <div className="inicio-perfil">
+              <span className="relative shrink-0">
+                <img
+                  src={userPhoto || defaultPhoto}
+                  alt={fullName}
+                  className="w-12 h-12 rounded-full object-cover"
+                  onError={(e: any) => { e.target.src = defaultPhoto; }}
+                />
+                <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[var(--e-progreso)] ring-2 ring-[var(--lienzo)]" />
+              </span>
+              <span className="min-w-0 text-left">
+                <span className="block text-base font-medium truncate">{fullName}</span>
+                <span className="block text-sm text-[var(--c-apagado)] truncate">{user.email}</span>
+                <span className="inicio-rol">{userRole.replace(/_/g, ' ').toLowerCase()}</span>
+              </span>
+            </div>
 
-          {/* El enlace del formulario no aplica para clientes */}
-          {!isCliente && (
-            <button onClick={copyFormLink} className="boton" title="Copiar enlace para enviar a clientes">
-              <Link aria-hidden /> Copiar enlace del formulario de cliente
-            </button>
-          )}
-        </motion.section>
+            {/* El enlace del formulario no aplica para clientes */}
+            {!isCliente && (
+              <button onClick={copyFormLink} className="boton" title="Copiar enlace para enviar a clientes">
+                <Link aria-hidden /> Copiar enlace del formulario de cliente
+              </button>
+            )}
+          </motion.section>
+        </div>
 
         <nav className="inicio-modulos" aria-label="Módulos" onPointerMove={acercaIconos} onPointerLeave={sueltaIconos}>
           {modulos.map((modulo, index) => (
