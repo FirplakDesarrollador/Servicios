@@ -2138,7 +2138,7 @@ export default function OfertaDeVenta({ mode: initialMode = 'Quotation', onMinim
                 </div>
               </div>
               
-              <div className="mt-3 flex justify-end gap-2">
+              <div className="mt-3 flex flex-wrap items-center justify-end [&>button]:whitespace-nowrap gap-2">
                 <button 
                   onClick={() => setIsDocListModalOpen(false)}
                   className="px-4 py-1.5 bg-stone-100 hover:bg-stone-100 text-stone-600 font-bold rounded border border-border shadow-sm text-xs"
@@ -2387,7 +2387,7 @@ export default function OfertaDeVenta({ mode: initialMode = 'Quotation', onMinim
               </div>
             </div>
 
-            <div className="p-3 bg-cream-light border-t border-border/70 flex justify-end gap-2 text-xs">
+            <div className="p-3 bg-cream-light border-t border-border/70 flex flex-wrap items-center justify-end [&>button]:whitespace-nowrap gap-2 text-xs">
               <button 
                 onClick={() => {
                   setComments(closingRemarks);

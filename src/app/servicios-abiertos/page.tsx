@@ -4,19 +4,10 @@ import { useEffect, useMemo, useState, Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-    ArrowLeft,
-    Search,
-    Eraser,
-    Calendar as CalendarIcon,
-    Filter,
-    FileDown,
-    Loader2,
-    AlertCircle,
-    Settings,
-    Users,
-    ChevronRight
-} from 'lucide-react';
+import { Search, Eraser, FileDown, Users, ChevronRight } from 'lucide-react';
+import Encabezado from '@/components/Encabezado';
+import { CargaCasita } from '@/components/casita/Casita';
+import { chispas } from '@/components/casita/chispas';
 import PanelFiltros from '@/components/PanelFiltros';
 import ServiceCard from '@/components/servicios-abiertos/ServiceCard';
 import ModalCerrarServicio from '@/components/servicios-abiertos/ModalCerrarServicio';
@@ -27,15 +18,7 @@ import { crearFiltroServicios } from '@/lib/busquedaServicios';
 
 export default function ServiciosAbiertosPage() {
     return (
-        <Suspense fallback={
-            <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
-                <div className="relative">
-                    <div className="w-16 h-16 border-4 border-slate-200 border-t-brand rounded-full animate-spin"></div>
-                    <Settings className="w-6 h-6 text-brand absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse" />
-                </div>
-                <p className="text-slate-500 font-bold animate-pulse uppercase tracking-widest text-xs mt-4">Cargando servicios...</p>
-            </div>
-        }>
+        <Suspense fallback={<CargaCasita texto="Cargando servicios..." />}>
             <ServiciosAbiertosContent />
         </Suspense>
     );
@@ -319,80 +302,38 @@ function ServiciosAbiertosContent() {
     };
 
     if (loading) {
-        return (
-            <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
-                <motion.div
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className="flex flex-col items-center gap-4"
-                >
-                    <div className="relative">
-                        <div className="w-16 h-16 border-4 border-slate-200 border-t-brand rounded-full animate-spin"></div>
-                        <Settings className="w-6 h-6 text-brand absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse" />
-                    </div>
-                    <p className="text-slate-500 font-bold animate-pulse uppercase tracking-widest text-xs">Cargando servicios...</p>
-                </motion.div>
-            </div>
-        );
+        return <CargaCasita texto="Cargando servicios..." />;
     }
 
     return (
         <div className="min-h-screen bg-[var(--c-suave)]">
-            {/* Header */}
-            <header className="bg-brand text-white sticky top-0 z-40 shadow-lg px-3 py-2 md:px-8 md:py-4">
-                <div className="max-w-7xl mx-auto flex items-center justify-between">
-                    <div className="flex items-center gap-1 md:gap-4 min-w-0">
-                        <button
-                            onClick={() => router.push('/')}
-                            aria-label="Volver al inicio"
-                            className="p-2 hover:bg-white/10 rounded-full transition-colors"
-                        >
-                            <ArrowLeft className="w-6 h-6" />
-                        </button>
-                        <h1 className="text-base md:text-2xl font-black uppercase tracking-tight leading-tight">
-                            Servicios Abiertos
-                        </h1>
-                    </div>
+            <Encabezado titulo="Servicios Abiertos" volver={() => router.push("/")} interior="max-w-[1440px] mx-auto px-3 md:px-8">
+                <button onClick={() => router.push('/solicitudes-clientes')} aria-label="Solicitudes de clientes" className="boton-2 max-sm:w-11 max-sm:!p-0">
+                    <Users />
+                    <span className="hidden sm:inline">Solicitudes Clientes</span>
+                </button>
+                <button onClick={handleExportCSV} aria-label="Exportar CSV" className="boton-2 max-md:w-11 max-md:!p-0">
+                    <FileDown />
+                    <span className="hidden md:inline">Exportar CSV</span>
+                </button>
+            </Encabezado>
 
-                    <div className="flex items-center gap-2 md:gap-3 shrink-0">
-                        <button
-                            onClick={() => router.push('/solicitudes-clientes')}
-                            aria-label="Solicitudes de clientes"
-                            className="bg-gradient-to-r from-brand to-brand/80 text-white px-3 md:px-5 py-2.5 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-brand/20 hover:-translate-y-1 hover:shadow-xl hover:shadow-brand/40 transition-all flex items-center gap-2.5 group border border-white/10 overflow-hidden relative"
-                        >
-                            <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 -translate-x-full group-hover:animate-[shimmer_1.5s_infinite] pointer-events-none" />
-                            <Users className="w-4 h-4 transition-transform group-hover:scale-110" />
-                            <span className="hidden sm:inline">Solicitudes Clientes</span>
-                        </button>
-                        <button
-                            onClick={handleExportCSV}
-                            aria-label="Exportar CSV"
-                            className="bg-white/10 hover:bg-white/20 p-2.5 max-md:p-3.5 rounded-2xl transition-all flex items-center gap-2 text-xs font-black uppercase border border-white/5"
-                        >
-                            <FileDown className="w-4 h-4" />
-                            <span className="hidden md:inline">Exportar CSV</span>
-                        </button>
-                    </div>
-                </div>
-            </header>
-
-            <main className="max-w-7xl mx-auto p-4 md:p-8">
+            <main className="max-w-[1440px] mx-auto px-4 pb-8 pt-4 md:px-8 md:pt-5">
                 {/* Filters Section */}
-                <div key={filterKey} className="bg-white rounded-2xl md:rounded-[2rem] p-4 md:p-6 shadow-sm border border-slate-100 mb-5 md:mb-8">
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-6">
+                <div key={filterKey} className="mb-5 md:mb-6">
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-3 md:gap-x-3 md:gap-y-4 items-end">
                         {/* Search */}
-                        <div className="flex flex-col gap-2">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider ml-1">Búsqueda avanzada</label>
-                            <div className="relative group">
-                                <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-brand transition-colors" />
-                                <input
-                                    type="text"
-                                    placeholder="Cliente, cédula, celular, distribuidor, sala u obra..."
-                                    className="w-full bg-slate-50 border-none rounded-2xl py-3 pl-11 pr-4 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-brand/20 transition-all placeholder:text-slate-300"
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                />
-                            </div>
+                        <div className="campo busca md:col-span-2">
+                            <label htmlFor="sa-busca">Búsqueda avanzada</label>
+                            <Search aria-hidden />
+                            <input
+                                id="sa-busca"
+                                type="text"
+                                placeholder="Cliente, cédula, celular, distribuidor, sala u obra..."
+                                data-uso={!!searchTerm}
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                            />
                         </div>
 
                         <PanelFiltros
@@ -401,41 +342,19 @@ function ServiciosAbiertosContent() {
                             activos={[filterDateStart || filterDateEnd, filterStatus, filterTechnician, filterMacAdvisor, filterCoordinator, showUnassignedOnly].filter(Boolean).length}
                         >
                         {/* Date Range */}
-                        <div className="flex flex-col gap-2">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider ml-1">Fecha de creación</label>
-                            <div className="flex items-center gap-2">
-                                <div className="relative group flex-1">
-                                    <CalendarIcon className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                                    <input
-                                        type="date"
-                                        className="w-full bg-slate-50 border-none rounded-2xl py-3 pl-9 pr-2 text-[11px] font-bold text-slate-700 focus:ring-2 focus:ring-brand/20 transition-all"
-                                        value={filterDateStart}
-                                        onChange={(e) => setFilterDateStart(e.target.value)}
-                                        title="Fecha de inicio"
-                                    />
-                                </div>
-                                <span className="text-slate-300 font-bold">-</span>
-                                <div className="relative group flex-1">
-                                    <CalendarIcon className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                                    <input
-                                        type="date"
-                                        className="w-full bg-slate-50 border-none rounded-2xl py-3 pl-9 pr-2 text-[11px] font-bold text-slate-700 focus:ring-2 focus:ring-brand/20 transition-all"
-                                        value={filterDateEnd}
-                                        onChange={(e) => setFilterDateEnd(e.target.value)}
-                                        title="Fecha fin"
-                                    />
-                                </div>
+                        <div className="campo md:col-span-2">
+                            <label htmlFor="sa-desde">Fecha de creación</label>
+                            <div className="flex items-center gap-2 text-[var(--c-apagado)]">
+                                <input id="sa-desde" type="date" data-uso={!!filterDateStart} value={filterDateStart} onChange={(e) => setFilterDateStart(e.target.value)} title="Fecha de inicio" />
+                                <span>-</span>
+                                <input type="date" aria-label="Fecha fin" data-uso={!!filterDateEnd} value={filterDateEnd} onChange={(e) => setFilterDateEnd(e.target.value)} title="Fecha fin" />
                             </div>
                         </div>
 
                         {/* Status */}
-                        <div className="flex flex-col gap-2">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider ml-1">Estado agendamiento</label>
-                            <select
-                                className="w-full bg-slate-50 border-none rounded-2xl py-3 px-4 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-brand/20 transition-all appearance-none cursor-pointer"
-                                value={filterStatus}
-                                onChange={(e) => setFilterStatus(e.target.value)}
-                            >
+                        <div className="campo">
+                            <label htmlFor="sa-estado">Estado agendamiento</label>
+                            <select id="sa-estado" className="cursor-pointer" data-uso={!!filterStatus} value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
                                 <option value="">Todos los estados</option>
                                 <option value="Agendado">Agendado</option>
                                 <option value="Sin agendar">Sin agendar</option>
@@ -448,13 +367,9 @@ function ServiciosAbiertosContent() {
                         </div>
 
                         {/* Technician */}
-                        <div className="flex flex-col gap-2">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider ml-1">Filtrar por técnico</label>
-                            <select
-                                className="w-full bg-slate-50 border-none rounded-2xl py-3 px-4 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-brand/20 transition-all appearance-none cursor-pointer"
-                                value={filterTechnician}
-                                onChange={(e) => setFilterTechnician(e.target.value)}
-                            >
+                        <div className="campo">
+                            <label htmlFor="sa-tecnico">Filtrar por técnico</label>
+                            <select id="sa-tecnico" className="cursor-pointer" data-uso={!!filterTechnician} value={filterTechnician} onChange={(e) => setFilterTechnician(e.target.value)}>
                                 <option value="">Todos los técnicos</option>
                                 {technicians.map(tech => (
                                     <option key={tech.id} value={tech.display_name}>{tech.display_name}</option>
@@ -463,13 +378,9 @@ function ServiciosAbiertosContent() {
                         </div>
 
                         {/* MAC Advisor */}
-                        <div className="flex flex-col gap-2">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider ml-1">Filtrar por asesor MAC</label>
-                            <select
-                                className="w-full bg-slate-50 border-none rounded-2xl py-3 px-4 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-brand/20 transition-all appearance-none cursor-pointer"
-                                value={filterMacAdvisor}
-                                onChange={(e) => setFilterMacAdvisor(e.target.value)}
-                            >
+                        <div className="campo">
+                            <label htmlFor="sa-mac">Filtrar por asesor MAC</label>
+                            <select id="sa-mac" className="cursor-pointer" data-uso={!!filterMacAdvisor} value={filterMacAdvisor} onChange={(e) => setFilterMacAdvisor(e.target.value)}>
                                 <option value="">Todos los asesores MAC</option>
                                 {macAdvisors.map(mac => (
                                     <option key={mac.id} value={mac.id}>{mac.display_name}</option>
@@ -478,13 +389,9 @@ function ServiciosAbiertosContent() {
                         </div>
 
                         {/* Coordinator */}
-                        <div className="flex flex-col gap-2">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider ml-1">Filtrar por coordinadora</label>
-                            <select
-                                className="w-full bg-slate-50 border-none rounded-2xl py-3 px-4 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-brand/20 transition-all appearance-none cursor-pointer"
-                                value={filterCoordinator}
-                                onChange={(e) => setFilterCoordinator(e.target.value)}
-                            >
+                        <div className="campo">
+                            <label htmlFor="sa-coord">Filtrar por coordinadora</label>
+                            <select id="sa-coord" className="cursor-pointer" data-uso={!!filterCoordinator} value={filterCoordinator} onChange={(e) => setFilterCoordinator(e.target.value)}>
                                 <option value="">Todas las coordinadoras</option>
                                 {coordinators.map(nombre => (
                                     <option key={nombre} value={nombre}>{nombre}</option>
@@ -493,25 +400,20 @@ function ServiciosAbiertosContent() {
                         </div>
 
                         {/* Actions */}
-                        <div className="flex items-end gap-2">
-                            <button
-                                onClick={handleClearFilters}
-                                className="flex-1 bg-slate-50 hover:bg-slate-100 text-slate-400 hover:text-slate-600 rounded-2xl py-3 transition-all flex items-center justify-center gap-2 group"
-                            >
-                                <Eraser className="w-4 h-4 group-hover:rotate-12 transition-transform" />
-                                <span className="text-xs font-black uppercase">Limpiar</span>
+                        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 md:col-span-4">
+                            <button onClick={handleClearFilters} className="boton-2">
+                                <Eraser />
+                                Limpiar
                             </button>
-                            <div className="flex-[1.5] bg-slate-50 rounded-2xl p-1 flex items-center justify-between px-3 h-[44px]">
-                                <span className="text-[10px] font-black text-slate-400 uppercase">Garantías sin asignar</span>
+                            <div className="flex items-center gap-3">
                                 <button
                                     onClick={() => setShowUnassignedOnly(!showUnassignedOnly)}
                                     role="switch"
                                     aria-checked={showUnassignedOnly}
                                     aria-label="Ver solo garantías sin asignar"
-                                    className={`w-10 h-5 rounded-full transition-all relative ${showUnassignedOnly ? 'bg-brand' : 'bg-slate-200'}`}
-                                >
-                                    <div className={`w-3 h-3 bg-white rounded-full absolute top-1 transition-all ${showUnassignedOnly ? 'left-6' : 'left-1'}`} />
-                                </button>
+                                    className="interruptor"
+                                />
+                                <span className="text-[15px]">Garantías sin asignar</span>
                             </div>
                         </div>
                         </PanelFiltros>
@@ -519,44 +421,32 @@ function ServiciosAbiertosContent() {
                 </div>
 
                 {/* Results Summary & Legend */}
-                <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-3 md:mb-6 px-2 gap-4">
-                    <p className="text-sm text-slate-500 font-bold">
-                        Mostrando <span className="text-brand">{filteredServices.length}</span> de {services.length} servicios
+                <div className="flex flex-wrap items-center justify-between mb-3 md:mb-4 px-1 gap-x-7 gap-y-3">
+                    <p className="text-[15px] text-[var(--c-apagado)]">
+                        Mostrando <span className="font-medium text-[var(--c-tinta)]">{filteredServices.length}</span> de {services.length} servicios
                     </p>
 
-                    <div className="hidden md:flex flex-wrap items-center gap-4 bg-white/50 px-4 py-2 rounded-2xl border border-slate-100 shadow-sm">
-                        <StatusLegendItem color="#53B2EA" label="Agendado" />
-                        <StatusLegendItem color="#94A3B8" label="Sin agendar" />
-                        <StatusLegendItem color="#10B981" label="Terminado" />
-                        <StatusLegendItem color="#F59E0B" label="Con pendientes" />
-                        <StatusLegendItem color="#EF4444" label="Cancelado" />
-                        <StatusLegendItem color="#3C26F3" label="Preagendado" />
-                        <StatusLegendItem color="#5B693B" label="En progreso" />
+                    <div className="hidden md:flex flex-wrap items-center gap-x-5 gap-y-2">
+                        <StatusLegendItem color="var(--e-agendado)" label="Agendado" />
+                        <StatusLegendItem color="var(--e-sin)" label="Sin agendar" vacio />
+                        <StatusLegendItem color="var(--e-terminado)" label="Terminado" />
+                        <StatusLegendItem color="var(--e-pendientes)" label="Con pendientes" />
+                        <StatusLegendItem color="var(--e-cancelado)" label="Cancelado" />
+                        <StatusLegendItem color="var(--e-pre)" label="Preagendado" />
+                        <StatusLegendItem color="var(--e-progreso)" label="En progreso" />
                     </div>
                 </div>
 
                 {/* Services Grid */}
                 {filteredServices.length === 0 ? (
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="bg-white rounded-[2rem] p-12 text-center shadow-sm border border-slate-100"
-                    >
-                        <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <AlertCircle className="w-8 h-8 text-slate-300" />
-                        </div>
-                        <h3 className="text-xl font-black text-slate-800 uppercase mb-2">No se encontraron servicios</h3>
-                        <p className="text-slate-500 text-sm font-medium mb-6">Prueba ajustando los filtros o el término de búsqueda.</p>
-                        <button
-                            onClick={handleClearFilters}
-                            className="text-brand font-black uppercase text-xs hover:underline"
-                        >
-                            Ver todos los servicios
-                        </button>
-                    </motion.div>
+                    <div className="py-20 text-center">
+                        <h3 className="text-[26px] font-light">No se encontraron servicios</h3>
+                        <p className="mt-2 mb-6 text-[var(--c-apagado)]">Prueba ajustando los filtros o el término de búsqueda.</p>
+                        <button onClick={handleClearFilters} className="boton-2">Ver todos los servicios</button>
+                    </div>
                 ) : (
                     <div className="flex flex-col gap-6">
-                        <div className="grid grid-cols-1 gap-3 md:gap-2">
+                        <div className="grid grid-cols-1 gap-3">
                             <AnimatePresence mode='popLayout'>
                                 {filteredServices
                                     .slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
@@ -581,7 +471,7 @@ function ServiciosAbiertosContent() {
                                 <button
                                     onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                                     disabled={currentPage === 1}
-                                    className="px-4 py-2 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-50 transition-colors"
+                                    className="boton-2"
                                 >
                                     Anterior
                                 </button>
@@ -591,7 +481,7 @@ function ServiciosAbiertosContent() {
                                 <button
                                     onClick={() => setCurrentPage(p => Math.min(Math.ceil(filteredServices.length / itemsPerPage), p + 1))}
                                     disabled={currentPage >= Math.ceil(filteredServices.length / itemsPerPage)}
-                                    className="px-4 py-2 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-50 transition-colors"
+                                    className="boton-2"
                                 >
                                     Siguiente
                                 </button>
@@ -616,40 +506,33 @@ function ServiciosAbiertosContent() {
                             initial={{ opacity: 0, scale: 0.95, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                            className="bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl relative overflow-hidden flex flex-col"
+                            className="bg-white w-full max-w-md rounded-[1.75rem] relative overflow-hidden flex flex-col"
                         >
-                            <div className="p-8 pb-4">
-                                <div className="flex items-center gap-3 mb-2">
-                                    <div className="w-10 h-10 bg-indigo-50 rounded-2xl flex items-center justify-center">
-                                        <Users className="w-5 h-5 text-indigo-600" />
-                                    </div>
-                                    <div>
-                                        <h2 className="text-xl font-black text-slate-800 uppercase tracking-tight">Asignar Asesor MAC</h2>
-                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{assigningMacService.consecutivo}</p>
-                                    </div>
-                                </div>
-                                <p className="text-sm text-slate-500 font-medium leading-relaxed">
+                            <div className="p-7 pb-3">
+                                <h2 className="text-2xl font-normal">Asignar Asesor MAC</h2>
+                                <p className="text-[15px] text-[var(--c-apagado)]">{assigningMacService.consecutivo}</p>
+                                <p className="mt-3 text-[15px] text-[var(--c-apagado)] leading-relaxed">
                                     Selecciona un asesor para el seguimiento de esta garantía.
                                 </p>
                             </div>
 
-                            <div className="flex-1 overflow-y-auto max-h-[400px] p-4 flex flex-col gap-2">
+                            <div className="flex-1 overflow-y-auto max-h-[400px] px-4 flex flex-col gap-1 custom-scrollbar">
                                 {macAdvisors.map(mac => (
                                     <button
                                         key={mac.id}
                                         onClick={() => handleAssignMac(mac.id, mac.display_name)}
                                         disabled={isUpdatingMac}
-                                        className="flex items-center gap-4 p-4 rounded-3xl hover:bg-slate-50 transition-all border border-transparent hover:border-slate-100 group text-left"
+                                        className="flex items-center gap-4 p-2.5 rounded-2xl group text-left"
                                     >
-                                        <div className="w-12 h-12 bg-slate-100 rounded-2xl overflow-hidden shadow-inner shrink-0">
+                                        <div className="w-11 h-11 bg-slate-100 rounded-full overflow-hidden shrink-0">
                                             <img 
                                                 src={mac.url_foto || 'https://lnphhmowklqiomownurw.supabase.co/storage/v1/object/public/publico/fotos/withoutphoto.png'} 
-                                                className="w-full h-full object-cover group-hover:scale-110 transition-transform" 
+                                                className="w-full h-full object-cover" alt="" 
                                             />
                                         </div>
                                         <div className="flex-1">
-                                            <p className="text-sm font-black text-slate-700 leading-tight">{mac.display_name}</p>
-                                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{mac.rol || 'Asesor MAC'}</p>
+                                            <p className="text-base font-medium leading-tight">{mac.display_name}</p>
+                                            <p className="text-sm text-[var(--c-apagado)] uppercase">{(mac.rol || 'Asesor MAC').replace(/_/g, ' ')}</p>
                                         </div>
                                         <ChevronRight className="w-4 h-4 text-slate-200 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all" />
                                     </button>
@@ -661,11 +544,8 @@ function ServiciosAbiertosContent() {
                                 )}
                             </div>
 
-                            <div className="p-6 bg-slate-50 flex items-center justify-center">
-                                <button
-                                    onClick={() => setAssigningMacService(null)}
-                                    className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] hover:text-slate-600 transition-colors"
-                                >
+                            <div className="p-6">
+                                <button onClick={() => setAssigningMacService(null)} className="boton-2 w-full">
                                     Cancelar operación
                                 </button>
                             </div>
@@ -678,6 +558,7 @@ function ServiciosAbiertosContent() {
                 isOpen={!!closingService}
                 onClose={() => setClosingService(null)}
                 onSuccess={() => {
+                    chispas(document.querySelector(`[data-servicio="${closingService.id}"]`));
                     // Update local state to remove closed service
                     setServices(prev => prev.filter(s => s.id !== closingService.id));
                     setClosingService(null);
@@ -695,11 +576,10 @@ function ServiciosAbiertosContent() {
     );
 }
 
-function StatusLegendItem({ color, label }: { color: string, label: string }) {
+function StatusLegendItem({ color, label, vacio }: { color: string, label: string, vacio?: boolean }) {
     return (
-        <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-sm shadow-sm" style={{ backgroundColor: color }} />
-            <span className="text-[10px] font-bold text-slate-600 uppercase tracking-tight">{label}</span>
-        </div>
+        <span className={`estado-luz text-sm text-[var(--c-apagado)] ${vacio ? 'vacio' : ''}`} style={{ '--e': color } as React.CSSProperties}>
+            {label}
+        </span>
     );
 }

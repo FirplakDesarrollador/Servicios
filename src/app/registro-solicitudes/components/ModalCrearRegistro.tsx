@@ -333,7 +333,7 @@ export default function ModalCrearRegistro({
         onAddClick: () => void
     ) => (
         <div className="p-5 rounded-[1.5rem] border border-[var(--c-linea)] bg-[var(--c-crema-sup)]/20 hover:border-[var(--c-oliva-texto)]/30 transition-colors">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <div className="flex items-center gap-2">
                     <div className="p-2 rounded-xl bg-white border border-[var(--c-linea)] text-[var(--c-oliva-texto)] shadow-sm">
                         {icon}
@@ -343,7 +343,7 @@ export default function ModalCrearRegistro({
                 <button
                     type="button"
                     onClick={onAddClick}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-all bg-white text-[var(--c-tinta)]/80 border border-[var(--c-linea)] hover:bg-[var(--c-crema-sup)]/50 hover:text-[var(--c-navy-texto)] shadow-sm"
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all bg-white text-[var(--c-tinta)]/80 border border-[var(--c-linea)] hover:bg-[var(--c-crema-sup)]/50 hover:text-[var(--c-navy-texto)] shadow-sm"
                 >
                     <Plus className="w-4 h-4" />
                     Añadir Producto
@@ -788,7 +788,7 @@ export default function ModalCrearRegistro({
                     </div>
 
                     {/* Footer Actions */}
-                    <div className="p-4 sm:p-6 bg-[var(--c-crema-sup)] border-t border-[var(--c-linea)] flex items-center justify-end gap-3 shrink-0">
+                    <div className="p-4 sm:p-6 bg-[var(--c-crema-sup)] border-t border-[var(--c-linea)] flex flex-wrap items-center justify-end [&>button]:whitespace-nowrap gap-3 shrink-0">
                         <button
                             onClick={() => { if (!initialData) borrador.olvidar(); onClose(); }}
                             className="px-4 sm:px-6 py-2.5 rounded-lg font-bold text-sm text-[var(--c-tinta)]/80 hover:bg-[var(--c-navy)]/10 hover:text-[var(--c-navy-texto)] transition-colors"

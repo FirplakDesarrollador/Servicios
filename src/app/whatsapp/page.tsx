@@ -13,6 +13,7 @@ import { getNextAssignedAsesor } from '@/lib/whatsappAssignment';
 import { apodoAsesor } from '@/lib/apodoAsesor';
 import { claveDia, fechaChat, separadorDia } from '@/lib/fechaChat';
 import { motivoFallaWhatsapp } from '@/lib/motivoFallaWhatsapp';
+import { CargaEnLinea, CasitaGrande, CasitaMini } from '@/components/casita/Casita';
 
 // Estilos de los botones de la barra de mensaje: iconos secundarios y botón principal (enviar / grabar)
 const composerIconBtn = 'w-10 h-10 shrink-0 flex items-center justify-center rounded-xl text-stone-400 hover:text-brand hover:bg-cream-light transition-colors';
@@ -934,9 +935,9 @@ export default function WhatsAppPage() {
           >
             <ArrowLeft className="w-5 h-5" strokeWidth={1.75} />
           </button>
-          <div className="flex-1 min-w-0 flex flex-col justify-center">
-            <img src="/logo-firplak-wordmark.png" alt="FIRPLAK" className="h-[15px] w-auto self-start" />
-            <span className="text-[11px] font-medium tracking-[0.18em] uppercase text-brand-light mt-1">WhatsApp</span>
+          <div className="flex-1 min-w-0 flex items-center gap-1.5">
+            <CasitaMini />
+            <h1 className="text-[1.375rem] leading-tight truncate">WhatsApp</h1>
           </div>
           <button onClick={() => abrirPlantilla(null)} className={headerIconBtn} title="Nueva conversación">
             <MessageSquarePlus className="w-5 h-5" strokeWidth={1.75} />
@@ -1091,9 +1092,7 @@ export default function WhatsAppPage() {
         {/* Chat list */}
         <div className="flex-1 overflow-y-auto py-1.5 custom-scrollbar">
           {loading ? (
-            <div className="flex justify-center items-center h-32">
-              <div className="w-6 h-6 rounded-full border-2 border-brand border-t-transparent animate-spin"></div>
-            </div>
+            <CargaEnLinea />
           ) : filteredChats.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full py-16 px-6 text-center">
               <Search className="w-6 h-6 text-stone-300 mb-3" strokeWidth={1.5} />
@@ -1699,12 +1698,9 @@ export default function WhatsAppPage() {
           </>
         ) : (
           <div className="flex-1 flex items-center justify-center bg-cream-light">
-            <div className="text-center px-8 max-w-sm">
-              <img src="/logo-firplak.png" alt="FIRPLAK inspirando hogares" className="w-56 h-auto mx-auto mb-10 opacity-90" />
-              <div className="w-14 h-14 rounded-2xl bg-white border border-border flex items-center justify-center mx-auto mb-5">
-                <MessageSquarePlus className="w-6 h-6 text-brand-light" strokeWidth={1.5} />
-              </div>
-              <h2 className="text-lg font-semibold text-brand-dark mb-2">Selecciona una conversación</h2>
+            <div className="text-center px-8 w-full max-w-md">
+              <CasitaGrande className="h-[min(26rem,48vh)] w-full" escala={.7} centro={.5} />
+              <h2 className="text-[1.625rem] font-light text-brand-dark mb-2">Selecciona una conversación</h2>
               <p className="text-stone-500 text-sm leading-relaxed">
                 Elige un chat de la lista o inicia uno nuevo con el botón de nueva conversación.
               </p>
@@ -1803,7 +1799,7 @@ export default function WhatsAppPage() {
               className="w-full px-3.5 h-10 rounded-lg border border-border bg-cream-light text-sm text-brand-dark outline-none focus:border-brand-light focus:bg-white transition-colors"
             />
             <p className="text-[11px] text-stone-400 mt-1.5">Déjalo vacío y guarda para quitar el nombre guardado.</p>
-            <div className="flex justify-end gap-2 mt-6">
+            <div className="flex flex-wrap items-center justify-end [&>button]:whitespace-nowrap gap-2 mt-6">
               <button type="button" onClick={() => setContactEditor(null)} className="h-9 px-4 rounded-lg text-sm font-medium text-stone-600 hover:bg-cream-light transition-colors">
                 Cancelar
               </button>

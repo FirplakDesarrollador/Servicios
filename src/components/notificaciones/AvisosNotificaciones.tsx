@@ -37,13 +37,13 @@ export default function AvisosNotificaciones() {
                     </>
                 );
                 return (
-                    <div key={clave} className="pointer-events-auto flex items-start gap-1 rounded-xl border border-[var(--c-linea)] bg-[rgb(var(--sup))] p-3 pr-1.5 text-[var(--c-tinta)] shadow-xl">
+                    <div key={clave} className="pointer-events-auto flex items-start gap-1 rounded-2xl border border-[var(--c-linea)] bg-[rgb(var(--sup))] p-3 pr-1.5 text-[var(--c-tinta)] shadow-xl">
                         {enlace ? (
                             <a href={enlace} target="_blank" rel="noopener" onClick={() => { marcarLeida(n.id); quitarAviso(clave); }} className="min-w-0 flex-1">{texto}</a>
                         ) : (
                             <div className="min-w-0 flex-1">{texto}</div>
                         )}
-                        <button type="button" onClick={() => quitarAviso(clave)} aria-label="Cerrar aviso" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--c-apagado)] hover:bg-[var(--c-suave)]">
+                        <button type="button" onClick={() => quitarAviso(clave)} aria-label="Cerrar aviso" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--c-apagado)] hover:text-[var(--luz-viva)]">
                             <X className="h-4 w-4" aria-hidden />
                         </button>
                     </div>

@@ -178,13 +178,13 @@ export default function AsesoresModal({ isOpen, onClose, onAsesoresChanged }: As
               </div>
             )}
 
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <input
                 type="text"
                 placeholder="O escribe el nombre del asesor..."
                 value={newNombre}
                 onChange={(e) => setNewNombre(e.target.value)}
-                className="flex-1 px-4 py-2.5 text-xs bg-white border border-border rounded-xl outline-none focus:border-brand-light transition-all text-brand-dark placeholder:text-stone-400 font-medium"
+                className="flex-1 min-w-[11rem] px-4 py-2.5 text-xs bg-white border border-border rounded-xl outline-none focus:border-brand-light transition-all text-brand-dark placeholder:text-stone-400 font-medium"
               />
               <button
                 type="submit"

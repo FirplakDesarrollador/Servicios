@@ -194,7 +194,7 @@ export default function NewMessageModal({ isOpen, onClose, onSubmit, telefonoIni
           </div>
 
           {/* Actions: fijas abajo, siempre visibles */}
-          <div className="shrink-0 px-6 py-4 flex items-center justify-end gap-3 border-t border-border bg-white">
+          <div className="shrink-0 px-6 py-4 flex flex-wrap items-center justify-end [&>button]:whitespace-nowrap gap-3 border-t border-border bg-white">
             <button
               type="button"
               onClick={onClose}

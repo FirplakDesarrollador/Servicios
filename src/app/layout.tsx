@@ -7,6 +7,7 @@ import GuardaSesion from "@/components/GuardaSesion";
 import NavMovil from "@/components/NavMovil";
 import EstadoConexion from "@/components/EstadoConexion";
 import TablasMovil from "@/components/TablasMovil";
+import LuzCursor from "@/components/LuzCursor";
 import AvisosNotificaciones from "@/components/notificaciones/AvisosNotificaciones";
 
 const outfit = Outfit({
@@ -66,13 +67,14 @@ export default function RootLayout({
       <body
         className={`${outfit.variable} ${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <div className="fondo-liquido" aria-hidden="true"><span /><span /><span /><span /></div>
+        <div className="fondo-luz" aria-hidden="true" />
         <GuardaSesion>{children}</GuardaSesion>
         <NavMovil />
         <AparienciaFlotante />
         <EstadoConexion />
         <AvisosNotificaciones />
         <TablasMovil />
+        <LuzCursor />
         <VersionNueva />
       </body>
     </html>

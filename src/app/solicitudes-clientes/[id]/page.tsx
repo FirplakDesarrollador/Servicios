@@ -3,24 +3,9 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import {
-    ArrowLeft,
-    Loader2,
-    AlertCircle,
-    FileText,
-    Calendar,
-    User,
-    MapPin,
-    Package,
-    Mail,
-    Phone,
-    DollarSign,
-    CreditCard,
-    ExternalLink,
-    Image as ImageIcon,
-    UserPlus,
-    PlusCircle
-} from 'lucide-react';
+import { AlertCircle, FileText, Calendar, User, MapPin, Package, Mail, Phone, DollarSign, CreditCard, ExternalLink, Image as ImageIcon, UserPlus, PlusCircle } from 'lucide-react';
+import Encabezado from '@/components/Encabezado';
+import { CargaCasita } from '@/components/casita/Casita';
 import { InfoField, InfoSection } from '@/components/InfoField';
 import { motion, AnimatePresence } from 'framer-motion';
 import ModalCrearClienteFinal from '@/components/base-de-datos/ModalCrearClienteFinal';
@@ -88,12 +73,7 @@ export default function DetalleSolicitudClientePage() {
     };
 
     if (loading) {
-        return (
-            <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-4">
-                <Loader2 className="w-10 h-10 text-brand animate-spin" />
-                <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px]">Cargando detalle...</p>
-            </div>
-        );
+        return <CargaCasita texto="Cargando detalle..." />;
     }
 
     if (!solicitud) {
@@ -163,29 +143,14 @@ export default function DetalleSolicitudClientePage() {
     return (
         <div className="min-h-screen bg-slate-50">
             {/* Header */}
-            <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
-                <div className="max-w-4xl mx-auto px-4 h-[60px] flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <button aria-label="Volver"
-                            onClick={() => router.push('/solicitudes-clientes')}
-                            className="p-2 hover:bg-slate-100 rounded-full transition-colors active:scale-90"
-                        >
-                            <ArrowLeft className="w-6 h-6 text-slate-600" />
-                        </button>
-                        <div>
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block leading-none mb-1">
-                                Solicitud Cliente Final
-                            </span>
-                            <h1 className="text-lg font-black text-brand leading-none">
-                                Detalle de Solicitud #{solicitud.id}
-                            </h1>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Navigation Tabs */}
-                <div className="max-w-4xl mx-auto px-4">
-                    <div className="flex gap-8 overflow-x-auto scrollbar-hide">
+            <Encabezado
+                titulo={<>Detalle de Solicitud #{solicitud.id}</>}
+                detalle="Solicitud Cliente Final"
+                volver={() => router.push('/solicitudes-clientes')}
+                etiquetaVolver="Volver"
+                interior="max-w-4xl mx-auto px-3 md:px-4"
+                pestanas={
+                    <div className="pestanas max-w-4xl mx-auto px-3 md:px-4 scrollbar-hide" role="tablist">
                         {tabs.map((tab) => {
                             const Icon = tab.icon;
                             const isActive = activeTab === tab.id;
@@ -193,21 +158,18 @@ export default function DetalleSolicitudClientePage() {
                                 <button
                                     key={tab.id}
                                     onClick={() => setActiveTab(tab.id)}
-                                    className={`
-                                        flex items-center gap-2 py-4 text-xs font-bold uppercase tracking-widest border-b-2 transition-all whitespace-nowrap
-                                        ${isActive 
-                                            ? 'border-brand text-brand' 
-                                            : 'border-transparent text-slate-400 hover:text-slate-600 hover:border-slate-300'}
-                                    `}
+                                    role="tab"
+                                aria-selected={isActive}
+                                className="pestana"
                                 >
-                                    <Icon className="w-4 h-4" />
+                                    <Icon aria-hidden />
                                     {tab.label}
                                 </button>
                             );
                         })}
                     </div>
-                </div>
-            </header>
+                }
+            />
 
             <main className="max-w-4xl mx-auto p-4 md:p-6 pb-20">
                 <AnimatePresence mode="wait">

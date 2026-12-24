@@ -3,24 +3,9 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { 
-    ArrowLeft, 
-    RefreshCw, 
-    Search, 
-    Plus, 
-    Building2, 
-    Users as UsersIcon, 
-    Warehouse, 
-    UserCheck,
-    Loader2,
-    Database,
-    MapPin,
-    Calendar,
-    Hash,
-    MoreHorizontal,
-    Pencil,
-    Globe
-} from 'lucide-react';
+import { RefreshCw, Search, Plus, Building2, Users as UsersIcon, Warehouse, UserCheck, Loader2, MapPin, Calendar, Hash, MoreHorizontal, Pencil, Globe } from 'lucide-react';
+import Encabezado from '@/components/Encabezado';
+import { CargaCasita } from '@/components/casita/Casita';
 import { motion, AnimatePresence } from 'framer-motion';
 import ModalCrearCiudad from '@/components/base-de-datos/ModalCrearCiudad';
 import ModalCrearCliente from '@/components/base-de-datos/ModalCrearCliente';
@@ -270,51 +255,20 @@ export default function BaseDatosPage() {
     ];
 
     if (loading) {
-        return (
-            <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-4">
-                <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{ repeat: Infinity, duration: 2, ease: "linear" }}
-                    className="relative w-16 h-16"
-                >
-                    <div className="absolute inset-0 border-4 border-brand/20 rounded-full" />
-                    <div className="absolute inset-0 border-4 border-brand border-t-transparent rounded-full" />
-                </motion.div>
-                <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px]">Cargando Base de Datos...</p>
-            </div>
-        );
+        return <CargaCasita texto="Cargando Base de Datos..." />;
     }
 
     return (
         <div className="min-h-screen bg-[var(--c-suave)]">
             {/* Header Premium */}
-            <header className="fixed top-0 left-0 w-full bg-slate-900 text-white z-50 h-[3.25rem] flex items-center px-3 md:px-6 shadow-xl border-b border-white/5">
-                <button 
-                    onClick={() => router.push('/')} 
-                    aria-label="Volver al inicio"
-                    className="mr-2 md:mr-4 p-2 bg-white/5 hover:bg-brand rounded-xl transition-all active:scale-90"
-                >
-                    <ArrowLeft className="w-4 h-4" />
-                </button>
-                <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 bg-brand rounded-lg flex items-center justify-center shadow-md shadow-brand/20">
-                        <Database className="w-4 h-4 text-white" />
-                    </div>
-                    <div>
-                        <h1 className="font-black text-sm tracking-tight uppercase leading-none">Base de Datos</h1>
-                        <p className="text-[9px] text-white/50 font-bold uppercase tracking-widest mt-0.5">Administración Central</p>
-                    </div>
+            <Encabezado titulo="Base de Datos" detalle="Administración Central" volver={() => router.push('/')} interior="max-w-[1600px] mx-auto px-3 md:px-6">
+                <div className="hidden sm:block text-right text-sm leading-tight">
+                    <span className="block text-[var(--c-apagado)]">Rol Actual</span>
+                    <span className="uppercase">{userRole?.replace(/_/g, ' ')}</span>
                 </div>
+            </Encabezado>
 
-                <div className="ml-auto hidden sm:flex items-center gap-3 text-white/40">
-                    <div className="flex flex-col items-end">
-                        <span className="text-[9px] font-black uppercase tracking-widest leading-none">Rol Actual</span>
-                        <span className="text-[11px] text-brand font-bold uppercase tracking-tight">{userRole}</span>
-                    </div>
-                </div>
-            </header>
-
-            <main className="pt-16 px-3 md:px-6 max-w-[1600px] mx-auto pb-16">
+            <main className="pt-4 px-3 md:px-6 max-w-[1600px] mx-auto pb-16">
                 {/* Search & Actions Bar */}
                 <div className="flex flex-col md:flex-row gap-4 mb-4 items-end justify-between bg-white p-4 rounded-2xl shadow-sm border border-slate-200/50">
                     <div className="w-full md:max-w-md space-y-1">

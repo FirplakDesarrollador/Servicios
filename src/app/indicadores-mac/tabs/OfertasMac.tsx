@@ -1,6 +1,7 @@
 'use client';
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircleIcon, FilterIcon, Loader2Icon, MailIcon, RefreshCwIcon, XIcon } from 'lucide-react';
+import { CargaEnLinea } from '@/components/casita/Casita';
 import { Bar, CartesianGrid, Cell, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { fetchConSesion } from '@/lib/fetchConSesion';
 import { supabase } from '@/lib/supabase';
@@ -378,9 +379,7 @@ export default function OfertasMac() {
             )}
 
             {ofertas === null && !error ? (
-                <div className="flex items-center justify-center gap-2 py-20 text-sm text-stone-500">
-                    <Loader2Icon className="w-5 h-5 animate-spin" /> Leyendo ofertas de venta de SAP…
-                </div>
+                <CargaEnLinea texto="Leyendo ofertas de venta de SAP…" />
             ) : ofertas !== null && (
                 <>
                     {campoEstado === null && (
@@ -462,7 +461,7 @@ export default function OfertasMac() {
                                     <YAxis yAxisId="n" allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--c-apagado)' }} axisLine={false} tickLine={false} />
                                     <YAxis yAxisId="v" orientation="right" tickFormatter={dineroCorto} tick={{ fontSize: 11, fill: 'var(--c-apagado)' }} axisLine={false} tickLine={false} />
                                     <Tooltip
-                                        contentStyle={{ borderRadius: 12, border: '1px solid #e8e2d5', fontSize: 12 }}
+                                        contentStyle={{ borderRadius: 12, border: '1px solid var(--c-linea)', fontSize: 12 }}
                                         formatter={(v: any, name: any) => (name === 'Valor antes de IVA' ? dinero(Number(v)) : v)}
                                     />
                                     <Legend wrapperStyle={{ fontSize: 11 }} />
@@ -502,9 +501,7 @@ export default function OfertasMac() {
                                 <AlertCircleIcon className="w-4 h-4 flex-shrink-0" /> No se pudieron leer los tiempos de SAP: {errorTiempos}
                             </div>
                         ) : tiemposOf === null ? (
-                            <div className="flex items-center justify-center gap-2 py-10 text-sm text-stone-500">
-                                <Loader2Icon className="w-5 h-5 animate-spin" /> Leyendo cambios de estado de SAP…
-                            </div>
+                            <CargaEnLinea texto="Leyendo cambios de estado de SAP…" />
                         ) : (
                             <>
                                 <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-3">
@@ -532,7 +529,7 @@ export default function OfertasMac() {
                                             <YAxis yAxisId="n" allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--c-apagado)' }} axisLine={false} tickLine={false} />
                                             <YAxis yAxisId="h" orientation="right" tickFormatter={(v: number) => `${v} h`} tick={{ fontSize: 11, fill: 'var(--c-apagado)' }} axisLine={false} tickLine={false} />
                                             <Tooltip
-                                                contentStyle={{ borderRadius: 12, border: '1px solid #e8e2d5', fontSize: 12 }}
+                                                contentStyle={{ borderRadius: 12, border: '1px solid var(--c-linea)', fontSize: 12 }}
                                                 formatter={(v: any, name: any) => (name === 'Mediana (horas)' ? formatoHoras(v === null ? null : Number(v)) : `${v} órdenes`)}
                                             />
                                             <Legend wrapperStyle={{ fontSize: 11 }} itemSorter={null} />

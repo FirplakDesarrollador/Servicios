@@ -161,7 +161,7 @@ export default function FechaProductoCard({ titulo, campo, color, data, filterKe
                             <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--c-linea)" />
                             <XAxis type="number" allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'var(--c-apagado)' }} />
                             <YAxis type="category" dataKey="nombre" width={112} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: 'var(--c-tinta)', fontWeight: 600 }} />
-                            <Tooltip cursor={{ fill: '#faf8f4' }} contentStyle={{ borderRadius: 12, border: '1px solid #e8e2d5', fontSize: 12 }} formatter={(v: any) => [v, etiquetaMedida]} />
+                            <Tooltip cursor={{ fill: 'var(--cursor-grafica)' }} contentStyle={{ borderRadius: 12, border: '1px solid var(--c-linea)', fontSize: 12 }} formatter={(v: any) => [v, etiquetaMedida]} />
                             <Bar isAnimationActive={false} dataKey={medida} radius={[0, 6, 6, 0]} maxBarSize={30} onClick={alClic} className="cursor-pointer">
                                 {datos.map((d) => <Cell key={d.valor} fill={colorBarra(d)} fillOpacity={opacidad(d)} />)}
                                 <LabelList dataKey={medida} position="right" style={{ fill: 'var(--c-tinta)', fontSize: 12, fontWeight: 700 }} />
@@ -176,7 +176,7 @@ export default function FechaProductoCard({ titulo, campo, color, data, filterKe
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--c-linea)" />
                             <XAxis dataKey="nombre" interval={0} axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: 'var(--c-apagado)' }} />
                             <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'var(--c-apagado)' }} />
-                            <Tooltip cursor={{ fill: '#faf8f4' }} contentStyle={{ borderRadius: 12, border: '1px solid #e8e2d5', fontSize: 12 }} formatter={(v: any) => [v, etiquetaMedida]} />
+                            <Tooltip cursor={{ fill: 'var(--cursor-grafica)' }} contentStyle={{ borderRadius: 12, border: '1px solid var(--c-linea)', fontSize: 12 }} formatter={(v: any) => [v, etiquetaMedida]} />
                             <Bar isAnimationActive={false} dataKey={medida} radius={[6, 6, 0, 0]} maxBarSize={34} onClick={alClic} className="cursor-pointer">
                                 {datos.map((d) => <Cell key={d.valor} fill={colorBarra(d)} fillOpacity={opacidad(d)} />)}
                                 <LabelList dataKey={medida} position="top" style={{ fill: 'var(--c-tinta)', fontSize: 11, fontWeight: 700 }} formatter={(v: any) => (v ? v : '')} />

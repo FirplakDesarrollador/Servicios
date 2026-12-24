@@ -10,14 +10,14 @@ interface Props {
 
 export default function EventCard({ visita, onClick }: Props) {
     const getEventTypeColor = () => {
-        if (!visita.estado) return 'bg-slate-100 border-slate-300 text-slate-600 opacity-70 grayscale'
+        if (!visita.estado) return 'bg-slate-100 border-slate-300 text-slate-600'
         if (visita.personal) return 'bg-purple-100 border-purple-300 text-purple-800'
         if (visita.recurrente) return 'bg-blue-100 border-blue-300 text-blue-800'
         return 'bg-emerald-100 border-emerald-300 text-emerald-800'
     }
 
     const getEventTypeBadge = () => {
-        if (!visita.estado) return { icon: Calendar, label: 'Cancelada', color: 'bg-slate-500' }
+        if (!visita.estado) return { icon: Calendar, label: 'Cancelada', color: 'bg-brand' }
         if (visita.personal) return { icon: User, label: 'Personal', color: 'bg-purple-500' }
         if (visita.recurrente) return { icon: Repeat, label: 'Recurrente', color: 'bg-blue-500' }
         return { icon: Calendar, label: 'Evento', color: 'bg-emerald-500' }

@@ -145,14 +145,14 @@ export function ComparacionResumen({ actual, anterior, opciones, comparaCon, onC
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-4">
                     {resumen.map((seccion) => (
                         <section key={seccion.titulo} className="min-w-0">
-                            <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#d3b99f] mb-1.5">{seccion.titulo}</h3>
+                            <h3 className="text-[11px] font-bold uppercase tracking-wider text-white/70 mb-1.5">{seccion.titulo}</h3>
                             <ul className="space-y-1.5">
                                 {seccion.lineas.map((linea) => <li key={linea} className="text-[13px] leading-relaxed text-white/90">{linea}</li>)}
                             </ul>
                         </section>
                     ))}
                 </div>
-                <p className="mt-4 pt-3 border-t border-white/10 text-[10px] text-white/50">
+                <p className="mt-4 pt-3 border-t border-white/10 text-[10px] text-white/80">
                     Lectura automática de los registros y comentarios: indica concentración y correlación, no causa raíz confirmada.
                 </p>
             </div>
@@ -237,7 +237,7 @@ export function DecisionesRecomendadas({ decisiones, registros, onAddQRR }: {
                                                 {d.prioridad === 'inmediato' && (
                                                     <button
                                                         onClick={() => handleOpenQRR(d)}
-                                                        className="flex items-center gap-1 px-2 py-1 text-[10px] font-bold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors shadow-sm cursor-pointer"
+                                                        className="flex shrink-0 items-center gap-1 whitespace-nowrap px-2 py-1 text-[10px] font-bold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors shadow-sm cursor-pointer"
                                                         title="Abrir QRR con los datos, comentarios y fotos de este problema"
                                                     >
                                                         <PlusCircleIcon className="w-3 h-3" />
@@ -247,7 +247,7 @@ export function DecisionesRecomendadas({ decisiones, registros, onAddQRR }: {
                                                 {d.radicadosIds.length > 0 && (
                                                     <button
                                                         onClick={() => setShowRecords(d.radicadosIds)}
-                                                        className="flex items-center gap-1 px-2 py-1 text-[10px] font-bold text-[var(--c-navy-texto)] bg-stone-100 hover:bg-stone-200 rounded-lg transition-colors cursor-pointer"
+                                                        className="flex shrink-0 items-center gap-1 whitespace-nowrap px-2 py-1 text-[10px] font-bold text-[var(--c-navy-texto)] bg-stone-100 hover:bg-stone-200 rounded-lg transition-colors cursor-pointer"
                                                         title="Ver radicados asociados"
                                                     >
                                                         <EyeIcon className="w-3 h-3" />

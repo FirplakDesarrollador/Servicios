@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowLeft, Users, Check, ChevronDown, User as UserIcon, Calendar as CalendarIcon } from 'lucide-react'
+import { CargaCasita, CasitaMini, CargaEnLinea, CasitaGrande } from '@/components/casita/Casita';
 import { useRouter } from 'next/navigation'
 import { format, startOfWeek, addDays, subDays } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -220,29 +221,26 @@ export default function AgendaTecnicosPage() {
     )
 
     if (loading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-[var(--c-suave)]">
-                <div className="w-12 h-12 border-4 border-[var(--c-navy-texto)]/20 border-t-[#254153] rounded-full animate-spin"></div>
-            </div>
-        )
+        return <CargaCasita />;
     }
 
     return (
         <div className="min-h-screen bg-[var(--c-suave)] pb-20">
             {/* 1. Header Integrado con Glassmorphism */}
-            <div className="sticky top-0 z-40 bg-[var(--c-suave)]/80 backdrop-blur-xl border-b border-slate-200/50 shadow-sm">
-                <div className="max-w-5xl mx-auto px-4 py-2 md:py-4 lg:py-6 flex flex-col md:flex-row md:items-center justify-between gap-2 md:gap-4">
-                    <div className="flex items-center gap-4">
+            <div className="encabezado sticky top-0 z-40">
+                <div className="max-w-5xl mx-auto px-4 py-2 md:py-3 flex flex-col md:flex-row md:items-center justify-between gap-2 md:gap-4">
+                    <div className="flex items-center gap-2">
                         <button
                             onClick={() => router.push('/')}
                             aria-label="Volver al inicio"
-                            className="w-10 h-10 bg-white rounded-full shadow-sm border border-slate-200 flex items-center justify-center hover:bg-slate-50 hover:scale-105 transition-all text-slate-600"
+                            className="regresar rounded-full"
                         >
                             <ArrowLeft className="w-5 h-5" />
                         </button>
+                        <CasitaMini />
                         <div>
-                            <h1 className="text-2xl font-black text-[var(--c-navy-texto)] tracking-tight leading-none">Agenda Técnicos</h1>
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Visión General</p>
+                            <h1>Agenda Técnicos</h1>
+                            <p className="text-sm text-[var(--c-apagado)]">Visión General</p>
                         </div>
                     </div>
 
@@ -321,11 +319,9 @@ export default function AgendaTecnicosPage() {
                     <motion.div 
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        className="py-24 text-center max-w-sm mx-auto"
+                        className="pb-24 text-center max-w-sm mx-auto"
                     >
-                        <div className="w-24 h-24 bg-white shadow-sm border border-slate-100 rounded-[2rem] rotate-12 flex items-center justify-center mx-auto mb-8">
-                            <Users className="w-10 h-10 text-slate-300 -rotate-12" />
-                        </div>
+                        <CasitaGrande className="h-[min(22rem,40vh)] w-full" escala={.7} centro={.5} />
                         <h3 className="text-2xl font-black text-slate-800 tracking-tight mb-3">Agenda Vacía</h3>
                         <p className="text-slate-500 font-medium text-sm">Usa el selector superior para elegir a un miembro del equipo y explorar su disponibilidad.</p>
                     </motion.div>
@@ -346,10 +342,7 @@ export default function AgendaTecnicosPage() {
                         </div>
 
                         {loadingVisitas ? (
-                            <div className="flex flex-col items-center justify-center py-20 gap-4">
-                                <div className="w-10 h-10 border-4 border-slate-200 border-t-brand rounded-full animate-spin" />
-                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Sincronizando agenda...</p>
-                            </div>
+                            <CargaEnLinea texto="Sincronizando agenda..." />
                         ) : selectedDateEvents.length === 0 ? (
                             <div className="ml-4 pl-8 py-10 border-l-2 border-dashed border-slate-200 relative">
                                 <div className="absolute left-[-9px] top-1/2 -translate-y-1/2 w-4 h-4 bg-slate-100 border-2 border-slate-300 rounded-full" />

@@ -3,13 +3,15 @@
 import { useEffect, useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
-import { ArrowLeft, Save, ShoppingCart, Image as ImageIcon, Camera, Share2, Briefcase, Trash2 } from 'lucide-react'
+import { Save, ShoppingCart, Image as ImageIcon, Camera, Share2, Briefcase, Trash2 } from 'lucide-react'
+import Encabezado from '@/components/Encabezado'
+import { CargaCasita } from '@/components/casita/Casita'
 import BuscadorProductos from '@/components/solicitar-servicio/BuscadorProductos'
 
 // Main component wrapped in Suspense
 export default function SalaDetailsPage() {
     return (
-        <Suspense fallback={<div className="flex justify-center items-center py-20"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand"></div></div>}>
+        <Suspense fallback={<CargaCasita />}>
             <SalaDetailsContent />
         </Suspense>
     )
@@ -209,11 +211,7 @@ function SalaDetailsContent() {
     }
 
     if (loading) {
-        return (
-            <div className="min-h-screen bg-slate-50 flex justify-center items-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--c-navy-texto)]"></div>
-            </div>
-        )
+        return <CargaCasita />;
     }
 
     if (!sala) {
@@ -228,20 +226,7 @@ function SalaDetailsContent() {
     return (
         <div className="min-h-screen bg-slate-50 pb-20">
             {/* Header */}
-            <div className="max-lg:sticky max-lg:top-0 max-lg:z-30 bg-[var(--c-navy)] text-white shadow-md">
-                <div className="max-w-7xl mx-auto px-3 py-2 md:px-4 md:py-4 flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <button
-                            onClick={() => router.back()}
-                            aria-label="Volver"
-                            className="p-2 hover:bg-white/10 rounded-lg transition-colors"
-                        >
-                            <ArrowLeft className="w-6 h-6" />
-                        </button>
-                        <h1 className="text-xl font-semibold">Detalles del cliente</h1>
-                    </div>
-                </div>
-            </div>
+            <Encabezado titulo="Detalles del cliente" volver={() => router.back()} etiquetaVolver="Volver" interior="max-w-7xl mx-auto px-3 md:px-4" />
 
             <div className="max-w-7xl mx-auto px-4 py-6">
                 <div className="flex justify-end mb-4">

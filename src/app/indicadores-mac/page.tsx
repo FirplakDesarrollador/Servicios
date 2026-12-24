@@ -8,9 +8,13 @@ import { sinPlantaDeCatalogo } from '@/lib/reglasRadicado';
 import { RegistroMAC, FilterState, QRRRecord } from './types';
 import Filters, { LiveFilters, LiveFiltersContext } from './components/Filters';
 import { DownloadIcon, XIcon, ListFilterIcon, ArrowLeftIcon, LayoutDashboardIcon, ListChecksIcon, UsersIcon, FileTextIcon, MessageCircleIcon, ShieldCheckIcon, ReceiptTextIcon } from 'lucide-react';
+import { CargaCasita, CargaEnLinea, CasitaMini } from '@/components/casita/Casita';
 import DetalleRadicadosModal from './components/DetalleRadicadosModal';
 import { getBusinessDaysDifference, addBusinessDays } from './utils/businessDays';
 import { computeFilterViews, normalizeGrupo, normalizePlantaName } from './utils/filterEngine';
+import { CATEGORIAS, categoriaDeProblema } from './utils/categoriasProblema';
+import { lineasDeProblema } from './utils/conteoProblemas';
+import { completosDe, recortarVistas } from './utils/recorte';
 import { etiquetaValorFecha } from './utils/fechaProducto';
 import { loadQrr, persistQrrChanges, readLocalQrr, writeLocalQrr, type QrrSource } from './utils/qrrStore';
 
@@ -61,6 +65,13 @@ const inicioPeriodoActual = () => {
     return inicioAnio > INICIO_OPERACION_MAC ? inicioAnio : INICIO_OPERACION_MAC;
 };
 
+/** Elegir meses en Informe acorta el rango de fechas a esos meses. Al soltarlos vuelve el periodo completo; un rango puesto a mano no se toca. */
+const soltarRangoDeMeses = (f: FilterState): Partial<FilterState> => {
+    const meses = [...f.mesCreacion].sort();
+    if (meses.length === 0 || f.fechaInicial !== `${meses[0]}-01` || f.fechaFinal.slice(0, 7) !== meses[meses.length - 1]) return {};
+    return { fechaInicial: inicioPeriodoActual(), fechaFinal: new Date().toISOString().split('T')[0] };
+};
+
 // ── Lectura completa paginada (Supabase devuelve máximo 1.000 filas por consulta) ──
 const PAGE_SIZE = 1000;
 async function fetchAllRows<T = any>(
@@ -86,9 +97,7 @@ const DENSIDADES: Array<{ id: Densidad; label: string; zoom: number; size: strin
 // ── TabSuspense wrapper ──────────────────────────────────────────────────────
 function TabFallback() {
     return (
-        <div className="flex items-center justify-center py-24">
-            <div className="w-7 h-7 rounded-full border-[3px] border-border border-t-brand animate-spin" />
-        </div>
+        <CargaEnLinea />
     );
 }
 
@@ -212,6 +221,7 @@ export default function IndicadoresMacPage() {
         fechaFabricacion: [],
         diaCreacion: [],
         textoProducto: [],
+        categorias: [],
     });
 
     useEffect(() => {
@@ -485,7 +495,7 @@ export default function IndicadoresMacPage() {
                     }
                 }
 
-                return {
+                const registro = {
                     ...r,
                     fecha_cierre: r.fecha_cierre || null,
                     canal_venta: CANAL_VENTA_MAP[r.canal_venta] || r.canal_venta,
@@ -512,6 +522,8 @@ export default function IndicadoresMacPage() {
                     _mesPresupuestoKey: mesPresupuestoKey,
                     _mesCreacionKey: mesCreacionKey,
                 } as RegistroMAC;
+                registro._categorias = [...new Set(lineasDeProblema(registro).map(categoriaDeProblema))];
+                return registro;
             });
 
             setData(processed);
@@ -529,27 +541,32 @@ export default function IndicadoresMacPage() {
     const deferredFilters = useDeferredValue(filters);
     const isUpdating = deferredFilters !== filters || isPending;
     const views = useMemo(() => computeFilterViews(data, deferredFilters), [data, deferredFilters]);
+    // General e Informe suman solo los problemas que cumplen; las demás hojas muestran el radicado completo.
+    const recortadas = useMemo(() => recortarVistas(views, deferredFilters), [views, deferredFilters]);
+    const completos = useCallback((k: keyof typeof views.except) => completosDe(views.except[k], recortadas.except[k]), [views, recortadas]);
 
-    const filteredData = views.all;
-    const dataForDefectos = views.except.defectos;
-    const dataForResponsables = views.except.responsables;
-    const dataForCiudades = views.except.ciudades;
-    const dataForZonas = views.except.zonas;
-    const dataForClientes = views.except.clientes;
-    const dataForProductos = views.except.productos;
-    const dataForPlantas = views.except.plantas;
-    const dataForMesPresupuesto = views.except.mesPresupuesto;
-    const dataForMesCreacion = views.except.mesCreacion;
-    const dataForCanalVenta = views.except.canalVenta;
-    const dataForMercado = views.except.mercado;
-    const dataForEstadoRiesgo = views.except.estadoRiesgo;
-    const dataForFechaCompra = views.except.fechaCompra;
-    const dataForFechaFabricacion = views.except.fechaFabricacion;
-    const dataForDiaCreacion = views.except.diaCreacion;
-    const dataForAgente = views.except.agenteMac;
+    const filteredData = useMemo(() => completosDe(views.all, recortadas.all), [views, recortadas]);
+    const dataForDefectos = recortadas.except.defectos;
+    const dataForResponsables = recortadas.except.responsables;
+    const dataForCiudades = recortadas.except.ciudades;
+    const dataForZonas = recortadas.except.zonas;
+    const dataForClientes = recortadas.except.clientes;
+    const dataForProductos = recortadas.except.productos;
+    const dataForPlantas = recortadas.except.plantas;
+    const dataForMesPresupuesto = useMemo(() => completos('mesPresupuesto'), [completos]);
+    const dataForMesCreacion = recortadas.except.mesCreacion;
+    const dataForCanalVenta = recortadas.except.canalVenta;
+    const dataForMercado = recortadas.except.mercado;
+    const dataForEstadoRiesgo = useMemo(() => completos('estadoRiesgo'), [completos]);
+    const dataForFechaCompra = recortadas.except.fechaCompra;
+    const dataForFechaFabricacion = recortadas.except.fechaFabricacion;
+    const dataForDiaCreacion = useMemo(() => completos('diaCreacion'), [completos]);
+    const dataForAgente = useMemo(() => completos('agenteMac'), [completos]);
+    const dataForMesDetalle = useMemo(() => completos('mesCreacion'), [completos]);
+    const dataForCategorias = recortadas.except.categorias;
     // Informe compara contra otro periodo: mismos filtros, sin el de fechas. Solo se calcula en esa hoja.
     const viewsComparables = useMemo(
-        () => (activeTab === 3 ? computeFilterViews(data, { ...deferredFilters, fechaInicial: '', fechaFinal: '', mesCreacion: [] }) : null),
+        () => (activeTab === 3 ? recortarVistas(computeFilterViews(data, { ...deferredFilters, fechaInicial: '', fechaFinal: '', mesCreacion: [] }), deferredFilters) : null),
         [activeTab, data, deferredFilters],
     );
     const liveFiltersCtx = useMemo(() => ({ filters, setFilters }), [filters]);
@@ -561,18 +578,19 @@ export default function IndicadoresMacPage() {
             setFilters(prev => {
                 const isMulti = e?.ctrlKey || e?.metaKey;
                 const currentArray = prev[key] as string[];
+                const rango = key === 'mesCreacion' ? soltarRangoDeMeses(prev) : {};
 
                 if (isMulti) {
                     if (currentArray.includes(value)) {
-                        return { ...prev, [key]: currentArray.filter(v => v !== value) };
+                        return { ...prev, ...rango, [key]: currentArray.filter(v => v !== value) };
                     } else {
-                        return { ...prev, [key]: [...currentArray, value] };
+                        return { ...prev, ...rango, [key]: [...currentArray, value] };
                     }
                 } else {
                     if (currentArray.length === 1 && currentArray[0] === value) {
-                        return { ...prev, [key]: [] };
+                        return { ...prev, ...rango, [key]: [] };
                     }
-                    return { ...prev, [key]: [value] };
+                    return { ...prev, ...rango, [key]: [value] };
                 }
             });
         });
@@ -719,20 +737,12 @@ export default function IndicadoresMacPage() {
     ];
 
     if (loading) {
-        return (
-            <div className="flex h-screen flex-col items-center justify-center gap-5 bg-cream">
-                <img src="/logo-firplak-wordmark.png" alt="FIRPLAK" className="h-5 w-auto opacity-90" />
-                <div className="h-1 w-40 overflow-hidden rounded-full bg-border">
-                    <div className="h-full w-1/3 animate-[mac-loading_1.1s_ease-in-out_infinite] rounded-full bg-brand" />
-                </div>
-                <p className="text-xs tracking-[0.18em] uppercase text-brand-light">Cargando indicadores</p>
-                <style>{`@keyframes mac-loading { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }`}</style>
-            </div>
-        );
+        return <CargaCasita texto="Cargando indicadores" />;
     }
 
     const crossFilterDefs = [
         { key: 'mercado', label: 'Mercado' },
+        { key: 'categorias', label: 'Categoría' },
         { key: 'defectos', label: 'Defecto' },
         { key: 'productos', label: 'Producto' },
         { key: 'ciudades', label: 'Ciudad' },
@@ -750,18 +760,17 @@ export default function IndicadoresMacPage() {
 
     return (
         <div className="min-h-screen bg-cream flex flex-col font-sans text-brand-dark" style={{ zoom }}>
-            <header className="bg-white/95 backdrop-blur border-b border-border sticky top-0 z-20">
-                <div className="px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3 min-w-0">
-                        <Link href="/" aria-label="Volver al menú principal" className="w-9 h-9 max-md:w-11 max-md:h-11 flex items-center justify-center rounded-lg text-stone-500 hover:text-brand hover:bg-cream-light transition-colors" title="Volver al menú principal">
-                            <ArrowLeftIcon className="w-5 h-5" />
+            <header className="encabezado sticky top-0 z-20">
+                <div className="encabezado-fila px-3 sm:px-6 justify-between">
+                    <div className="flex items-center gap-2 min-w-0">
+                        <Link href="/" aria-label="Volver al menú principal" title="Volver al menú principal" className="regresar rounded-full">
+                            <ArrowLeftIcon />
                         </Link>
-                        <div className="flex flex-col">
-                            <img src="/logo-firplak-wordmark.png" alt="FIRPLAK" className="h-[15px] w-auto self-start" />
-                            <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-brand-light mt-1">Indicadores MAC</span>
+                        <CasitaMini />
+                        <div className="min-w-0">
+                            <h1>Indicadores MAC</h1>
+                            <p className="hidden lg:block">Inteligencia de la Mesa de Atención al Cliente</p>
                         </div>
-                        <span className="hidden lg:block w-px h-7 bg-border mx-2" />
-                        <p className="hidden lg:block text-xs text-ink-muted truncate">Inteligencia de la Mesa de Atención al Cliente</p>
                     </div>
 
                     <div className="flex items-center gap-3">
@@ -774,15 +783,14 @@ export default function IndicadoresMacPage() {
                         <span className="hidden md:inline text-xs text-stone-500 tabular-nums">
                             <span className="font-semibold text-brand-dark">{filteredData.length.toLocaleString('es-CO')}</span> de {data.length.toLocaleString('es-CO')} registros
                         </span>
-                        <div className="hidden sm:flex items-center p-0.5 rounded-xl bg-cream-light border border-border" role="group" aria-label="Tamaño de la vista">
+                        <div className="vista max-sm:hidden" role="group" aria-label="Tamaño de la vista">
                             {DENSIDADES.map(d => (
                                 <button
                                     key={d.id}
                                     onClick={() => cambiarDensidad(d.id)}
                                     title={`Vista ${d.label.toLowerCase()}`}
-                                    className={`h-8 px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                                        densidad === d.id ? 'bg-white text-brand shadow-[0_1px_3px_rgba(37,65,83,0.15)]' : 'text-stone-500 hover:text-brand-dark'
-                                    }`}
+                                    aria-pressed={densidad === d.id}
+                                    className="flex items-center gap-1.5"
                                 >
                                     <span className={`font-semibold leading-none ${d.size}`}>A</span>
                                     <span className="hidden xl:inline">{d.label}</span>
@@ -791,7 +799,7 @@ export default function IndicadoresMacPage() {
                         </div>
                         <button
                             onClick={() => setShowExportModal(true)}
-                            className="flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold text-white bg-brand hover:bg-brand-hover rounded-xl transition-colors whitespace-nowrap cursor-pointer"
+                            className="boton"
                         >
                             <DownloadIcon className="w-3.5 h-3.5" />
                             <span>Exportar<span className="hidden sm:inline"> Excel</span></span>
@@ -800,7 +808,7 @@ export default function IndicadoresMacPage() {
                 </div>
 
                 {/* Pestañas */}
-                <nav className="px-2 sm:px-4 flex gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
+                <nav className="pestanas px-2 sm:px-6 [scrollbar-width:none]" role="tablist" aria-label="Hojas de indicadores">
                     {tabs.map((tab) => {
                         const Icon = tab.icon;
                         const active = activeTab === tab.id;
@@ -808,9 +816,9 @@ export default function IndicadoresMacPage() {
                             <button
                                 key={tab.label}
                                 onClick={() => startTransition(() => setActiveTab(tab.id))}
-                                className={`inline-flex items-center gap-2 px-3.5 py-3 text-xs font-medium whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer ${
-                                    active ? 'border-brand text-brand' : 'border-transparent text-stone-500 hover:text-brand-dark'
-                                }`}
+                                role="tab"
+                                aria-selected={active}
+                                className="pestana"
                             >
                                 <Icon className="w-4 h-4" />
                                 {tab.label}
@@ -822,9 +830,9 @@ export default function IndicadoresMacPage() {
 
             {/* Filtros cruzados activos */}
             {crossFilterDefs.some(f => (filters[f.key as keyof FilterState] as string[]).length > 0) && (
-                <div className="bg-white/90 backdrop-blur border-b border-border px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 md:sticky top-[7.1rem] z-10">
-                    <div className="flex flex-wrap items-center gap-2 flex-1">
-                        <span className="text-[11px] font-medium tracking-[0.12em] uppercase text-brand-light mr-1 flex items-center gap-1.5"><ListFilterIcon className="w-3.5 h-3.5" />Filtros cruzados</span>
+                <div className="bg-white/90 backdrop-blur border-b border-border px-3 sm:px-6 py-1.5 md:py-2.5 flex md:flex-wrap items-center justify-between gap-3 sticky top-[6.75rem] lg:top-[7.5rem] z-10">
+                    <div className="flex md:flex-wrap items-center gap-2 flex-1 min-w-0 max-md:overflow-x-auto max-md:whitespace-nowrap [scrollbar-width:none] max-md:[&>*]:shrink-0">
+                        <span className="text-[11px] font-medium tracking-[0.12em] uppercase text-brand-light mr-1 flex items-center gap-1.5"><ListFilterIcon className="w-3.5 h-3.5" /><span className="max-md:sr-only">Filtros cruzados</span></span>
                         {crossFilterDefs.map(f => (filters[f.key as keyof FilterState] as string[]).map((val: string, idx: number) => {
                             let displayLabel = f.label;
                             let displayVal = val;
@@ -836,6 +844,8 @@ export default function IndicadoresMacPage() {
                                 displayVal = val.substring(3);
                             } else if (f.key === 'fechaCompra' || f.key === 'fechaFabricacion') {
                                 displayVal = etiquetaValorFecha(val);
+                            } else if (f.key === 'categorias') {
+                                displayVal = CATEGORIAS.find((c) => c.id === val)?.nombre || val;
                             } else if (f.key === 'diaCreacion') {
                                 displayVal = val.split('-').reverse().join('/');
                             } else if ((f.key === 'mesCreacion' || f.key === 'mesPresupuesto') && /^\d{4}-\d{2}$/.test(val)) {
@@ -844,7 +854,7 @@ export default function IndicadoresMacPage() {
                             return (
                                 <span key={`${f.key}-${idx}`} className="bg-brand-soft text-brand text-xs pl-2.5 pr-1 py-1 rounded-full flex items-center gap-1.5 animate-fade-in">
                                     <span className="text-brand-light">{displayLabel}:</span> <span className="font-semibold">{displayVal}</span>
-                                    <button onClick={() => setFilters(prev => ({ ...prev, [f.key]: (prev[f.key as keyof FilterState] as string[]).filter(v => v !== val) }))} className="w-5 h-5 flex items-center justify-center rounded-full hover:bg-brand hover:text-white transition-colors cursor-pointer" title="Quitar filtro">
+                                    <button onClick={() => setFilters(prev => ({ ...prev, ...(f.key === 'mesCreacion' ? soltarRangoDeMeses(prev) : {}), [f.key]: (prev[f.key as keyof FilterState] as string[]).filter(v => v !== val) }))} className="w-5 h-5 flex items-center justify-center rounded-full hover:bg-brand hover:text-white transition-colors cursor-pointer" title="Quitar filtro">
                                         <XIcon className="w-3 h-3" />
                                     </button>
                                 </span>
@@ -856,11 +866,13 @@ export default function IndicadoresMacPage() {
                             onClick={() => setIsModalOpen(true)}
                             className="text-xs font-semibold bg-brand text-white h-8 px-3 rounded-lg hover:bg-brand-hover transition-colors flex items-center gap-1.5 cursor-pointer"
                         >
-                            Ver {filteredData.length} registros
+                            Ver {filteredData.length}<span className="max-sm:sr-only"> registros</span>
                         </button>
                         <button
                             onClick={() => setFilters(prev => ({
-                                ...prev, defectos: [], productos: [], plantas: [], ciudades: [], responsables: [], zonas: [], clientes: [], mesPresupuesto: [], mesCreacion: [], canalVenta: [], mercado: [], fechaCompra: [], fechaFabricacion: [], diaCreacion: [], agenteMac: [], textoProducto: []
+                                ...prev, defectos: [], productos: [], plantas: [], ciudades: [], responsables: [], zonas: [], clientes: [], mesPresupuesto: [], canalVenta: [], mercado: [], fechaCompra: [], fechaFabricacion: [], diaCreacion: [], agenteMac: [], textoProducto: [], categorias: [],
+                                // Informe siempre mide un periodo: ahí se conservan los meses elegidos
+                                ...(activeTab === 3 ? {} : { mesCreacion: [], ...soltarRangoDeMeses(prev) }),
                             }))}
                             className="text-xs font-medium text-stone-500 hover:text-red-600 h-8 px-2 transition-colors whitespace-nowrap cursor-pointer"
                         >
@@ -884,8 +896,9 @@ export default function IndicadoresMacPage() {
                     <div className="transition-opacity duration-300">
                         <Suspense fallback={<TabFallback />}>
                             <InformeMac 
-                                data={filteredData} 
+                                data={recortadas.all}
                                 prevData={data}
+                                dataForCategorias={dataForCategorias}
                                 dataForCanalVenta={dataForCanalVenta}
                                 dataForProductos={dataForProductos}
                                 dataForPlantas={dataForPlantas}
@@ -894,26 +907,25 @@ export default function IndicadoresMacPage() {
                                 setFilters={setFilters} 
                                 onFilterToggle={handleFilterToggle} 
                                 filtersComponent={verticalFiltersEl}
-                                dataComparable={viewsComparables?.all || filteredData}
-                                dataComparableProductos={viewsComparables?.except.productos || filteredData}
-                                dataComparablePlantas={viewsComparables?.except.plantas || filteredData}
+                                dataComparable={viewsComparables?.all || recortadas.all}
+                                dataComparableCategorias={viewsComparables?.except.categorias || recortadas.all}
+                                dataComparableProductos={viewsComparables?.except.productos || recortadas.all}
+                                dataComparablePlantas={viewsComparables?.except.plantas || recortadas.all}
                                 onAddQRR={handleAddQRR}
                             />
                         </Suspense>
                     </div>
                 ) : (
                     <div className="space-y-4">
-                        {activeTab !== 0 && (
-                            <div className="mb-2">
-                                <Filters filters={filters} setFilters={setFilters} data={data} activeTab={activeTab} isVertical={false} />
-                            </div>
-                        )}
+                        <Filters filters={filters} setFilters={setFilters} data={data} activeTab={activeTab} isVertical={false} />
 
                         <div className="mt-2 transition-opacity duration-300">
                             <Suspense fallback={<TabFallback />}>
                                 {activeTab === 0 && (
                                     <GeneralMac
-                                        data={filteredData}
+                                        data={recortadas.all}
+                                        radicados={filteredData}
+                                        dataForCategorias={dataForCategorias}
                                         dataForDefectos={dataForDefectos}
                                         dataForResponsables={dataForResponsables}
                                         dataForCiudades={dataForCiudades}
@@ -932,10 +944,9 @@ export default function IndicadoresMacPage() {
                                         razones={razones}
                                         defectosRef={defectosRef}
                                         responsablesRef={responsablesRef}
-                                        filtersComponent={verticalFiltersEl}
                                     />
                                 )}
-                                {activeTab === 1 && <DetalleMac data={filteredData} dataForMesPresupuesto={dataForMesPresupuesto} dataForMesCreacion={dataForMesCreacion} dataForEstadoRiesgo={dataForEstadoRiesgo} dataForDiaCreacion={dataForDiaCreacion} prevData={data} filters={deferredFilters} setFilters={setFilters} onFilterToggle={handleFilterToggle} />}
+                                {activeTab === 1 && <DetalleMac data={recortadas.all} dataForMesPresupuesto={dataForMesPresupuesto} dataForMesCreacion={dataForMesDetalle} dataForEstadoRiesgo={dataForEstadoRiesgo} dataForDiaCreacion={dataForDiaCreacion} prevData={data} filters={deferredFilters} setFilters={setFilters} onFilterToggle={handleFilterToggle} />}
                                 {activeTab === 2 && <AgentesMac data={filteredData} prevData={data} filters={deferredFilters} setFilters={setFilters} onFilterToggle={handleFilterToggle} dataForAgente={dataForAgente} />}
                                 {activeTab === 5 && (qrrSource === 'local' || qrrSyncError) && (
                                     <div className="mb-4 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900">
@@ -959,7 +970,7 @@ export default function IndicadoresMacPage() {
                 <DetalleRadicadosModal
                     isOpen={isModalOpen}
                     onClose={() => setIsModalOpen(false)}
-                    data={filteredData}
+                    data={recortadas.all}
                 />
             )}
 
@@ -1001,7 +1012,7 @@ export default function IndicadoresMacPage() {
                                 </div>
                             </div>
 
-                            <div className="flex justify-end gap-3 pt-4 border-t border-border">
+                            <div className="flex flex-wrap items-center justify-end [&>button]:whitespace-nowrap gap-3 pt-4 border-t border-border">
                                 <button
                                     onClick={() => setShowExportModal(false)}
                                     className="px-4 py-2 text-sm font-bold text-stone-500 hover:bg-cream-light rounded-lg transition-colors"

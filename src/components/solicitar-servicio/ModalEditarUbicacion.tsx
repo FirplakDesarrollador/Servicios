@@ -295,7 +295,7 @@ export default function ModalEditarUbicacion({ isOpen = true, onClose, onSuccess
                     </div>
 
                     {/* Footer */}
-                    <div className="p-6 border-t border-slate-100 bg-slate-50/50 shrink-0 flex justify-end gap-3">
+                    <div className="p-6 border-t border-slate-100 bg-slate-50/50 shrink-0 flex flex-wrap items-center justify-end [&>button]:whitespace-nowrap gap-3">
                         {onClose && (
                             <button
                                 type="button"

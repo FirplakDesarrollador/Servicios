@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { CargaCasita } from '@/components/casita/Casita';
 
 // Paginas que se abren sin iniciar sesion: el login, la vuelta de Microsoft y
 // las que se le envian al cliente final (formulario y consulta de estado).
@@ -51,8 +51,6 @@ export default function GuardaSesion({ children }: { children: React.ReactNode }
     if (publica || conSesion) return <>{children}</>;
 
     return (
-        <div className="min-h-screen flex items-center justify-center">
-            <Loader2 className="w-10 h-10 animate-spin text-brand" aria-label="Verificando sesión" />
-        </div>
+        <CargaCasita />
     );
 }

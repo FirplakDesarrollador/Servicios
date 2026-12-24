@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { useRowLimit } from '../utils/useRowLimit';
 import FechaProductoCard from '../components/FechaProductoCard';
+import { CategoriasProblemaCard } from '../components/CategoriasProblema';
 import { nuevoConteo, problemasDeProducto, sumarProblema, totalConteo, type ConteoIncremental } from '../utils/conteoProblemas';
-import { SLA_DIAS_HABILES, VENTANA_REPETIDOS_DIAS, calcularProblemasRepetidos, estaFueraDeSla, mediana, porcentajeCumplimiento, promedio, tiemposDeSolucion } from '../utils/metricas';
-import { EN_BLANCO, SIN_PRODUCTO_COMPRA, SIN_PRODUCTO_NOVEDAD, novedadCoincideTexto, productoCoincideTexto, registroCumpleProductos } from '../utils/filterEngine';
+import { SLA_DIAS_HABILES, VENTANA_REPETIDOS_DIAS, calcularProblemasRepetidos, esInternacional, estaFueraDeSla, mediana, porcentajeCumplimiento, promedio, tiemposDeSolucion } from '../utils/metricas';
+import { EN_BLANCO, SIN_PRODUCTO_COMPRA, SIN_PRODUCTO_NOVEDAD, novedadCoincideTexto, productMatchesFilters, productoCoincideTexto, registroCumpleProductos } from '../utils/filterEngine';
+import { CasitaGrande } from '@/components/casita/Casita';
 import { RegistroMAC, FilterState } from '../types';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, Line, LabelList, ComposedChart } from 'recharts';
 import { ArrowUpIcon, ArrowDownIcon, MinusIcon, Globe, Package, Check, X, Filter } from 'lucide-react';
@@ -11,6 +13,9 @@ import { ArrowUpIcon, ArrowDownIcon, MinusIcon, Globe, Package, Check, X, Filter
 interface Props {
     data: RegistroMAC[];
     prevData: RegistroMAC[]; // For variation calculations if needed
+    /** Los mismos radicados de `data` sin recortar (utils/recorte), para la relación de radicados */
+    radicados: RegistroMAC[];
+    dataForCategorias?: RegistroMAC[];
     filters: FilterState;
     defectosRef?: any[];
     responsablesRef?: any[];
@@ -31,77 +36,79 @@ interface Props {
     dataForFechaFabricacion?: RegistroMAC[];
 }
 
+const META_CUMPLIMIENTO = 90;
+
 const COLORS = [
-    'var(--serie-navy)', // Azul petróleo profundo Firplak
-    'var(--serie-oliva)', // Verde pizarra / Salvia Firplak
-    'var(--c-alerta)', // Terracota / Teja Firplak
-    '#e09f3e', // Ámbar / Melocotón cálido Firplak
-    'var(--serie-petroleo)', // Azul acero / Petróleo suave Firplak
-    'var(--serie-arena)', // Arena tostada / Avellana cálido Firplak
-    '#4e7c61', // Verde eucalipto / Spa Firplak
-    '#9e382b', // Ladrillo oscuro / Teja carmesí Firplak
-    'var(--serie-petroleo)', // Celeste mineral suave Firplak
-    'var(--c-alerta)', // Canela / Cobre cálido Firplak
-    'var(--serie-petroleo)', // Pizarra azulada Firplak
-    '#839199', // Gris piedra ceniza Firplak
-    '#34596b', // Azul petróleo medio Firplak
-    'var(--serie-arena)', // Caliza suave Firplak
+    'var(--serie-navy)',
+    'var(--serie-oliva)',
+    'var(--c-alerta)',
+    'var(--serie-ambar)',
+    'var(--serie-petroleo)',
+    'var(--serie-arena)',
+    'var(--serie-verde)',
+    'var(--serie-rosa)',
+    'var(--serie-petroleo)',
+    'var(--c-alerta)',
+    'var(--serie-petroleo)',
+    'var(--serie-arena)',
+    'var(--serie-violeta)',
+    'var(--serie-arena)',
 ];
 
-// Paleta amplia armónica de alta distinción y elegancia mineral/arquitectónica (fiel a Firplak, sin morados ni azules chillones)
+// Primero las ocho series validadas para daltonismo en ambos temas; después, sus mezclas
 const DISTINCT_PALETTE: string[] = [
-    'var(--serie-navy)', // Azul petróleo profundo Firplak
-    'var(--serie-oliva)', // Verde pizarra / Salvia Firplak
-    'var(--c-alerta)', // Terracota / Teja cálido Firplak
-    '#e09f3e', // Ámbar / Melocotón cálido Firplak
-    'var(--serie-petroleo)', // Azul acero / Petróleo suave Firplak
-    'var(--serie-arena)', // Arena tostada / Avellana cálido Firplak
-    '#4e7c61', // Verde eucalipto / Spa Firplak
-    '#9e382b', // Ladrillo oscuro / Teja carmesí Firplak
-    'var(--serie-petroleo)', // Celeste mineral / Glaciar suave Firplak
-    'var(--c-alerta)', // Canela / Cobre cálido Firplak
-    'var(--serie-petroleo)', // Pizarra azulada / Grafito azul
-    '#6b8a75', // Salvia bosque suave
-    '#c48c37', // Ocre mostaza tostada
-    '#34596b', // Azul petróleo medio
-    '#8c5847', // Arcilla / Siena tostada
-    '#5e7a68', // Verde oliva mineral
-    '#b38b6d', // Arena cálido / Caramelo
-    '#839199', // Gris piedra ceniza
-    '#415b6b', // Petróleo pizarra
-    '#687a82', // Gris pizarra
-    '#8b4a3e', // Óxido suave
-    '#3f6652', // Pino mineral
-    '#a07855', // Madera roble suave
-    '#2c4d5e', // Azul marino grafito
-    'var(--serie-arena)', // Caliza clara
+    'var(--serie-navy)',
+    'var(--serie-oliva)',
+    'var(--c-alerta)',
+    'var(--serie-ambar)',
+    'var(--serie-petroleo)',
+    'var(--serie-arena)',
+    'var(--serie-verde)',
+    'var(--serie-rosa)',
+    'var(--serie-petroleo)',
+    'var(--c-alerta)',
+    'var(--serie-petroleo)',
+    'color-mix(in srgb, var(--serie-verde) 65%, var(--serie-arena))',
+    'color-mix(in srgb, var(--serie-ambar) 60%, var(--serie-verde))',
+    'var(--serie-violeta)',
+    'color-mix(in srgb, var(--c-alerta) 60%, var(--serie-arena))',
+    'var(--serie-verde)',
+    'color-mix(in srgb, var(--serie-ambar) 60%, var(--serie-arena))',
+    'var(--serie-arena)',
+    'color-mix(in srgb, var(--serie-violeta) 65%, var(--serie-arena))',
+    'color-mix(in srgb, var(--serie-navy) 50%, var(--serie-arena))',
+    'color-mix(in srgb, var(--serie-rosa) 65%, var(--serie-arena))',
+    'color-mix(in srgb, var(--serie-oliva) 65%, var(--serie-arena))',
+    'color-mix(in srgb, var(--serie-ambar) 55%, var(--c-alerta))',
+    'color-mix(in srgb, var(--serie-petroleo) 55%, var(--serie-violeta))',
+    'var(--serie-arena)',
 ];
 
 // Colores preferidos por tipo de solicitud (100% alineados a la identidad visual de Firplak)
 const TIPO_SOLICITUD_COLORS: Record<string, string> = {
-    'garantia': 'var(--serie-navy)',       // Azul marino petróleo institucional base
+    'garantia': 'var(--serie-navy)',
     'garantía': 'var(--serie-navy)',
-    'encuesta b2c': 'var(--serie-petroleo)',   // Azul acero / Petróleo suave Firplak (armónico, elegante, no saturado)
-    'encuesta b2b': 'var(--serie-oliva)',   // Verde pizarra / Salvia institucional Firplak
-    'atencion': 'var(--c-alerta)',       // Terracota / Teja cálido Firplak (icónico de la marca, sin morado)
+    'encuesta b2c': 'var(--serie-petroleo)',
+    'encuesta b2b': 'var(--serie-oliva)',
+    'atencion': 'var(--c-alerta)',
     'atención': 'var(--c-alerta)',
-    'reclamo': '#e09f3e',        // Ámbar / Melocotón cálido Firplak
-    'queja': '#9e382b',          // Ladrillo oscuro / Teja carmesí Firplak
-    'solicitud': 'var(--serie-petroleo)',      // Pizarra azulada Firplak
-    'peticion': 'var(--serie-petroleo)',       // Celeste mineral suave Firplak
+    'reclamo': 'var(--serie-ambar)',
+    'queja': 'var(--serie-rosa)',
+    'solicitud': 'var(--serie-petroleo)',
+    'peticion': 'var(--serie-petroleo)',
     'petición': 'var(--serie-petroleo)',
-    'servicio': '#5e7a68',       // Verde oliva mineral Firplak
-    'servicio tecnico': '#5e7a68',
-    'felicitacion': '#4e7c61',   // Verde laurel / Spa Firplak
-    'felicitación': '#4e7c61',
-    'asesoria': 'var(--serie-arena)',       // Arena tostada / Avellana cálido Firplak
+    'servicio': 'var(--serie-verde)',
+    'servicio tecnico': 'var(--serie-verde)',
+    'felicitacion': 'var(--serie-verde)',
+    'felicitación': 'var(--serie-verde)',
+    'asesoria': 'var(--serie-arena)',
     'asesoría': 'var(--serie-arena)',
-    'tramite': 'var(--c-alerta)',        // Canela / Cobre cálido Firplak
+    'tramite': 'var(--c-alerta)',
     'trámite': 'var(--c-alerta)',
-    'consulta': '#34596b',       // Azul petróleo medio Firplak
-    'soporte': '#415b6b',        // Petróleo pizarra Firplak
-    'otros': '#839199',          // Gris piedra ceniza
-    'sin definir': 'var(--serie-arena)',    // Caliza clara neutra
+    'consulta': 'var(--serie-violeta)',
+    'soporte': 'color-mix(in srgb, var(--serie-violeta) 65%, var(--serie-arena))',
+    'otros': 'var(--serie-arena)',
+    'sin definir': 'var(--serie-arena)',
 };
 
 // Generador que garantiza que CADA tipo de solicitud tenga un color 100% ÚNICO y diferente
@@ -225,31 +232,6 @@ function conParticipacion<T extends { Registros: number }>(filas: T[]): Array<T 
         .forEach(({ i }) => { enteras[i] += 1; });
     return filas.map((x, i) => ({ ...x, Participacion: (enteras[i] / 10).toFixed(1) + '%' }));
 }
-
-const productMatchesFilters = (p: any, filtersArr: string[] | undefined, filterTypeToIgnore?: 'PL' | 'GF') => {
-    if (!filtersArr || filtersArr.length === 0) return true;
-    const prodNombre = p.descripcion || p.nombre || p.sku || p.referencia || 'Desconocido';
-    const prodCodigo = p.codigo || p.referencia || p.sku || p.codigo_producto || p.cod_producto || p.cod || '';
-    const rawG = p.familia || '';
-    const prodGrupo = normalizeGrupoName(rawG);
-    const rawP = p.planta || '';
-    const prodPlanta = normalizePlantaName(rawP);
-    
-    return filtersArr.some(f => {
-        const fUpper = f.toUpperCase().trim();
-        if (fUpper.startsWith('PL:')) {
-            if (filterTypeToIgnore === 'PL') return true;
-            const plantaFilter = normalizePlantaName(f.substring(3)).toUpperCase().trim();
-            return prodPlanta.toUpperCase().trim() === plantaFilter;
-        }
-        if (fUpper.startsWith('GF:')) {
-            if (filterTypeToIgnore === 'GF') return true;
-            const groupFilter = normalizeGrupoName(f.substring(3)).toUpperCase().trim();
-            return prodGrupo.toUpperCase().trim() === groupFilter;
-        }
-        return f === prodNombre || (prodCodigo && f === prodCodigo);
-    });
-};
 
 /** Pareto de casos: los problemas que concentran el 80% quedan marcados. Clic en una fila filtra. */
 const ParetoProblemas = ({ filas, activos, onFilterToggle }: {
@@ -1115,7 +1097,7 @@ export const MercadosParticipacionCard = ({
                             </div>
 
                             {/* Métricas Compactas en Fila */}
-                            <div className="flex items-center justify-between gap-1 text-[10px] bg-cream-light/80 px-2 py-1 rounded-md border border-border">
+                            <div className="metricas">
                                 <span className="text-stone-600">
                                     Regs: <strong className="font-bold text-brand-dark">{cat.regs.toLocaleString('es-CO')}</strong>
                                 </span>
@@ -1493,7 +1475,7 @@ export const CanalesVentaCard = ({ data, dataForCanalVenta, filters, onFilterTog
                             </div>
 
                             {/* Métricas Compactas en Fila */}
-                            <div className="flex items-center justify-between gap-1 text-[10px] bg-cream-light/80 px-2 py-1 rounded-md border border-border">
+                            <div className="metricas">
                                 <span className="text-stone-600">
                                     Regs: <strong className="font-bold text-brand-dark">{cat.regs.toLocaleString('es-CO')}</strong>
                                 </span>
@@ -1583,7 +1565,7 @@ export const CanalesVentaCard = ({ data, dataForCanalVenta, filters, onFilterTog
 };
 // ─────────────────────────────────────────────────────────────────────────────
 
-export default function GeneralMac({ data, dataForFechaCompra, dataForFechaFabricacion, prevData, dataForDefectos, dataForResponsables, dataForCiudades, dataForZonas, dataForClientes, dataForProductos, dataForMesCreacion, dataForCanalVenta, dataForMercado, filters, setFilters, onFilterToggle, razones, defectosRef = [], responsablesRef = [], filtersComponent }: Props) {
+export default function GeneralMac({ data, radicados, dataForCategorias, dataForFechaCompra, dataForFechaFabricacion, prevData, dataForDefectos, dataForResponsables, dataForCiudades, dataForZonas, dataForClientes, dataForProductos, dataForMesCreacion, dataForCanalVenta, dataForMercado, filters, setFilters, onFilterToggle, razones, defectosRef = [], responsablesRef = [], filtersComponent }: Props) {
     const radicadosRows = useRowLimit([data]);
     const [vistaTipoProblema, setVistaTipoProblema] = useState<'barras' | 'pareto'>('barras');
     const servicio = useMemo(() => {
@@ -2222,9 +2204,9 @@ export default function GeneralMac({ data, dataForFechaCompra, dataForFechaFabri
 
     // Helper para formatear fecha a "Mes Año" (Ej: "Ene 2026", "Feb 2026")
     const KpiCard = ({ title, value, prefix = '', suffix = '', variacion, subtitle }: { title: string, value: number | string, prefix?: string, suffix?: string, variacion?: number, subtitle?: string }) => (
-        <div className="bg-white px-4 py-2 rounded-xl shadow-sm border border-border flex flex-col justify-center min-w-0 min-h-[70px] @container">
-            <h3 className="text-[9px] font-bold text-stone-500 uppercase tracking-widest mb-0.5">{title}</h3>
-            <div className="text-[clamp(0.8rem,13cqi,1.125rem)] font-bold text-brand-dark leading-tight whitespace-nowrap truncate tabular-nums">
+        <div className="kpi @container">
+            <h3>{title}</h3>
+            <div className="kpi-valor">
                 {prefix}{typeof value === 'number' ? value.toLocaleString('es-CO') : value}{suffix}
             </div>
             {subtitle && (
@@ -2241,32 +2223,34 @@ export default function GeneralMac({ data, dataForFechaCompra, dataForFechaFabri
         </div>
     );
 
+    // Casos nacionales dentro de los 15 días hábiles; la meta es 90%, la misma de la hoja Detalle
+    const hayNacionales = data.some(d => !esInternacional(d));
+    const cumplimiento = porcentajeCumplimiento(data);
+    const bajoMeta = hayNacionales && cumplimiento < META_CUMPLIMIENTO;
+
     return (
         <div className="space-y-4 animate-fade-in">
-            {filtersComponent ? (
-                <div className="space-y-4 mb-2">
-                    {/* Filtros a la izquierda, estirados a la altura de Mercados + Canales */}
-                    <div className="flex flex-col lg:flex-row gap-4">
-                        <div className="w-full lg:w-64 xl:w-72 shrink-0 lg:*:h-full">
-                            {filtersComponent}
-                        </div>
-                        <div className="flex-1 min-w-0 space-y-4">
-                            <MercadosParticipacionCard
-                                data={data}
-                                dataForMercado={dataForMercado || data}
-                                filters={filters}
-                                onFilterToggle={onFilterToggle}
-                            />
-                            <CanalesVentaCard
-                                data={data}
-                                dataForCanalVenta={dataForCanalVenta || data}
-                                filters={filters}
-                                onFilterToggle={onFilterToggle}
-                            />
+            {filtersComponent}
+
+            <section className="portada">
+                <div className="portada-resumen bg-white rounded-2xl border border-border">
+                    <div className={`portada-sla ${bajoMeta ? 'bajo' : ''}`} title="Cumplimiento SLA de 15 días hábiles (cerrados y abiertos vencidos)">
+                        <CasitaGrande className="portada-casita" escala={.54} centro={.5} alerta={bajoMeta} />
+                        <b>{hayNacionales ? `${cumplimiento.toFixed(1)}%` : '—'}</b>
+                        <div>
+                            <h3>Cumplimiento SLA nacional</h3>
+                            {hayNacionales && (
+                                <>
+                                    <div className="medidor" aria-hidden="true">
+                                        <i style={{ width: `${cumplimiento}%` }} />
+                                        <s style={{ left: `${META_CUMPLIMIENTO}%` }} />
+                                    </div>
+                                    <small>{bajoMeta ? 'Bajo la meta del 90%' : 'En meta: 90% o más'}</small>
+                                </>
+                            )}
                         </div>
                     </div>
-                    {/* Tarjetas KPI en fila completa */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                    <div className="portada-kpis">
                         <KpiCard title="Total Solicitudes" value={totalNovedades} variacion={variacionNovedades} />
                         <KpiCard title="Valor Invertido" value={Math.round(valorInvertido).toLocaleString('es-CO')} prefix="$" />
                         <KpiCard title="Solicitudes Abiertas" value={abiertas} />
@@ -2275,30 +2259,19 @@ export default function GeneralMac({ data, dataForFechaCompra, dataForFechaFabri
                         <KpiCard title="Problemas Repetidos" value={(servicio.repetidos.tasa * 100).toFixed(1)} suffix="%" subtitle={`${servicio.repetidos.clientes} clientes · ≤${VENTANA_REPETIDOS_DIAS} días`} />
                     </div>
                 </div>
-            ) : (
-                <div className="space-y-4">
-                    <MercadosParticipacionCard
-                        data={data}
-                        dataForMercado={dataForMercado || data}
-                        filters={filters}
-                        onFilterToggle={onFilterToggle}
-                    />
-                    <CanalesVentaCard
-                        data={data}
-                        dataForCanalVenta={dataForCanalVenta || data}
-                        filters={filters}
-                        onFilterToggle={onFilterToggle}
-                    />
-                    <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-4">
-                        <KpiCard title="Total Solicitudes" value={totalNovedades} variacion={variacionNovedades} />
-                        <KpiCard title="Valor Invertido" value={Math.round(valorInvertido).toLocaleString('es-CO')} prefix="$" />
-                        <KpiCard title="Solicitudes Abiertas" value={abiertas} />
-                        <KpiCard title="Solicitudes Cerradas" value={cerradas} />
-                        <KpiCard title="Promedio Mensual" value={promedioIngresoMensual} suffix=" / mes" subtitle={`Basado en ${registrosPorMes.length} ${registrosPorMes.length === 1 ? 'mes' : 'meses'}`} />
-                        <KpiCard title="Problemas Repetidos" value={(servicio.repetidos.tasa * 100).toFixed(1)} suffix="%" subtitle={`${servicio.repetidos.clientes} clientes · ≤${VENTANA_REPETIDOS_DIAS} días`} />
-                    </div>
-                </div>
-            )}
+                <MercadosParticipacionCard
+                    data={data}
+                    dataForMercado={dataForMercado || data}
+                    filters={filters}
+                    onFilterToggle={onFilterToggle}
+                />
+                <CanalesVentaCard
+                    data={data}
+                    dataForCanalVenta={dataForCanalVenta || data}
+                    filters={filters}
+                    onFilterToggle={onFilterToggle}
+                />
+            </section>
 
             <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
                 {/* Chart 1: Registros por mes apilados por tipo de solicitud */}
@@ -2321,10 +2294,10 @@ export default function GeneralMac({ data, dataForFechaCompra, dataForFechaFabri
                     <div className="h-[400px]">
                         <ResponsiveContainer width="100%" height="100%">
                             <ComposedChart data={registrosPorMes} margin={{ top: 25, right: 10, left: -20, bottom: 0 }}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--c-linea)" />
                                 <XAxis dataKey="mes" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: 'var(--c-apagado)' }} />
                                 <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: 'var(--c-apagado)' }} />
-                                <RechartsTooltip content={<CustomIngresosTooltip />} cursor={{ fill: '#f9fafb' }} />
+                                <RechartsTooltip content={<CustomIngresosTooltip />} cursor={{ fill: 'var(--cursor-grafica)' }} />
                                 <Legend 
                                     iconType="circle" 
                                     wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }}
@@ -2435,11 +2408,11 @@ export default function GeneralMac({ data, dataForFechaCompra, dataForFechaFabri
                         <div style={{ height: `${Math.max(400, tipoProblemaStats.length * 40)}px` }}>
                             <ResponsiveContainer width="99%" height="100%">
                                 <BarChart data={tipoProblemaStats} layout="vertical" margin={{ top: 10, right: 20, left: -25, bottom: 0 }}>
-                                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f0f0f0" />
+                                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--c-linea)" />
                                     <XAxis type="number" allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: 'var(--c-apagado)' }} />
                                     <YAxis dataKey="nombre" type="category" width={125} axisLine={false} tickLine={false} tick={{ fontSize: 9, fill: 'var(--c-apagado)' }} />
                                     <RechartsTooltip 
-                                        cursor={{ fill: '#f9fafb' }} 
+                                        cursor={{ fill: 'var(--cursor-grafica)' }} 
                                         contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px', padding: '8px 12px' }} 
                                         labelStyle={{ fontWeight: 'bold', color: 'var(--c-tinta)', marginBottom: '4px', fontSize: '11px' }}
                                         itemStyle={{ fontSize: '10px', padding: '2px 0' }}
@@ -2482,11 +2455,11 @@ export default function GeneralMac({ data, dataForFechaCompra, dataForFechaFabri
                         <div style={{ height: `${Math.max(400, responsableProblemaStats.length * 40)}px` }}>
                             <ResponsiveContainer width="99%" height="100%">
                                 <BarChart data={responsableProblemaStats} layout="vertical" margin={{ top: 10, right: 20, left: -25, bottom: 0 }}>
-                                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f0f0f0" />
+                                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--c-linea)" />
                                     <XAxis type="number" allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: 'var(--c-apagado)' }} />
                                     <YAxis dataKey="nombre" type="category" width={125} axisLine={false} tickLine={false} tick={{ fontSize: 9, fill: 'var(--c-apagado)' }} />
                                     <RechartsTooltip 
-                                        cursor={{ fill: '#f9fafb' }} 
+                                        cursor={{ fill: 'var(--cursor-grafica)' }} 
                                         contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px', padding: '8px 12px' }} 
                                         labelStyle={{ fontWeight: 'bold', color: 'var(--c-tinta)', marginBottom: '4px', fontSize: '11px' }}
                                         itemStyle={{ fontSize: '10px', padding: '2px 0' }}
@@ -2521,6 +2494,14 @@ export default function GeneralMac({ data, dataForFechaCompra, dataForFechaFabri
                     </div>
                 </div>
             </div>
+
+            {/* Categorías: de qué es realmente cada problema */}
+            <CategoriasProblemaCard
+                data={data}
+                dataCategorias={dataForCategorias || data}
+                filters={filters}
+                onFilterToggle={onFilterToggle}
+            />
 
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mt-6">
                 {/* Chart 6: Productos de Compra */}
@@ -2568,12 +2549,12 @@ export default function GeneralMac({ data, dataForFechaCompra, dataForFechaFabri
                             </tr>
                         </thead>
                         <tbody>
-                            {data.length === 0 ? (
+                            {radicados.length === 0 ? (
                                 <tr>
                                     <td colSpan={4} className="px-4 py-8 text-center text-xs text-stone-400">No hay datos disponibles</td>
                                 </tr>
                             ) : (
-                                data.slice(0, radicadosRows.limit).map((d, i) => {
+                                radicados.slice(0, radicadosRows.limit).map((d, i) => {
                                     const gruposSet = new Set<string>();
                                     const plantasSet = new Set<string>();
                                     

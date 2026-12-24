@@ -93,24 +93,24 @@ export default function ModalCerrarServicio({ isOpen, onClose, service, onSucces
                 initial={{ scale: 0.9, opacity: 0, y: 20 }}
                 animate={{ scale: 1, opacity: 1, y: 0 }}
                 exit={{ scale: 0.9, opacity: 0, y: 20 }}
-                className="relative w-full max-w-2xl bg-white rounded-[40px] overflow-hidden shadow-2xl"
+                className="relative w-full max-w-lg bg-white rounded-[1.75rem] overflow-hidden"
             >
                 {/* Header */}
-                <div className="px-10 py-8 flex items-center justify-between border-b border-slate-50">
+                <div className="px-7 pt-7 pb-2 flex items-start justify-between">
                     <div>
-                        <h2 className="text-2xl font-black text-slate-800 tracking-tight">
+                        <h2 className="text-2xl font-normal">
                             Cierre de Servicio
                         </h2>
-                        <p className="text-[10px] font-bold text-brand uppercase tracking-[0.2em] mt-1">
+                        <p className="text-[15px] text-[var(--c-apagado)] mt-0.5">
                             {service?.codigo_servicio || 'Servicio'}
                         </p>
                     </div>
-                    <button onClick={onClose} className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center hover:bg-slate-100 transition-colors">
-                        <X className="w-6 h-6 text-slate-400" />
+                    <button onClick={onClose} className="boton-icono rounded-full -mr-2 -mt-1">
+                        <X />
                     </button>
                 </div>
 
-                <div className="p-10 space-y-8 max-h-[75vh] overflow-y-auto custom-scrollbar">
+                <div className="px-7 py-4 space-y-6 max-h-[70vh] overflow-y-auto custom-scrollbar">
                     {error && (
                         <motion.div 
                             initial={{ opacity: 0, y: -10 }}
@@ -125,24 +125,24 @@ export default function ModalCerrarServicio({ isOpen, onClose, service, onSucces
                     <div className="space-y-8">
                         {/* Observaciones Finales */}
                         <div className="space-y-3">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Observaciones del servicio</label>
+                            <label className="text-sm text-[var(--c-apagado)] px-1">Observaciones del servicio</label>
                             <textarea
                                 value={razonCierre}
                                 onChange={(e) => setRazonCierre(e.target.value)}
                                 placeholder="Observaciones finales o recomendaciones..."
                                 rows={4}
-                                className="w-full p-5 bg-slate-50 border border-slate-100 rounded-[24px] focus:outline-none focus:ring-4 focus:ring-brand/5 focus:border-brand/20 transition-all font-medium text-slate-700 resize-none"
+                                className="w-full mt-1.5 p-4 bg-slate-50 border border-slate-100 rounded-2xl text-base resize-none"
                             />
                         </div>
                     </div>
                 </div>
 
                 {/* Footer Buttons */}
-                <div className="p-10 bg-slate-50/50 border-t border-slate-100 flex gap-4">
+                <div className="px-7 pb-7 pt-3 flex gap-4">
                     <button
                         onClick={handleSave}
                         disabled={isSaving}
-                        className="flex-1 py-5 rounded-2xl font-black uppercase tracking-[0.2em] text-[11px] transition-all flex items-center justify-center gap-3 shadow-xl bg-brand text-white hover:bg-brand-dark shadow-brand/20"
+                        className="boton flex-1 min-h-[3.125rem] text-base"
                     >
                         {isSaving ? (
                             <>

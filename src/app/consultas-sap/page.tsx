@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import { fetchConSesion } from '@/lib/fetchConSesion';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, FileText, Factory, ClipboardList, Truck, Receipt, ReceiptText, Boxes, ChevronRight, Loader2, Search, Warehouse, Users, RotateCcw, Tags } from 'lucide-react';
+import { FileText, Factory, ClipboardList, Truck, Receipt, ReceiptText, Boxes, ChevronRight, Loader2, Search, Warehouse, Users, RotateCcw, Tags } from 'lucide-react';
+import Encabezado from '@/components/Encabezado';
 import { motion } from 'framer-motion';
 import dynamic from 'next/dynamic';
 import type { ClassicSapMode } from '@/components/sap/ExploradorSap';
@@ -112,37 +113,25 @@ export default function ConsultasSapPage() {
   return (
     <div className="min-h-screen bg-cream font-sans text-brand-dark pb-12">
       {/* Barra superior */}
-      <header className="fixed top-0 left-0 w-full h-14 z-50 bg-white/90 backdrop-blur border-b border-border flex items-center gap-3 px-4 sm:px-6">
-        <button
-          onClick={goBack}
-          className="w-9 h-9 flex items-center justify-center rounded-lg text-stone-500 hover:text-brand hover:bg-cream-light transition-colors cursor-pointer"
-          title={backLabel}
-          aria-label={backLabel}
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
-        <button onClick={() => { setSelectedModule(null); setExplorerQuery(null); setOpenedFromExplorer(false); setClassicDocNum(undefined); }} className={`${selectedModule ? 'hidden sm:flex' : 'flex'} flex-col cursor-pointer`} title="Inicio de Consultas SAP">
-          <img src="/logo-firplak-wordmark.png" alt="FIRPLAK" className="h-[15px] w-auto self-start" />
-          <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-brand-light mt-1">Consultas SAP</span>
-        </button>
-        {selectedModule && (
-          <>
-            <span className="hidden sm:block w-px h-6 bg-border mx-1" />
-            <span className="text-sm font-semibold text-brand truncate">{MODULE_TITLES[selectedModule] || ''}</span>
-            <button
-              onClick={nuevaBusqueda}
-              className="group ml-auto shrink-0 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-border bg-white/70 text-xs font-medium text-stone-600 hover:text-brand hover:border-brand-light hover:bg-cream-light transition-colors cursor-pointer"
-              title="Limpiar la pantalla para hacer una búsqueda nueva"
-              aria-label="Nueva búsqueda"
-            >
-              <RotateCcw className="w-3.5 h-3.5 text-brand-light group-hover:text-brand group-hover:-rotate-90 transition-transform duration-200" aria-hidden />
-              <span className="hidden sm:inline">Nueva búsqueda</span>
-            </button>
-          </>
+      <Encabezado
+        titulo={selectedModule ? MODULE_TITLES[selectedModule] || 'Consultas SAP' : 'Consultas SAP'}
+        detalle={selectedModule && (
+          <button type="button" onClick={() => { setSelectedModule(null); setExplorerQuery(null); setOpenedFromExplorer(false); setClassicDocNum(undefined); }} className="hover:text-[var(--luz-viva)] cursor-pointer" title="Inicio de Consultas SAP">Consultas SAP</button>
         )}
-      </header>
+        volver={goBack}
+        etiquetaVolver={backLabel}
+        className="sticky top-0 z-50"
+        interior="max-w-[1700px] mx-auto px-3 sm:px-6"
+      >
+        {selectedModule && (
+          <button onClick={nuevaBusqueda} className="boton-2 max-sm:w-11 max-sm:!p-0" title="Limpiar la pantalla para hacer una búsqueda nueva" aria-label="Nueva búsqueda">
+            <RotateCcw aria-hidden />
+            <span className="hidden sm:inline">Nueva búsqueda</span>
+          </button>
+        )}
+      </Encabezado>
 
-      <main className="pt-14 px-3 sm:px-4 max-w-[1700px] mx-auto">
+      <main className="pt-2 px-3 sm:px-4 max-w-[1700px] mx-auto">
         {explorerQuery !== null && (
           <div className={selectedModule === 'explorador' ? '' : 'hidden'}>
             <ExploradorSap

@@ -3,14 +3,9 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import {
-    ArrowLeft,
-    RefreshCw,
-    Search,
-    Users,
-    Eraser,
-    Loader2
-} from 'lucide-react';
+import { RefreshCw, Search, Users, Eraser } from 'lucide-react';
+import Encabezado from '@/components/Encabezado';
+import { CargaCasita } from '@/components/casita/Casita';
 import { motion, AnimatePresence } from 'framer-motion';
 import SolicitudCard from '@/components/solicitudes-clientes/SolicitudCard';
 
@@ -77,36 +72,17 @@ export default function SolicitudesClientesPage() {
     };
 
     if (loading) {
-        return (
-            <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-4">
-                <Loader2 className="w-10 h-10 text-brand animate-spin" />
-                <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px]">Cargando Solicitudes...</p>
-            </div>
-        );
+        return <CargaCasita texto="Cargando Solicitudes..." />;
     }
 
     return (
-        <div className="min-h-screen bg-white">
+        <div className="min-h-screen">
             {/* Header Mirroring FlutterFlow: Height 50, Primary Color */}
-            <header className="fixed top-0 left-0 w-full bg-brand text-white z-50 h-[50px] flex items-center px-4 shadow-md">
-                <button aria-label="Volver" 
-                    onClick={() => router.push('/servicios-abiertos')} 
-                    className="p-2 hover:bg-white/10 rounded-full transition-all active:scale-90"
-                >
-                    <ArrowLeft className="w-7 h-7" />
-                </button>
-                <div className="ml-4 flex items-center gap-4">
-                    <h1 className="font-bold text-xl tracking-tight">Lista de solicitudes</h1>
-                </div>
+            <Encabezado titulo="Lista de solicitudes" volver={() => router.push('/servicios-abiertos')} etiquetaVolver="Volver" interior="max-w-4xl mx-auto px-3 md:px-6">
+                <span className="text-[15px] text-[var(--c-apagado)] whitespace-nowrap">{solicitudes.length} Registros</span>
+            </Encabezado>
 
-                <div className="ml-auto flex items-center gap-4">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-white/60 bg-white/10 px-3 py-1 rounded-full">
-                        {solicitudes.length} Registros
-                    </span>
-                </div>
-            </header>
-
-            <main className="pt-[50px] max-w-4xl mx-auto pb-20">
+            <main className="pt-1 max-w-4xl mx-auto pb-20">
                 {/* Advanced Search Section Mirroring FlutterFlow */}
                 <div className="p-6">
                     <div className="space-y-4">
@@ -119,13 +95,13 @@ export default function SolicitudesClientesPage() {
                                     </div>
                                     <input 
                                         type="text"
+                                        aria-label="Texto a buscar"
                                         value={busqueda}
                                         onChange={(e) => setBusqueda(e.target.value)}
                                         onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                                         placeholder="Texto a buscar..."
                                         className="w-full h-11 bg-white border border-slate-200 rounded-lg pl-11 pr-4 text-sm font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all"
                                     />
-                                    <label className="absolute -top-2 left-3 px-1 bg-white text-[10px] font-bold text-slate-400">Texto a buscar</label>
                                 </div>
                                 
                                 <button 

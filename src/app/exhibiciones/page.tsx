@@ -4,12 +4,14 @@
 import { useEffect, useState, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
-import { ArrowLeft, RefreshCw, Eraser, FileSpreadsheet } from 'lucide-react'
+import { RefreshCw, Eraser, FileSpreadsheet } from 'lucide-react'
+import Encabezado from '@/components/Encabezado'
 import PanelFiltros from '@/components/PanelFiltros'
 import SalaCard from '@/components/exhibiciones/SalaCard'
 import { cargarSalas } from './cargarSalas'
 import { QueryUbicacionesRow } from '@/types/supabase'
 import { exportarInformeExhibiciones } from './exportarExhibiciones'
+import { CargaEnLinea } from '@/components/casita/Casita';
 
 interface Usuario {
     id: number
@@ -215,31 +217,13 @@ export default function ExhibicionesPage() {
 
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-50 via-brand/5 to-slate-100">
+        <div className="min-h-screen ">
             {/* Header */}
-            <div className="max-lg:sticky max-lg:top-0 max-lg:z-30 bg-gradient-to-r from-brand to-brand-dark text-white shadow-lg">
-                <div className="max-w-7xl mx-auto px-3 py-2 md:px-4 md:py-4">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-4">
-                            <button
-                                onClick={() => router.push('/')}
-                                aria-label="Volver al inicio"
-                                className="p-2 hover:bg-white/10 rounded-lg transition-colors"
-                            >
-                                <ArrowLeft className="w-6 h-6" />
-                            </button>
-                            <h1 className="text-lg md:text-2xl font-semibold">Clientes y almacenes</h1>
-                        </div>
-                        <button
-                            onClick={handleRefresh}
-                            aria-label="Actualizar"
-                            className="p-2 hover:bg-white/10 rounded-lg transition-colors"
-                        >
-                            <RefreshCw className="w-5 h-5" />
-                        </button>
-                    </div>
-                </div>
-            </div>
+            <Encabezado titulo="Clientes y almacenes" volver={() => router.push('/')} interior="max-w-7xl mx-auto px-3 md:px-4">
+                <button onClick={handleRefresh} aria-label="Actualizar" title="Actualizar" className="boton-icono rounded-full">
+                    <RefreshCw />
+                </button>
+            </Encabezado>
 
             {/* Filters */}
             <div className="max-w-7xl mx-auto px-4 py-6">
@@ -361,9 +345,7 @@ export default function ExhibicionesPage() {
 
                 {/* Loading */}
                 {loading ? (
-                    <div className="flex justify-center items-center py-20">
-                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand"></div>
-                    </div>
+                    <CargaEnLinea />
                 ) : (
                     /* Salas list */
                     <div className="space-y-3">
@@ -375,7 +357,7 @@ export default function ExhibicionesPage() {
                                 </p>
                                 <button
                                     onClick={handleRefresh}
-                                    className="mt-4 px-4 py-2 text-sm font-medium text-white bg-brand hover:bg-brand-dark rounded-lg transition-colors"
+                                    className="boton mt-4"
                                 >
                                     Reintentar
                                 </button>
