@@ -9,7 +9,6 @@ import Encabezado from '@/components/Encabezado';
 import ModalCrearUsuario from '@/components/usuarios/ModalCrearUsuario';
 import { fetchConSesion } from '@/lib/fetchConSesion';
 import { ROLES } from '@/lib/roles';
-import { fetchConSesion } from '@/lib/fetchConSesion';
 import { CargaEnLinea } from '@/components/casita/Casita';
 
 export default function UsuariosPage() {
