@@ -109,3 +109,29 @@ export async function POST(request: Request) {
     return fallo('No se pudo crear el usuario. Intenta de nuevo', 500);
   }
 }
+
+/** Cambia el rol de un usuario. La base le asigna los módulos por defecto de ese rol. */
+export async function PATCH(request: Request) {
+  const rechazo = await exigirModulo(request, 'Configuración');
+  if (rechazo) return rechazo;
+
+  let cuerpo: Record<string, unknown>;
+  try {
+    cuerpo = (await request.json()) ?? {};
+  } catch {
+    return fallo('Los datos no llegaron completos', 400);
+  }
+
+  const { id } = cuerpo;
+  const rol = texto(cuerpo.rol);
+  if (!Number.isSafeInteger(id)) return fallo('Falta el usuario', 400);
+  if (!ROLES.includes(rol)) return fallo('Escoge un rol', 400);
+
+  const { data, error } = await getSupabaseAdmin().from('Usuarios').update({ rol }).eq('id', id).select('id, rol');
+  if (error) {
+    console.error('[Usuarios] No se pudo cambiar el rol:', error.message);
+    return fallo('No se pudo cambiar el rol. Intenta de nuevo', 500);
+  }
+  if (!data.length) return fallo('Ese usuario ya no existe', 404);
+  return NextResponse.json(data[0]);
+}

@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { ShieldCheck, Plus, X, Save, Search, ChevronDown, Loader2, LayoutGrid, CheckCircle2, AlertCircle } from 'lucide-react';
 import Encabezado from '@/components/Encabezado';
 import { CargaCasita } from '@/components/casita/Casita';
+import { fetchConSesion } from '@/lib/fetchConSesion';
 
 const ALL_MODULES = [
     'Solicitar servicio',
@@ -80,20 +81,25 @@ export default function RolesManagementPage() {
         if (!selectedRole) return;
 
         setSaving(true);
-        const { error } = await supabase
-            .from('Roles')
-            .update({ modulos_defecto: selectedRole.modulos_defecto })
-            .eq('id', selectedRole.id);
-
-        if (error) {
-            console.error('Error saving roles:', error);
-            alert('Error al guardar los cambios');
-        } else {
-            setShowSuccess(true);
-            setTimeout(() => setShowSuccess(false), 3000);
-            fetchRoles();
+        try {
+            const res = await fetchConSesion('/api/roles', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: selectedRole.id, modulos_defecto: selectedRole.modulos_defecto || [] }),
+            });
+            if (res.ok) {
+                setShowSuccess(true);
+                setTimeout(() => setShowSuccess(false), 3000);
+                fetchRoles();
+            } else {
+                const datos = await res.json().catch(() => null);
+                alert(datos?.error || 'Error al guardar los cambios');
+            }
+        } catch {
+            alert('Error al guardar los cambios. Revisa la conexión');
+        } finally {
+            setSaving(false);
         }
-        setSaving(false);
     };
 
     if (loading && roles.length === 0) {
