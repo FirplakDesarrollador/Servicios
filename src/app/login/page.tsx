@@ -52,7 +52,7 @@ function LoginContent() {
             router.replace(destinoSeguro(searchParams.get('next')));
             router.refresh();
         } catch (err: any) {
-            setError(err.message || 'Ocurrió un error al iniciar sesión');
+            setError(err.code === 'user_banned' ? 'Este usuario está inactivo. Comunícate con el administrador' : err.message || 'Ocurrió un error al iniciar sesión');
         } finally {
             setLoading(false);
         }

@@ -2230,7 +2230,7 @@ function AgendamientoTab({ service, technicians, currentUser, onRefresh }: { ser
                                     <div className="absolute -inset-1 bg-gradient-to-r from-brand/20 to-blue-500/20 rounded-[2.5rem] blur opacity-25" />
                                     <div className={`relative ${isClosed ? 'pointer-events-none opacity-80' : ''}`}>
                                         <DropdownSingleSelect 
-                                            options={technicians.map(t => ({ 
+                                            options={technicians.filter(t => t.activo || String(t.id) === String(selectedTechId)).map(t => ({ 
                                                 id: t.id, 
                                                 label: `${t.display_name} ${t.cedula ? `(${t.cedula})` : ''}`,
                                                 url_foto: t.url_foto,

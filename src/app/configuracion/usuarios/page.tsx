@@ -4,11 +4,12 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
-import { Users, Search, UserCircle, MoreVertical, Key, Shield, Loader2, Check, X, UserPlus, RefreshCw } from 'lucide-react';
+import { Users, Search, UserCircle, MoreVertical, Key, Shield, Loader2, Check, X, UserPlus, UserCheck, UserX, RefreshCw } from 'lucide-react';
 import Encabezado from '@/components/Encabezado';
 import ModalCrearUsuario from '@/components/usuarios/ModalCrearUsuario';
 import { fetchConSesion } from '@/lib/fetchConSesion';
 import ModalEditarUsuario, { type PerfilUsuario } from '@/components/usuarios/ModalEditarUsuario';
+import ModalEstadoUsuario from '@/components/usuarios/ModalEstadoUsuario';
 import { ROLES } from '@/lib/roles';
 import { CargaEnLinea } from '@/components/casita/Casita';
 
@@ -20,6 +21,8 @@ export default function UsuariosPage() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [creando, setCreando] = useState(false);
     const [editando, setEditando] = useState<PerfilUsuario | null>(null);
+    const [cambiandoEstado, setCambiandoEstado] = useState<(typeof users)[number] | null>(null);
+    const [verInactivos, setVerInactivos] = useState(false);
     const [newRole, setNewRole] = useState('');
     const [isSaving, setIsSaving] = useState(false);
     const [enviandoA, setEnviandoA] = useState<string | number | null>(null);
@@ -106,11 +109,12 @@ export default function UsuariosPage() {
         }
     };
 
-    const filteredUsers = users.filter(user =>
+    const inactivos = users.filter(user => !user.activo).length;
+    const filteredUsers = users.filter(user => user.activo !== verInactivos && (
         `${user.nombres} ${user.apellidos}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
         user.display_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         user.rol?.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    ));
 
     return (
         <div className="min-h-screen bg-[var(--c-suave)] text-slate-800 font-sans pb-10">
@@ -120,7 +124,7 @@ export default function UsuariosPage() {
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
                     <div>
                         <h2 className="text-3xl font-black text-brand tracking-tighter">Usuarios</h2>
-                        <p className="text-slate-500 font-medium italic">Hay {users.length} usuarios registrados.</p>
+                        <p className="text-slate-500 font-medium italic">Hay {users.length - inactivos} usuarios activos.</p>
                     </div>
 
                     <div className="flex gap-2">
@@ -141,6 +145,20 @@ export default function UsuariosPage() {
                     </div>
                 </div>
 
+                <div role="group" aria-label="Estado de los usuarios" className="mb-5 flex gap-2">
+                    {[false, true].map(inactivo => (
+                        <button
+                            key={String(inactivo)}
+                            type="button"
+                            aria-pressed={verInactivos === inactivo}
+                            onClick={() => setVerInactivos(inactivo)}
+                            className={verInactivos === inactivo ? 'boton' : 'boton-2'}
+                        >
+                            {inactivo ? `Inactivos (${inactivos})` : `Activos (${users.length - inactivos})`}
+                        </button>
+                    ))}
+                </div>
+
                 {loading ? (
                     <CargaEnLinea texto="Cargando usuarios..." />
                 ) : error ? (
@@ -158,6 +176,12 @@ export default function UsuariosPage() {
                             Reintentar
                         </button>
                     </div>
+                ) : users.length > 0 && filteredUsers.length === 0 ? (
+                    <p className="py-16 text-center text-slate-500">
+                        {searchTerm
+                            ? `No hay usuarios ${verInactivos ? 'inactivos' : 'activos'} con esa búsqueda.`
+                            : `No hay usuarios ${verInactivos ? 'inactivos' : 'activos'}.`}
+                    </p>
                 ) : users.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-20 bg-white rounded-[2rem] border-2 border-dashed border-slate-100 p-10">
                         <Users className="w-16 h-16 text-slate-200 mb-4" />
@@ -212,11 +236,18 @@ export default function UsuariosPage() {
                                         </button>
                                         <button
                                             onClick={() => enviarRestablecimiento(user)}
-                                            disabled={enviandoA !== null}
+                                            disabled={enviandoA !== null || !user.activo}
                                             className="px-3 py-1 bg-slate-100 text-slate-500 hover:bg-slate-200 text-[10px] font-black uppercase rounded-full transition-all border border-slate-200 shadow-sm flex items-center gap-1 disabled:opacity-50"
                                         >
                                             {enviandoA === user.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Key className="w-3 h-3" />}
                                             RESET PASS
+                                        </button>
+                                        <button
+                                            onClick={() => setCambiandoEstado(user)}
+                                            className="px-3 py-1 bg-slate-100 text-slate-500 hover:bg-slate-200 text-[10px] font-black uppercase rounded-full transition-all border border-slate-200 shadow-sm flex items-center gap-1"
+                                        >
+                                            {user.activo ? <UserX className="w-3 h-3" /> : <UserCheck className="w-3 h-3" />}
+                                            {user.activo ? 'INACTIVAR' : 'REACTIVAR'}
                                         </button>
                                     </div>
                                 </div>
@@ -229,6 +260,8 @@ export default function UsuariosPage() {
             {creando && <ModalCrearUsuario onCerrar={() => setCreando(false)} onCreado={fetchUsers} />}
 
             {editando && <ModalEditarUsuario key={editando.id} usuario={editando} onCerrar={() => setEditando(null)} onGuardado={fetchUsers} />}
+
+            {cambiandoEstado && <ModalEstadoUsuario key={cambiandoEstado.id} usuario={cambiandoEstado} onCerrar={() => setCambiandoEstado(null)} onGuardado={fetchUsers} />}
 
             {/* Role Management Modal */}
             <AnimatePresence>

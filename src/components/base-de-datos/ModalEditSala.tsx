@@ -60,7 +60,7 @@ export default function ModalEditSala({ isOpen, onClose, onSuccess, initialData 
         try {
             const { data: users, error: fetchError } = await supabase
                 .from('Usuarios')
-                .select('id, display_name')
+                .select('id, display_name, activo')
                 .in('rol', ['comercial', 'coordinador_comercial', 'director_comercial', 'asesor_tecnico', 'promotor_tecnico_comercial'])
                 .order('display_name');
             
@@ -239,7 +239,7 @@ export default function ModalEditSala({ isOpen, onClose, onSuccess, initialData 
                                             className="w-full h-12 bg-slate-50 border-2 border-slate-100 rounded-xl pl-12 pr-10 text-sm font-bold text-slate-700 focus:outline-none focus:border-brand/30 focus:bg-white transition-all appearance-none"
                                         >
                                             <option value="">Seleccione asesor...</option>
-                                            {asesores.map(a => (
+                                            {asesores.filter(a => a.activo || String(a.id) === formData.asesor_id).map(a => (
                                                 <option key={a.id} value={a.id.toString()}>{a.display_name}</option>
                                             ))}
                                         </select>

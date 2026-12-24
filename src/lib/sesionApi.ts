@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { createClient, SupabaseClient, User } from '@supabase/supabase-js';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
 
 const respuesta = (mensaje: string, status: number) =>
@@ -42,6 +42,14 @@ export async function exigirSesion(request: Request): Promise<NextResponse | nul
   }
 }
 
+/** La cuenta de quien llama, o `null` si la sesión no es válida. */
+export async function usuarioDeSesion(request: Request): Promise<User | null> {
+  const token = request.headers.get('authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1];
+  if (!token) return null;
+  const { data, error } = await getClienteAuth().auth.getUser(token);
+  return error ? null : data.user;
+}
+
 /**
  * Exige que quien llama tenga el módulo indicado en su perfil (Usuarios.acceso_a_modulos).
  * El permiso se lee en el servidor: lo que diga el navegador no cuenta.
@@ -50,21 +58,21 @@ export async function exigirModulo(request: Request, modulo: string): Promise<Ne
   const rechazo = await exigirSesion(request);
   if (rechazo) return rechazo;
 
-  const token = request.headers.get('authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1];
-  const { data: sesion, error: errorSesion } = await getClienteAuth().auth.getUser(token);
-  if (errorSesion || !sesion.user) return respuesta('La sesión no es válida o ya venció. Vuelve a iniciar sesión', 401);
+  const usuario = await usuarioDeSesion(request);
+  if (!usuario) return respuesta('La sesión no es válida o ya venció. Vuelve a iniciar sesión', 401);
 
   const { data: perfil, error } = await getSupabaseAdmin()
     .from('Usuarios')
-    .select('acceso_a_modulos')
-    .eq('user_id', sesion.user.id)
+    .select('acceso_a_modulos, activo')
+    .eq('user_id', usuario.id)
     .maybeSingle();
   if (error) {
     console.error('[Sesión API] No se pudo leer el permiso:', error.message);
     return respuesta('No se pudo verificar el permiso. Intenta de nuevo', 503);
   }
   const modulos: unknown = perfil?.acceso_a_modulos;
-  if (!Array.isArray(modulos) || !modulos.includes(modulo)) {
+  // Un inactivo puede conservar hasta una hora la sesión que ya tenía abierta
+  if (!perfil?.activo || !Array.isArray(modulos) || !modulos.includes(modulo)) {
     return respuesta('No tienes permiso para hacer esto', 403);
   }
   return null;

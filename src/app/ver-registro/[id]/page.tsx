@@ -104,7 +104,7 @@ export default function VerRegistroPage() {
             const [resRazones, resResp, resVend] = await Promise.all([
                 supabase.from('razones_queja').select('*').order('razon'),
                 supabase.from('responsable_queja').select('*').order('responsable'),
-                supabase.from('Usuarios').select('id, display_name, nombres, apellidos, rol').order('display_name')
+                supabase.from('Usuarios').select('id, display_name, nombres, apellidos, rol, activo').order('display_name')
             ]);
             if (resRazones.data) setRazonesQueja(resRazones.data);
             if (resResp.data) setResponsableQueja(resResp.data);
@@ -1654,7 +1654,7 @@ function ClasificacionTab({
                                 <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--c-oliva-texto)] mb-1.5 block">Vendedor</label>
                                 <select value={globalClasificacion.vendedor_id} onChange={(e) => handleGlobalClasificacionChange('vendedor_id', e.target.value)} className="w-full bg-white border border-[var(--c-linea)] rounded-lg p-2.5 text-sm outline-none focus:border-[var(--c-navy-texto)] focus:ring-1 focus:ring-[var(--c-navy-texto)] hover:border-[var(--c-oliva-texto)]/40 transition-colors text-[var(--c-tinta)]">
                                     <option value="">Seleccione Vendedor</option>
-                                    {usuariosList.map(v => <option key={v.id} value={v.id}>{v.display_name || `${v.nombres||''} ${v.apellidos||''}`}</option>)}
+                                    {usuariosList.filter(v => v.activo || String(v.id) === String(globalClasificacion.vendedor_id)).map(v => <option key={v.id} value={v.id}>{v.display_name || `${v.nombres||''} ${v.apellidos||''}`}</option>)}
                                 </select>
                             </div>
                             <div>
@@ -1982,7 +1982,7 @@ function InformacionTab({ registro, usuariosList, onRefresh, router }: { registr
         }
     };
 
-    const asesoresMac = usuariosList.filter(u => u.rol && u.rol.toLowerCase() === 'mac');
+    const asesoresMac = usuariosList.filter(u => u.rol && u.rol.toLowerCase() === 'mac' && (u.activo || u.id === registro.asesor_mac_id));
 
     return (
         <div className="space-y-6">

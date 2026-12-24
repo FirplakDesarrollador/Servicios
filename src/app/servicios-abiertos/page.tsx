@@ -517,7 +517,7 @@ function ServiciosAbiertosContent() {
                             </div>
 
                             <div className="flex-1 overflow-y-auto max-h-[400px] px-4 flex flex-col gap-1 custom-scrollbar">
-                                {macAdvisors.map(mac => (
+                                {macAdvisors.filter(mac => mac.activo).map(mac => (
                                     <button
                                         key={mac.id}
                                         onClick={() => handleAssignMac(mac.id, mac.display_name)}

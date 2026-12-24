@@ -58,12 +58,12 @@ export async function POST(request: Request) {
     const { data: perfiles, error: errorPerfil } = await perfilesConCorreo(correo);
     if (errorPerfil) throw errorPerfil;
     const perfil = perfiles?.[0];
-    if (perfiles?.some(p => p.user_id)) return fallo('Ya existe un usuario con ese correo', 409);
+    if (perfiles?.some(p => p.user_id)) return fallo('Ya existe un usuario con ese correo. Búscalo también en Inactivos', 409);
 
     if (cedula) {
       const { data: mismaCedula, error } = await db.from('Usuarios').select('id').eq('cedula', cedula);
       if (error) throw error;
-      if (mismaCedula?.some(u => u.id !== perfil?.id)) return fallo('Ya existe un usuario con esa cédula', 409);
+      if (mismaCedula?.some(u => u.id !== perfil?.id)) return fallo('Ya existe un usuario con esa cédula. Búscalo también en Inactivos', 409);
     }
 
     let cuentaId: string;
@@ -182,12 +182,12 @@ export async function PUT(request: Request) {
     if (cambiaCorreo) {
       const { data, error } = await perfilesConCorreo(correo);
       if (error) throw error;
-      if (data.some(p => p.id !== id)) return fallo('Ya existe un usuario con ese correo', 409);
+      if (data.some(p => p.id !== id)) return fallo('Ya existe un usuario con ese correo. Búscalo también en Inactivos', 409);
     }
     if (cedula && cedula !== antes.cedula) {
       const { data, error } = await db.from('Usuarios').select('id').eq('cedula', cedula);
       if (error) throw error;
-      if (data.some(p => p.id !== id)) return fallo('Ya existe un usuario con esa cédula', 409);
+      if (data.some(p => p.id !== id)) return fallo('Ya existe un usuario con esa cédula. Búscalo también en Inactivos', 409);
     }
 
     const { error: errorGuardar } = await db

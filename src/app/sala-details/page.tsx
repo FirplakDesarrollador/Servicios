@@ -77,7 +77,7 @@ function SalaDetailsContent() {
                 // Fetch asesores for the dropdown
                 const { data: asesoresData } = await supabase
                     .from('Usuarios')
-                    .select('id, display_name')
+                    .select('id, display_name, activo')
                     .in('rol', ['comercial', 'mac', 'coordinador_comercial', 'director_comercial', 'ecommerce'])
                     .order('display_name', { ascending: true })
 
@@ -305,7 +305,7 @@ function SalaDetailsContent() {
                                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[var(--c-navy-texto)] focus:border-[var(--c-navy-texto)] outline-none"
                             >
                                 <option value="">Seleccione...</option>
-                                {asesores.map(a => (
+                                {asesores.filter(a => a.activo || a.id === formData.asesor_id).map(a => (
                                     <option key={a.id} value={a.id}>{a.display_name}</option>
                                 ))}
                             </select>

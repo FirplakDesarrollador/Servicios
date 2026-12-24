@@ -32,6 +32,7 @@ export default function AsesoresModal({ isOpen, onClose, onAsesoresChanged }: As
     const { data } = await supabase
       .from('Usuarios')
       .select('id, user_id, nombres, apellidos, display_name, correo')
+      .eq('activo', true)
       .order('display_name', { ascending: true });
     if (data) setSystemUsers(data);
   };
