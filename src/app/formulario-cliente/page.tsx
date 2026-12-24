@@ -9,6 +9,7 @@ import { optimizarImagen } from '@/lib/optimizarImagen';
 import BotonCamara from '@/components/BotonCamara';
 import { useBorrador } from '@/lib/useBorrador';
 import AvisoBorrador from '@/components/AvisoBorrador';
+import { CasitaGrande } from '@/components/casita/Casita';
 import {
     Upload,
     CheckCircle2,
@@ -449,10 +450,16 @@ export default function FormularioClientePage() {
                 <motion.div
                     initial={{ y: -20, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
-                    className="text-center mb-6"
+                    className="portada-cliente"
                 >
-                    <h1 className="text-3xl font-black text-brand mb-2 tracking-tight">Registro de Cliente</h1>
-                    <p className="text-base text-slate-700 font-medium">Complete el formulario con sus datos para procesar su solicitud</p>
+                    <div>
+                        <h1 className="text-3xl font-black text-brand mb-2 tracking-tight">Registro de Cliente</h1>
+                        <p className="text-base text-slate-700 font-medium">Complete el formulario con sus datos para procesar su solicitud</p>
+                    </div>
+                    <div className="portada-cliente-marca">
+                        <CasitaGrande className="portada-cliente-casita" escala={.7} centro={.5} />
+                        <img src="/logo-firplak-wordmark.png" alt="FIRPLAK" />
+                    </div>
                 </motion.div>
 
                 <AvisoBorrador
