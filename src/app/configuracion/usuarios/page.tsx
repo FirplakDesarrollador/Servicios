@@ -8,6 +8,7 @@ import { Users, Search, UserCircle, MoreVertical, Key, Shield, Loader2, Check, X
 import Encabezado from '@/components/Encabezado';
 import ModalCrearUsuario from '@/components/usuarios/ModalCrearUsuario';
 import { fetchConSesion } from '@/lib/fetchConSesion';
+import ModalEditarUsuario, { type PerfilUsuario } from '@/components/usuarios/ModalEditarUsuario';
 import { ROLES } from '@/lib/roles';
 import { CargaEnLinea } from '@/components/casita/Casita';
 
@@ -18,6 +19,7 @@ export default function UsuariosPage() {
     const [selectedUser, setSelectedUser] = useState<any>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [creando, setCreando] = useState(false);
+    const [editando, setEditando] = useState<PerfilUsuario | null>(null);
     const [newRole, setNewRole] = useState('');
     const [isSaving, setIsSaving] = useState(false);
     const [enviandoA, setEnviandoA] = useState<string | number | null>(null);
@@ -197,6 +199,12 @@ export default function UsuariosPage() {
                                             {user.rol || 'USUARIO'}
                                         </span>
                                         <button
+                                            onClick={() => setEditando(user)}
+                                            className="px-3 py-1 bg-brand/5 text-brand hover:bg-brand hover:text-white text-[10px] font-black uppercase rounded-full transition-all border border-brand/10 shadow-sm"
+                                        >
+                                            EDITAR PERFIL
+                                        </button>
+                                        <button
                                             onClick={() => handleUpdateRole(user)}
                                             className="px-3 py-1 bg-brand/5 text-brand hover:bg-brand hover:text-white text-[10px] font-black uppercase rounded-full transition-all border border-brand/10 shadow-sm"
                                         >
@@ -219,6 +227,8 @@ export default function UsuariosPage() {
             </main>
 
             {creando && <ModalCrearUsuario onCerrar={() => setCreando(false)} onCreado={fetchUsers} />}
+
+            {editando && <ModalEditarUsuario key={editando.id} usuario={editando} onCerrar={() => setEditando(null)} onGuardado={fetchUsers} />}
 
             {/* Role Management Modal */}
             <AnimatePresence>
