@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { Users, Search, UserCircle, MoreVertical, Key, Shield, Loader2, Check, X, UserPlus, RefreshCw } from 'lucide-react';
 import Encabezado from '@/components/Encabezado';
 import ModalCrearUsuario from '@/components/usuarios/ModalCrearUsuario';
+import { fetchConSesion } from '@/lib/fetchConSesion';
 import { ROLES } from '@/lib/roles';
 import { CargaEnLinea } from '@/components/casita/Casita';
 
@@ -19,6 +20,7 @@ export default function UsuariosPage() {
     const [creando, setCreando] = useState(false);
     const [newRole, setNewRole] = useState('');
     const [isSaving, setIsSaving] = useState(false);
+    const [enviandoA, setEnviandoA] = useState<string | number | null>(null);
     const [error, setError] = useState<string | null>(null);
     const router = useRouter();
 
@@ -68,6 +70,30 @@ export default function UsuariosPage() {
             setIsModalOpen(false);
         }
         setIsSaving(false);
+    };
+
+    // El servidor busca el correo de la cuenta, que en algunos usuarios no es el mismo de `correo`
+    const enviarRestablecimiento = async (user: any) => {
+        if (!user.user_id) {
+            alert('Este usuario no tiene cuenta para iniciar sesión. Créala con "Nuevo usuario" y el correo ' + (user.correo || 'de la persona'));
+            return;
+        }
+        setEnviandoA(user.id);
+        try {
+            const res = await fetchConSesion('/api/usuarios/restablecer', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ user_id: user.user_id }),
+            });
+            const respuesta = await res.json();
+            alert(res.ok
+                ? 'Correo de restablecimiento enviado a ' + respuesta.correo
+                : 'Error: ' + (respuesta.error || 'No se pudo enviar el correo'));
+        } catch {
+            alert('No hay conexión. Revisa tu internet e intenta de nuevo');
+        } finally {
+            setEnviandoA(null);
+        }
     };
 
     const filteredUsers = users.filter(user =>
@@ -169,19 +195,11 @@ export default function UsuariosPage() {
                                             EDITAR ROL
                                         </button>
                                         <button
-                                            onClick={async () => {
-                                                const { error } = await supabase.auth.resetPasswordForEmail(user.email, {
-                                                    redirectTo: `${window.location.origin}/login`,
-                                                });
-                                                if (error) {
-                                                    alert('Error: ' + error.message);
-                                                } else {
-                                                    alert('Correo de restablecimiento enviado a ' + user.email);
-                                                }
-                                            }}
-                                            className="px-3 py-1 bg-slate-100 text-slate-500 hover:bg-slate-200 text-[10px] font-black uppercase rounded-full transition-all border border-slate-200 shadow-sm flex items-center gap-1"
+                                            onClick={() => enviarRestablecimiento(user)}
+                                            disabled={enviandoA !== null}
+                                            className="px-3 py-1 bg-slate-100 text-slate-500 hover:bg-slate-200 text-[10px] font-black uppercase rounded-full transition-all border border-slate-200 shadow-sm flex items-center gap-1 disabled:opacity-50"
                                         >
-                                            <Key className="w-3 h-3" />
+                                            {enviandoA === user.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Key className="w-3 h-3" />}
                                             RESET PASS
                                         </button>
                                     </div>

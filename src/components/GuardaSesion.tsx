@@ -5,9 +5,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { CargaCasita } from '@/components/casita/Casita';
 
-// Paginas que se abren sin iniciar sesion: el login, la vuelta de Microsoft y
+// Paginas que se abren sin iniciar sesion: el login, la contraseña nueva, la vuelta de Microsoft y
 // las que se le envian al cliente final (formulario y consulta de estado).
-const RUTAS_PUBLICAS = ['/login', '/auth', '/formulario-cliente', '/consultar-estado'];
+const RUTAS_PUBLICAS = ['/login', '/restablecer-contrasena', '/auth', '/formulario-cliente', '/consultar-estado'];
 
 export function esRutaPublica(ruta: string): boolean {
     return RUTAS_PUBLICAS.some(p => ruta === p || ruta.startsWith(p + '/'));
