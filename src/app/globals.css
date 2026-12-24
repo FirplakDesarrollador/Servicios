@@ -892,6 +892,20 @@ h3.uppercase:is(.text-sm, .text-xs) { font-size: 1.0625rem; font-weight: 500; li
 [data-tema="oscuro"] :is(.text-teal-700, .text-teal-800, .text-teal-900) { color: var(--t-bien); }
 [data-tema="oscuro"] :is(.text-slate-300, .text-gray-300, .text-stone-300):not(svg, .bg-brand *, .text-white *) { color: var(--c-apagado); }
 
+/* ── Formulario que llenan los clientes ── El título al centro y la marca en la esquina derecha */
+.portada-cliente { position: relative; display: flex; align-items: center; justify-content: center; min-height: 10.5rem; margin-bottom: 1rem; padding: 0 11rem; text-align: center; }
+.portada-cliente-marca { position: absolute; right: 0; top: 0; bottom: 0; width: 10rem; display: flex; flex-direction: column; align-items: center; }
+.portada-cliente-marca::before { content: ""; position: absolute; inset: -20% -1rem; pointer-events: none; background: radial-gradient(50% 50% at 50% 45%, var(--mancha-a), transparent); }
+.portada-cliente-casita { flex: 1; width: 100%; }
+/* El lienzo sobresale para que el brillo no se corte */
+.portada-cliente-casita > canvas { inset: -1rem; width: calc(100% + 2rem); height: calc(100% + 2rem); }
+.portada-cliente-marca > img { position: relative; height: 0.875rem; width: auto; }
+@media (max-width: 767px) {
+  .portada-cliente { min-height: 7.5rem; padding: 0 7.5rem 0 0; justify-content: flex-start; text-align: left; }
+  .portada-cliente-marca { width: 7rem; }
+  .portada-cliente-marca > img { height: 0.6875rem; }
+}
+
 /* ── Inicio de sesión ── */
 .entrada { position: relative; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(24rem, 1fr); align-items: center; min-height: 100dvh; overflow: hidden; }
 .entrada-casita { position: relative; align-self: stretch; min-height: 100dvh; }
