@@ -2,7 +2,9 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { AlertCircle, Check, CheckCircle2, Copy, Loader2, RefreshCw, UserPlus } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Loader2, RefreshCw, UserPlus } from 'lucide-react';
+import DatosAcceso from '@/components/usuarios/DatosAcceso';
+import { generarContrasena } from '@/lib/contrasena';
 import { fetchConSesion } from '@/lib/fetchConSesion';
 import { CONTRASENA_MINIMA, ROLES } from '@/lib/roles';
 
@@ -14,13 +16,6 @@ interface Props {
 
 const VACIO = { nombres: '', apellidos: '', correo: '', cedula: '', rol: '', contrasena: '' };
 
-// Sin letras ni números que se confundan al dictarla (0/O, 1/l/I)
-const LETRAS = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
-const NUMEROS = '23456789';
-const alAzar = (de: string, cuantos: number) =>
-    Array.from(crypto.getRandomValues(new Uint32Array(cuantos)), n => de[n % de.length]).join('');
-const generarContrasena = () => `${alAzar(LETRAS, 8)}-${alAzar(NUMEROS, 4)}`;
-
 const nombreRol = (rol: string) => (rol === 'mac' ? 'MAC' : rol.charAt(0).toUpperCase() + rol.slice(1).replace(/_/g, ' '));
 
 export default function ModalCrearUsuario({ onCerrar, onCreado }: Props) {
@@ -28,7 +23,6 @@ export default function ModalCrearUsuario({ onCerrar, onCreado }: Props) {
     const [guardando, setGuardando] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [creado, setCreado] = useState<{ correo: string; cuentaNueva: boolean } | null>(null);
-    const [copiado, setCopiado] = useState(false);
 
     useEffect(() => {
         const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape' && !guardando) onCerrar(); };
@@ -63,17 +57,6 @@ export default function ModalCrearUsuario({ onCerrar, onCreado }: Props) {
         }
     };
 
-    const copiar = async () => {
-        try {
-            await navigator.clipboard.writeText(
-                `Portal de Servicios FIRPLAK\n${window.location.origin}\nCorreo: ${creado?.correo}\nContraseña: ${datos.contrasena}`,
-            );
-            setCopiado(true);
-        } catch {
-            setError('No se pudo copiar. Selecciona los datos y cópialos a mano');
-        }
-    };
-
     const aviso = error && (
         <p role="alert" className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             <AlertCircle className="h-4 w-4" /> {error}
@@ -98,29 +81,17 @@ export default function ModalCrearUsuario({ onCerrar, onCreado }: Props) {
                             <h3 id="cu-titulo" className="text-xl font-medium">Usuario creado</h3>
                         </div>
                         {creado.cuentaNueva ? (
-                            <>
-                                <p className="text-sm text-slate-600">Entrégale estos datos. La contraseña no se vuelve a mostrar.</p>
-                                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-2xl bg-slate-50 p-4 text-sm">
-                                    <dt className="text-slate-500">Correo</dt>
-                                    <dd className="break-all font-medium">{creado.correo}</dd>
-                                    <dt className="text-slate-500">Contraseña</dt>
-                                    <dd className="break-all font-medium">{datos.contrasena}</dd>
-                                </dl>
-                            </>
+                            <DatosAcceso correo={creado.correo} contrasena={datos.contrasena} onCerrar={onCerrar} />
                         ) : (
-                            <p className="text-sm text-slate-600">
-                                <b className="font-medium">{creado.correo}</b> ya tenía una cuenta de FIRPLAK. Entra con la contraseña que ya usaba; la que escribiste aquí no se aplicó.
-                            </p>
+                            <>
+                                <p className="text-sm text-slate-600">
+                                    <b className="font-medium">{creado.correo}</b> ya tenía una cuenta de FIRPLAK. Entra con la contraseña que ya usaba; la que escribiste aquí no se aplicó.
+                                </p>
+                                <div className="flex justify-end">
+                                    <button type="button" onClick={onCerrar} className="boton">Listo</button>
+                                </div>
+                            </>
                         )}
-                        {aviso}
-                        <div className="flex justify-end gap-2">
-                            {creado.cuentaNueva && (
-                                <button type="button" onClick={copiar} className="boton-2">
-                                    {copiado ? <Check /> : <Copy />} {copiado ? 'Copiado' : 'Copiar datos'}
-                                </button>
-                            )}
-                            <button type="button" onClick={onCerrar} className="boton">Listo</button>
-                        </div>
                     </div>
                 ) : (
                     <form onSubmit={crear} className="flex flex-col gap-4">
