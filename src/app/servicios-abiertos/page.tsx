@@ -14,6 +14,7 @@ import ModalCerrarServicio from '@/components/servicios-abiertos/ModalCerrarServ
 import ModalExportarCSV from '@/components/servicios-abiertos/ModalExportarCSV';
 import { generateConsecutivoPDF } from '@/lib/pdfGenerator';
 import { aplicarDireccionesAServicios } from '@/lib/direccionesCliente';
+import { crearFiltroServicios } from '@/lib/busquedaServicios';
 
 export default function ServiciosAbiertosPage() {
     return (
@@ -166,24 +167,8 @@ function ServiciosAbiertosContent() {
     useEffect(() => {
         let result = [...services];
 
-        if (searchTerm) {
-            const lowerSearch = searchTerm.toLowerCase();
-            result = result.filter(s =>
-                String(s.consecutivo || '').toLowerCase().includes(lowerSearch) ||
-                String(s.numero_de_pedido || '').toLowerCase().includes(lowerSearch) ||
-                String(s.ubicacion_nombre || '').toLowerCase().includes(lowerSearch) ||
-                String(s.consumidor_nombre || '').toLowerCase().includes(lowerSearch) ||
-                String(s.asesor_nombre || '').toLowerCase().includes(lowerSearch) ||
-                String(s.tecnico_nombre || '').toLowerCase().includes(lowerSearch) ||
-                String(s.macNombre || '').toLowerCase().includes(lowerSearch) ||
-                String(s.coordinador_nombre || '').toLowerCase().includes(lowerSearch) ||
-                String(s.ubicacion_ciudad || '').toLowerCase().includes(lowerSearch) ||
-                String(s.tipo_de_servicio || '').toLowerCase().includes(lowerSearch) ||
-                String(s.ubicacion_nit || '').toLowerCase().includes(lowerSearch) ||
-                String(s.consumidor_cedula || '').toLowerCase().includes(lowerSearch) ||
-                String(s.ubicacion_telefono || '').toLowerCase().includes(lowerSearch) ||
-                String(s.consumidor_telefono || '').toLowerCase().includes(lowerSearch)
-            );
+        if (searchTerm.trim()) {
+            result = result.filter(crearFiltroServicios(searchTerm));
         }
 
         if (filterDateStart) {
@@ -344,7 +329,7 @@ function ServiciosAbiertosContent() {
                             <input
                                 id="sa-busca"
                                 type="text"
-                                placeholder="Buscar por cliente, pedido, técnico..."
+                                placeholder="Cliente, cédula, celular, distribuidor, sala u obra..."
                                 data-uso={!!searchTerm}
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
