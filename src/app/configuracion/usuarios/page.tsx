@@ -6,6 +6,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import { Users, Search, UserCircle, MoreVertical, Key, Shield, Loader2, Check, X, UserPlus, RefreshCw } from 'lucide-react';
 import Encabezado from '@/components/Encabezado';
+import ModalCrearUsuario from '@/components/usuarios/ModalCrearUsuario';
+import { fetchConSesion } from '@/lib/fetchConSesion';
+import { ROLES } from '@/lib/roles';
 import { CargaEnLinea } from '@/components/casita/Casita';
 
 export default function UsuariosPage() {
@@ -14,36 +17,12 @@ export default function UsuariosPage() {
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedUser, setSelectedUser] = useState<any>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [creando, setCreando] = useState(false);
     const [newRole, setNewRole] = useState('');
     const [isSaving, setIsSaving] = useState(false);
+    const [enviandoA, setEnviandoA] = useState<string | number | null>(null);
     const [error, setError] = useState<string | null>(null);
     const router = useRouter();
-
-    const ROLES = [
-        'desarrollador',
-        'gerente',
-        'mac',
-        'comercial',
-        'coordinador_servicio',
-        'coordinador_comercial',
-        'tecnico',
-        'director_comercial',
-        'auxiliar_pedidos',
-        'auxiliar_novedades',
-        'visitante',
-        'administrador_canal',
-        'ecommerce',
-        'coordinador_tecnico',
-        'promotor',
-        'asesor_tecnico',
-        'calidad',
-        'promotor_tecnico',
-        'promotor_tecnico_comercial',
-        'promotor_tecnico_exhibiciones',
-        'supervisor_externo',
-        'tecnico_externo',
-        'distribuidores'
-    ];
 
     useEffect(() => {
         fetchUsers();
@@ -72,25 +51,57 @@ export default function UsuariosPage() {
         }
     };
 
-    const handleUpdateRole = async (userId: string, currentRole: string) => {
-        setSelectedUser(users.find(u => u.user_id === userId));
-        setNewRole(currentRole);
+    const handleUpdateRole = (user: (typeof users)[number]) => {
+        setSelectedUser(user);
+        setNewRole(user.rol);
         setIsModalOpen(true);
     };
 
     const saveRoleUpdate = async () => {
         if (!selectedUser) return;
         setIsSaving(true);
-        const { error } = await supabase
-            .from('Usuarios')
-            .update({ rol: newRole })
-            .eq('user_id', selectedUser.user_id);
-
-        if (!error) {
-            await fetchUsers();
-            setIsModalOpen(false);
+        try {
+            const res = await fetchConSesion('/api/usuarios', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: selectedUser.id, rol: newRole }),
+            });
+            if (res.ok) {
+                await fetchUsers();
+                setIsModalOpen(false);
+            } else {
+                const datos = await res.json().catch(() => null);
+                alert(datos?.error || 'No se pudo cambiar el rol');
+            }
+        } catch {
+            alert('No se pudo cambiar el rol. Revisa la conexión');
+        } finally {
+            setIsSaving(false);
         }
-        setIsSaving(false);
+    };
+
+    // El servidor busca el correo de la cuenta, que en algunos usuarios no es el mismo de `correo`
+    const enviarRestablecimiento = async (user: any) => {
+        if (!user.user_id) {
+            alert('Este usuario no tiene cuenta para iniciar sesión. Créala con "Nuevo usuario" y el correo ' + (user.correo || 'de la persona'));
+            return;
+        }
+        setEnviandoA(user.id);
+        try {
+            const res = await fetchConSesion('/api/usuarios/restablecer', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ user_id: user.user_id }),
+            });
+            const respuesta = await res.json();
+            alert(res.ok
+                ? 'Correo de restablecimiento enviado a ' + respuesta.correo
+                : 'Error: ' + (respuesta.error || 'No se pudo enviar el correo'));
+        } catch {
+            alert('No hay conexión. Revisa tu internet e intenta de nuevo');
+        } finally {
+            setEnviandoA(null);
+        }
     };
 
     const filteredUsers = users.filter(user =>
@@ -121,8 +132,9 @@ export default function UsuariosPage() {
                                 className="pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all w-full md:w-64 shadow-sm"
                             />
                         </div>
-                        <button className="bg-brand text-white p-2 rounded-xl hover:bg-brand/90 transition-all shadow-md group">
-                            <UserPlus className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                        <button type="button" onClick={() => setCreando(true)} className="boton shrink-0">
+                            <UserPlus />
+                            Nuevo usuario
                         </button>
                     </div>
                 </div>
@@ -160,7 +172,7 @@ export default function UsuariosPage() {
                                 className="bg-white p-5 rounded-[2rem] border border-white shadow-xl shadow-slate-200/50 flex items-start gap-4 relative overflow-hidden group"
                             >
                                 <div className="absolute top-0 right-0 p-4 opacity-0 group-hover:opacity-100 transition-opacity">
-                                    <button onClick={() => handleUpdateRole(user.user_id, user.rol)} className="text-slate-400 hover:text-brand p-1">
+                                    <button onClick={() => handleUpdateRole(user)} className="text-slate-400 hover:text-brand p-1">
                                         <MoreVertical className="w-5 h-5" />
                                     </button>
                                 </div>
@@ -185,25 +197,17 @@ export default function UsuariosPage() {
                                             {user.rol || 'USUARIO'}
                                         </span>
                                         <button
-                                            onClick={() => handleUpdateRole(user.user_id, user.rol)}
+                                            onClick={() => handleUpdateRole(user)}
                                             className="px-3 py-1 bg-brand/5 text-brand hover:bg-brand hover:text-white text-[10px] font-black uppercase rounded-full transition-all border border-brand/10 shadow-sm"
                                         >
                                             EDITAR ROL
                                         </button>
                                         <button
-                                            onClick={async () => {
-                                                const { error } = await supabase.auth.resetPasswordForEmail(user.email, {
-                                                    redirectTo: `${window.location.origin}/login`,
-                                                });
-                                                if (error) {
-                                                    alert('Error: ' + error.message);
-                                                } else {
-                                                    alert('Correo de restablecimiento enviado a ' + user.email);
-                                                }
-                                            }}
-                                            className="px-3 py-1 bg-slate-100 text-slate-500 hover:bg-slate-200 text-[10px] font-black uppercase rounded-full transition-all border border-slate-200 shadow-sm flex items-center gap-1"
+                                            onClick={() => enviarRestablecimiento(user)}
+                                            disabled={enviandoA !== null}
+                                            className="px-3 py-1 bg-slate-100 text-slate-500 hover:bg-slate-200 text-[10px] font-black uppercase rounded-full transition-all border border-slate-200 shadow-sm flex items-center gap-1 disabled:opacity-50"
                                         >
-                                            <Key className="w-3 h-3" />
+                                            {enviandoA === user.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Key className="w-3 h-3" />}
                                             RESET PASS
                                         </button>
                                     </div>
@@ -213,6 +217,8 @@ export default function UsuariosPage() {
                     </div>
                 )}
             </main>
+
+            {creando && <ModalCrearUsuario onCerrar={() => setCreando(false)} onCreado={fetchUsers} />}
 
             {/* Role Management Modal */}
             <AnimatePresence>

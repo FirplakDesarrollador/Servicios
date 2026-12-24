@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
 
 const respuesta = (mensaje: string, status: number) =>
   NextResponse.json({ success: false, error: mensaje, message: mensaje }, { status });
@@ -39,4 +40,32 @@ export async function exigirSesion(request: Request): Promise<NextResponse | nul
     console.error('[Sesión API] No se pudo verificar la sesión:', error);
     return respuesta('No se pudo verificar la sesión. Intenta de nuevo', 503);
   }
+}
+
+/**
+ * Exige que quien llama tenga el módulo indicado en su perfil (Usuarios.acceso_a_modulos).
+ * El permiso se lee en el servidor: lo que diga el navegador no cuenta.
+ */
+export async function exigirModulo(request: Request, modulo: string): Promise<NextResponse | null> {
+  const rechazo = await exigirSesion(request);
+  if (rechazo) return rechazo;
+
+  const token = request.headers.get('authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1];
+  const { data: sesion, error: errorSesion } = await getClienteAuth().auth.getUser(token);
+  if (errorSesion || !sesion.user) return respuesta('La sesión no es válida o ya venció. Vuelve a iniciar sesión', 401);
+
+  const { data: perfil, error } = await getSupabaseAdmin()
+    .from('Usuarios')
+    .select('acceso_a_modulos')
+    .eq('user_id', sesion.user.id)
+    .maybeSingle();
+  if (error) {
+    console.error('[Sesión API] No se pudo leer el permiso:', error.message);
+    return respuesta('No se pudo verificar el permiso. Intenta de nuevo', 503);
+  }
+  const modulos: unknown = perfil?.acceso_a_modulos;
+  if (!Array.isArray(modulos) || !modulos.includes(modulo)) {
+    return respuesta('No tienes permiso para hacer esto', 403);
+  }
+  return null;
 }
