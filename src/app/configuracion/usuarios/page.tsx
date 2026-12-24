@@ -6,6 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import { Users, Search, UserCircle, MoreVertical, Key, Shield, Loader2, Check, X, UserPlus, RefreshCw } from 'lucide-react';
 import Encabezado from '@/components/Encabezado';
+import ModalCrearUsuario from '@/components/usuarios/ModalCrearUsuario';
+import { ROLES } from '@/lib/roles';
 import { CargaEnLinea } from '@/components/casita/Casita';
 
 export default function UsuariosPage() {
@@ -14,36 +16,11 @@ export default function UsuariosPage() {
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedUser, setSelectedUser] = useState<any>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [creando, setCreando] = useState(false);
     const [newRole, setNewRole] = useState('');
     const [isSaving, setIsSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const router = useRouter();
-
-    const ROLES = [
-        'desarrollador',
-        'gerente',
-        'mac',
-        'comercial',
-        'coordinador_servicio',
-        'coordinador_comercial',
-        'tecnico',
-        'director_comercial',
-        'auxiliar_pedidos',
-        'auxiliar_novedades',
-        'visitante',
-        'administrador_canal',
-        'ecommerce',
-        'coordinador_tecnico',
-        'promotor',
-        'asesor_tecnico',
-        'calidad',
-        'promotor_tecnico',
-        'promotor_tecnico_comercial',
-        'promotor_tecnico_exhibiciones',
-        'supervisor_externo',
-        'tecnico_externo',
-        'distribuidores'
-    ];
 
     useEffect(() => {
         fetchUsers();
@@ -121,8 +98,9 @@ export default function UsuariosPage() {
                                 className="pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all w-full md:w-64 shadow-sm"
                             />
                         </div>
-                        <button className="bg-brand text-white p-2 rounded-xl hover:bg-brand/90 transition-all shadow-md group">
-                            <UserPlus className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                        <button type="button" onClick={() => setCreando(true)} className="boton shrink-0">
+                            <UserPlus />
+                            Nuevo usuario
                         </button>
                     </div>
                 </div>
@@ -213,6 +191,8 @@ export default function UsuariosPage() {
                     </div>
                 )}
             </main>
+
+            {creando && <ModalCrearUsuario onCerrar={() => setCreando(false)} onCreado={fetchUsers} />}
 
             {/* Role Management Modal */}
             <AnimatePresence>
