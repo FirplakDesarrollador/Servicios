@@ -26,6 +26,18 @@
 - Responsables, plantas y grupos suman esos mismos problemas. Total de radicados, canales, mercados y agentes siguen contando radicados.
 - Se calcula solo con `src/app/indicadores-mac/utils/conteoProblemas.ts`. No repetir la fórmula en las hojas.
 
+## Categorías de problemas (definición única)
+- Cada problema cae en una sola categoría: Calidad y producción, Transporte y entregas, Pedidos, Atención y servicio, Falsa queja o Sin clasificar. Sale en General ("Calidad, entregas y pedidos") y en Informe, abierta por grupo de producto.
+- **Un tipo de problema cae siempre en la misma categoría**, sin importar el responsable: averías (quebrado, rayado, despicado, tallado…), despacho incompleto, malos despachos y demoras = entregas; error al crear pedido, código incorrecto y pedido repetido = pedidos; lo que no está en ninguna lista es falla del producto = calidad.
+- Solo en dos casos decide el responsable: `FALTANTE`, `FALTANTE DE PIEZA` y `PIEZA REPETIDA` son calidad si el responsable es calidad o producción, y entregas si es otro; y responsable "FALSA QUEJA" = Falsa queja.
+- Un clic en un grupo o defecto dentro de una categoría filtra las dos cosas a la vez (Calidad + Baño); otro clic quita ambas. Las categorías no elegidas muestran solo su total, apagado.
+- Se decide solo en `src/app/indicadores-mac/utils/categoriasProblema.ts`. No repetir la lista en las hojas.
+
+## Filtros cruzados (definición única)
+- Todo lo que se elige (grupo, planta, defecto, responsable, categoría...) filtra todas las hojas. El motor (`utils/filterEngine.ts`) decide qué radicados pasan y `utils/recorte.ts` deja de cada radicado solo los productos y problemas que cumplen **todos** los filtros a la vez.
+- General, Informe, Detalle y la ventana "Ver registros" reciben los registros ya recortados: solo suman, no vuelven a filtrar. Agentes y QRR reciben el radicado completo.
+- La tarjeta del filtro elegido sigue mostrando las demás opciones, apagadas (vista `except`). Un filtro nuevo se agrega a `FilterState`, a `CROSS_KEYS` y, si mira productos o problemas, a `DE_PROBLEMA` en `recorte.ts`.
+
 ## Familias de Ventas
 - Los grupos se muestran como en los radicados: `ROPAS` = Labores; `HIDROPOR`, `HIDROEMP`, `BAÑERA` = Hidroterapia. `REPUESTO`, `MPDIRECT`, `FINANZAS` y `ESPEJOS` siguen sumando como vendidos y su planta es Comercializado; `OTRASMP`, `PRODUCCN`, `INDIPROD` y los cuarzos sin medida reconocible son planta Muebles; `ESPEJOS` es grupo Baño. `QUARTZSTONE` se reparte por la medida de la descripción: 73, 79 o 94 es Baño; desde 100, Cocinas. Los accesorios y repuestos de hidromasaje (`grupo_articulo` `MPD04` y `REP01`) son grupo Hidroterapia, planta Comercializado, igual que sus novedades; los demás, y cualquier familia no reconocida, quedan en el grupo Comercializados: "En Blanco" es solo para novedades sin categorizar, nunca para ventas (`filterEngine.ts`).
 

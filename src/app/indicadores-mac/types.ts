@@ -51,6 +51,8 @@ export interface RegistroMAC {
     _productosNombres?: string[];
     _plantasNombres?: string[];
     _gruposNombres?: string[];
+    /** Categorías de sus problemas (ver utils/categoriasProblema) */
+    _categorias?: string[];
     _clientePrincipalFinal?: string;
     _mesPresupuestoKey?: string;
     _mesCreacionKey?: string;
@@ -71,6 +73,8 @@ export interface FilterState {
     productos: string[];
     ciudades: string[];
     responsables: string[];
+    /** Categoría del problema: 'calidad', 'entregas', 'pedidos'... (ver utils/categoriasProblema) */
+    categorias: string[];
     zonas: string[];
     plantas: string[];
     clientes: string[];

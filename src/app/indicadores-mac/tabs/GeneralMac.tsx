@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { useRowLimit } from '../utils/useRowLimit';
 import FechaProductoCard from '../components/FechaProductoCard';
+import { CategoriasProblemaCard } from '../components/CategoriasProblema';
 import { nuevoConteo, problemasDeProducto, sumarProblema, totalConteo, type ConteoIncremental } from '../utils/conteoProblemas';
 import { SLA_DIAS_HABILES, VENTANA_REPETIDOS_DIAS, calcularProblemasRepetidos, esInternacional, estaFueraDeSla, mediana, porcentajeCumplimiento, promedio, tiemposDeSolucion } from '../utils/metricas';
-import { EN_BLANCO, SIN_PRODUCTO_COMPRA, SIN_PRODUCTO_NOVEDAD, novedadCoincideTexto, productoCoincideTexto, registroCumpleProductos } from '../utils/filterEngine';
+import { EN_BLANCO, SIN_PRODUCTO_COMPRA, SIN_PRODUCTO_NOVEDAD, novedadCoincideTexto, productMatchesFilters, productoCoincideTexto, registroCumpleProductos } from '../utils/filterEngine';
 import { CasitaGrande } from '@/components/casita/Casita';
 import { RegistroMAC, FilterState } from '../types';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, Line, LabelList, ComposedChart } from 'recharts';
@@ -12,6 +13,9 @@ import { ArrowUpIcon, ArrowDownIcon, MinusIcon, Globe, Package, Check, X, Filter
 interface Props {
     data: RegistroMAC[];
     prevData: RegistroMAC[]; // For variation calculations if needed
+    /** Los mismos radicados de `data` sin recortar (utils/recorte), para la relación de radicados */
+    radicados: RegistroMAC[];
+    dataForCategorias?: RegistroMAC[];
     filters: FilterState;
     defectosRef?: any[];
     responsablesRef?: any[];
@@ -228,31 +232,6 @@ function conParticipacion<T extends { Registros: number }>(filas: T[]): Array<T 
         .forEach(({ i }) => { enteras[i] += 1; });
     return filas.map((x, i) => ({ ...x, Participacion: (enteras[i] / 10).toFixed(1) + '%' }));
 }
-
-const productMatchesFilters = (p: any, filtersArr: string[] | undefined, filterTypeToIgnore?: 'PL' | 'GF') => {
-    if (!filtersArr || filtersArr.length === 0) return true;
-    const prodNombre = p.descripcion || p.nombre || p.sku || p.referencia || 'Desconocido';
-    const prodCodigo = p.codigo || p.referencia || p.sku || p.codigo_producto || p.cod_producto || p.cod || '';
-    const rawG = p.familia || '';
-    const prodGrupo = normalizeGrupoName(rawG);
-    const rawP = p.planta || '';
-    const prodPlanta = normalizePlantaName(rawP);
-    
-    return filtersArr.some(f => {
-        const fUpper = f.toUpperCase().trim();
-        if (fUpper.startsWith('PL:')) {
-            if (filterTypeToIgnore === 'PL') return true;
-            const plantaFilter = normalizePlantaName(f.substring(3)).toUpperCase().trim();
-            return prodPlanta.toUpperCase().trim() === plantaFilter;
-        }
-        if (fUpper.startsWith('GF:')) {
-            if (filterTypeToIgnore === 'GF') return true;
-            const groupFilter = normalizeGrupoName(f.substring(3)).toUpperCase().trim();
-            return prodGrupo.toUpperCase().trim() === groupFilter;
-        }
-        return f === prodNombre || (prodCodigo && f === prodCodigo);
-    });
-};
 
 /** Pareto de casos: los problemas que concentran el 80% quedan marcados. Clic en una fila filtra. */
 const ParetoProblemas = ({ filas, activos, onFilterToggle }: {
@@ -1586,7 +1565,7 @@ export const CanalesVentaCard = ({ data, dataForCanalVenta, filters, onFilterTog
 };
 // ─────────────────────────────────────────────────────────────────────────────
 
-export default function GeneralMac({ data, dataForFechaCompra, dataForFechaFabricacion, prevData, dataForDefectos, dataForResponsables, dataForCiudades, dataForZonas, dataForClientes, dataForProductos, dataForMesCreacion, dataForCanalVenta, dataForMercado, filters, setFilters, onFilterToggle, razones, defectosRef = [], responsablesRef = [], filtersComponent }: Props) {
+export default function GeneralMac({ data, radicados, dataForCategorias, dataForFechaCompra, dataForFechaFabricacion, prevData, dataForDefectos, dataForResponsables, dataForCiudades, dataForZonas, dataForClientes, dataForProductos, dataForMesCreacion, dataForCanalVenta, dataForMercado, filters, setFilters, onFilterToggle, razones, defectosRef = [], responsablesRef = [], filtersComponent }: Props) {
     const radicadosRows = useRowLimit([data]);
     const [vistaTipoProblema, setVistaTipoProblema] = useState<'barras' | 'pareto'>('barras');
     const servicio = useMemo(() => {
@@ -2516,6 +2495,14 @@ export default function GeneralMac({ data, dataForFechaCompra, dataForFechaFabri
                 </div>
             </div>
 
+            {/* Categorías: de qué es realmente cada problema */}
+            <CategoriasProblemaCard
+                data={data}
+                dataCategorias={dataForCategorias || data}
+                filters={filters}
+                onFilterToggle={onFilterToggle}
+            />
+
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mt-6">
                 {/* Chart 6: Productos de Compra */}
                 <ProductTable title="Productos de Compra" data={productosCompraStats} maxHeight={440} filterKey="productos" onFilterToggle={onFilterToggle} activeFilters={filtrosProductoEspecificos} texto={textoProducto} onTextoChange={cambiarTextoProducto} />
@@ -2562,12 +2549,12 @@ export default function GeneralMac({ data, dataForFechaCompra, dataForFechaFabri
                             </tr>
                         </thead>
                         <tbody>
-                            {data.length === 0 ? (
+                            {radicados.length === 0 ? (
                                 <tr>
                                     <td colSpan={4} className="px-4 py-8 text-center text-xs text-stone-400">No hay datos disponibles</td>
                                 </tr>
                             ) : (
-                                data.slice(0, radicadosRows.limit).map((d, i) => {
+                                radicados.slice(0, radicadosRows.limit).map((d, i) => {
                                     const gruposSet = new Set<string>();
                                     const plantasSet = new Set<string>();
                                     

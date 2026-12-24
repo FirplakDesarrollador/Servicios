@@ -12,6 +12,9 @@ import { CargaCasita, CargaEnLinea, CasitaMini } from '@/components/casita/Casit
 import DetalleRadicadosModal from './components/DetalleRadicadosModal';
 import { getBusinessDaysDifference, addBusinessDays } from './utils/businessDays';
 import { computeFilterViews, normalizeGrupo, normalizePlantaName } from './utils/filterEngine';
+import { CATEGORIAS, categoriaDeProblema } from './utils/categoriasProblema';
+import { lineasDeProblema } from './utils/conteoProblemas';
+import { completosDe, recortarVistas } from './utils/recorte';
 import { etiquetaValorFecha } from './utils/fechaProducto';
 import { loadQrr, persistQrrChanges, readLocalQrr, writeLocalQrr, type QrrSource } from './utils/qrrStore';
 
@@ -60,6 +63,13 @@ const INICIO_OPERACION_MAC = '2026-07-03';
 const inicioPeriodoActual = () => {
     const inicioAnio = `${new Date().getFullYear()}-01-01`;
     return inicioAnio > INICIO_OPERACION_MAC ? inicioAnio : INICIO_OPERACION_MAC;
+};
+
+/** Elegir meses en Informe acorta el rango de fechas a esos meses. Al soltarlos vuelve el periodo completo; un rango puesto a mano no se toca. */
+const soltarRangoDeMeses = (f: FilterState): Partial<FilterState> => {
+    const meses = [...f.mesCreacion].sort();
+    if (meses.length === 0 || f.fechaInicial !== `${meses[0]}-01` || f.fechaFinal.slice(0, 7) !== meses[meses.length - 1]) return {};
+    return { fechaInicial: inicioPeriodoActual(), fechaFinal: new Date().toISOString().split('T')[0] };
 };
 
 // ── Lectura completa paginada (Supabase devuelve máximo 1.000 filas por consulta) ──
@@ -211,6 +221,7 @@ export default function IndicadoresMacPage() {
         fechaFabricacion: [],
         diaCreacion: [],
         textoProducto: [],
+        categorias: [],
     });
 
     useEffect(() => {
@@ -484,7 +495,7 @@ export default function IndicadoresMacPage() {
                     }
                 }
 
-                return {
+                const registro = {
                     ...r,
                     fecha_cierre: r.fecha_cierre || null,
                     canal_venta: CANAL_VENTA_MAP[r.canal_venta] || r.canal_venta,
@@ -511,6 +522,8 @@ export default function IndicadoresMacPage() {
                     _mesPresupuestoKey: mesPresupuestoKey,
                     _mesCreacionKey: mesCreacionKey,
                 } as RegistroMAC;
+                registro._categorias = [...new Set(lineasDeProblema(registro).map(categoriaDeProblema))];
+                return registro;
             });
 
             setData(processed);
@@ -528,27 +541,32 @@ export default function IndicadoresMacPage() {
     const deferredFilters = useDeferredValue(filters);
     const isUpdating = deferredFilters !== filters || isPending;
     const views = useMemo(() => computeFilterViews(data, deferredFilters), [data, deferredFilters]);
+    // General e Informe suman solo los problemas que cumplen; las demás hojas muestran el radicado completo.
+    const recortadas = useMemo(() => recortarVistas(views, deferredFilters), [views, deferredFilters]);
+    const completos = useCallback((k: keyof typeof views.except) => completosDe(views.except[k], recortadas.except[k]), [views, recortadas]);
 
-    const filteredData = views.all;
-    const dataForDefectos = views.except.defectos;
-    const dataForResponsables = views.except.responsables;
-    const dataForCiudades = views.except.ciudades;
-    const dataForZonas = views.except.zonas;
-    const dataForClientes = views.except.clientes;
-    const dataForProductos = views.except.productos;
-    const dataForPlantas = views.except.plantas;
-    const dataForMesPresupuesto = views.except.mesPresupuesto;
-    const dataForMesCreacion = views.except.mesCreacion;
-    const dataForCanalVenta = views.except.canalVenta;
-    const dataForMercado = views.except.mercado;
-    const dataForEstadoRiesgo = views.except.estadoRiesgo;
-    const dataForFechaCompra = views.except.fechaCompra;
-    const dataForFechaFabricacion = views.except.fechaFabricacion;
-    const dataForDiaCreacion = views.except.diaCreacion;
-    const dataForAgente = views.except.agenteMac;
+    const filteredData = useMemo(() => completosDe(views.all, recortadas.all), [views, recortadas]);
+    const dataForDefectos = recortadas.except.defectos;
+    const dataForResponsables = recortadas.except.responsables;
+    const dataForCiudades = recortadas.except.ciudades;
+    const dataForZonas = recortadas.except.zonas;
+    const dataForClientes = recortadas.except.clientes;
+    const dataForProductos = recortadas.except.productos;
+    const dataForPlantas = recortadas.except.plantas;
+    const dataForMesPresupuesto = useMemo(() => completos('mesPresupuesto'), [completos]);
+    const dataForMesCreacion = recortadas.except.mesCreacion;
+    const dataForCanalVenta = recortadas.except.canalVenta;
+    const dataForMercado = recortadas.except.mercado;
+    const dataForEstadoRiesgo = useMemo(() => completos('estadoRiesgo'), [completos]);
+    const dataForFechaCompra = recortadas.except.fechaCompra;
+    const dataForFechaFabricacion = recortadas.except.fechaFabricacion;
+    const dataForDiaCreacion = useMemo(() => completos('diaCreacion'), [completos]);
+    const dataForAgente = useMemo(() => completos('agenteMac'), [completos]);
+    const dataForMesDetalle = useMemo(() => completos('mesCreacion'), [completos]);
+    const dataForCategorias = recortadas.except.categorias;
     // Informe compara contra otro periodo: mismos filtros, sin el de fechas. Solo se calcula en esa hoja.
     const viewsComparables = useMemo(
-        () => (activeTab === 3 ? computeFilterViews(data, { ...deferredFilters, fechaInicial: '', fechaFinal: '', mesCreacion: [] }) : null),
+        () => (activeTab === 3 ? recortarVistas(computeFilterViews(data, { ...deferredFilters, fechaInicial: '', fechaFinal: '', mesCreacion: [] }), deferredFilters) : null),
         [activeTab, data, deferredFilters],
     );
     const liveFiltersCtx = useMemo(() => ({ filters, setFilters }), [filters]);
@@ -560,18 +578,19 @@ export default function IndicadoresMacPage() {
             setFilters(prev => {
                 const isMulti = e?.ctrlKey || e?.metaKey;
                 const currentArray = prev[key] as string[];
+                const rango = key === 'mesCreacion' ? soltarRangoDeMeses(prev) : {};
 
                 if (isMulti) {
                     if (currentArray.includes(value)) {
-                        return { ...prev, [key]: currentArray.filter(v => v !== value) };
+                        return { ...prev, ...rango, [key]: currentArray.filter(v => v !== value) };
                     } else {
-                        return { ...prev, [key]: [...currentArray, value] };
+                        return { ...prev, ...rango, [key]: [...currentArray, value] };
                     }
                 } else {
                     if (currentArray.length === 1 && currentArray[0] === value) {
-                        return { ...prev, [key]: [] };
+                        return { ...prev, ...rango, [key]: [] };
                     }
-                    return { ...prev, [key]: [value] };
+                    return { ...prev, ...rango, [key]: [value] };
                 }
             });
         });
@@ -723,6 +742,7 @@ export default function IndicadoresMacPage() {
 
     const crossFilterDefs = [
         { key: 'mercado', label: 'Mercado' },
+        { key: 'categorias', label: 'Categoría' },
         { key: 'defectos', label: 'Defecto' },
         { key: 'productos', label: 'Producto' },
         { key: 'ciudades', label: 'Ciudad' },
@@ -810,9 +830,9 @@ export default function IndicadoresMacPage() {
 
             {/* Filtros cruzados activos */}
             {crossFilterDefs.some(f => (filters[f.key as keyof FilterState] as string[]).length > 0) && (
-                <div className="bg-white/90 backdrop-blur border-b border-border px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 md:sticky top-[7.5rem] z-10">
-                    <div className="flex flex-wrap items-center gap-2 flex-1">
-                        <span className="text-[11px] font-medium tracking-[0.12em] uppercase text-brand-light mr-1 flex items-center gap-1.5"><ListFilterIcon className="w-3.5 h-3.5" />Filtros cruzados</span>
+                <div className="bg-white/90 backdrop-blur border-b border-border px-3 sm:px-6 py-1.5 md:py-2.5 flex md:flex-wrap items-center justify-between gap-3 sticky top-[6.75rem] lg:top-[7.5rem] z-10">
+                    <div className="flex md:flex-wrap items-center gap-2 flex-1 min-w-0 max-md:overflow-x-auto max-md:whitespace-nowrap [scrollbar-width:none] max-md:[&>*]:shrink-0">
+                        <span className="text-[11px] font-medium tracking-[0.12em] uppercase text-brand-light mr-1 flex items-center gap-1.5"><ListFilterIcon className="w-3.5 h-3.5" /><span className="max-md:sr-only">Filtros cruzados</span></span>
                         {crossFilterDefs.map(f => (filters[f.key as keyof FilterState] as string[]).map((val: string, idx: number) => {
                             let displayLabel = f.label;
                             let displayVal = val;
@@ -824,6 +844,8 @@ export default function IndicadoresMacPage() {
                                 displayVal = val.substring(3);
                             } else if (f.key === 'fechaCompra' || f.key === 'fechaFabricacion') {
                                 displayVal = etiquetaValorFecha(val);
+                            } else if (f.key === 'categorias') {
+                                displayVal = CATEGORIAS.find((c) => c.id === val)?.nombre || val;
                             } else if (f.key === 'diaCreacion') {
                                 displayVal = val.split('-').reverse().join('/');
                             } else if ((f.key === 'mesCreacion' || f.key === 'mesPresupuesto') && /^\d{4}-\d{2}$/.test(val)) {
@@ -832,7 +854,7 @@ export default function IndicadoresMacPage() {
                             return (
                                 <span key={`${f.key}-${idx}`} className="bg-brand-soft text-brand text-xs pl-2.5 pr-1 py-1 rounded-full flex items-center gap-1.5 animate-fade-in">
                                     <span className="text-brand-light">{displayLabel}:</span> <span className="font-semibold">{displayVal}</span>
-                                    <button onClick={() => setFilters(prev => ({ ...prev, [f.key]: (prev[f.key as keyof FilterState] as string[]).filter(v => v !== val) }))} className="w-5 h-5 flex items-center justify-center rounded-full hover:bg-brand hover:text-white transition-colors cursor-pointer" title="Quitar filtro">
+                                    <button onClick={() => setFilters(prev => ({ ...prev, ...(f.key === 'mesCreacion' ? soltarRangoDeMeses(prev) : {}), [f.key]: (prev[f.key as keyof FilterState] as string[]).filter(v => v !== val) }))} className="w-5 h-5 flex items-center justify-center rounded-full hover:bg-brand hover:text-white transition-colors cursor-pointer" title="Quitar filtro">
                                         <XIcon className="w-3 h-3" />
                                     </button>
                                 </span>
@@ -844,11 +866,13 @@ export default function IndicadoresMacPage() {
                             onClick={() => setIsModalOpen(true)}
                             className="text-xs font-semibold bg-brand text-white h-8 px-3 rounded-lg hover:bg-brand-hover transition-colors flex items-center gap-1.5 cursor-pointer"
                         >
-                            Ver {filteredData.length} registros
+                            Ver {filteredData.length}<span className="max-sm:sr-only"> registros</span>
                         </button>
                         <button
                             onClick={() => setFilters(prev => ({
-                                ...prev, defectos: [], productos: [], plantas: [], ciudades: [], responsables: [], zonas: [], clientes: [], mesPresupuesto: [], mesCreacion: [], canalVenta: [], mercado: [], fechaCompra: [], fechaFabricacion: [], diaCreacion: [], agenteMac: [], textoProducto: []
+                                ...prev, defectos: [], productos: [], plantas: [], ciudades: [], responsables: [], zonas: [], clientes: [], mesPresupuesto: [], canalVenta: [], mercado: [], fechaCompra: [], fechaFabricacion: [], diaCreacion: [], agenteMac: [], textoProducto: [], categorias: [],
+                                // Informe siempre mide un periodo: ahí se conservan los meses elegidos
+                                ...(activeTab === 3 ? {} : { mesCreacion: [], ...soltarRangoDeMeses(prev) }),
                             }))}
                             className="text-xs font-medium text-stone-500 hover:text-red-600 h-8 px-2 transition-colors whitespace-nowrap cursor-pointer"
                         >
@@ -872,8 +896,9 @@ export default function IndicadoresMacPage() {
                     <div className="transition-opacity duration-300">
                         <Suspense fallback={<TabFallback />}>
                             <InformeMac 
-                                data={filteredData} 
+                                data={recortadas.all}
                                 prevData={data}
+                                dataForCategorias={dataForCategorias}
                                 dataForCanalVenta={dataForCanalVenta}
                                 dataForProductos={dataForProductos}
                                 dataForPlantas={dataForPlantas}
@@ -882,9 +907,10 @@ export default function IndicadoresMacPage() {
                                 setFilters={setFilters} 
                                 onFilterToggle={handleFilterToggle} 
                                 filtersComponent={verticalFiltersEl}
-                                dataComparable={viewsComparables?.all || filteredData}
-                                dataComparableProductos={viewsComparables?.except.productos || filteredData}
-                                dataComparablePlantas={viewsComparables?.except.plantas || filteredData}
+                                dataComparable={viewsComparables?.all || recortadas.all}
+                                dataComparableCategorias={viewsComparables?.except.categorias || recortadas.all}
+                                dataComparableProductos={viewsComparables?.except.productos || recortadas.all}
+                                dataComparablePlantas={viewsComparables?.except.plantas || recortadas.all}
                                 onAddQRR={handleAddQRR}
                             />
                         </Suspense>
@@ -897,7 +923,9 @@ export default function IndicadoresMacPage() {
                             <Suspense fallback={<TabFallback />}>
                                 {activeTab === 0 && (
                                     <GeneralMac
-                                        data={filteredData}
+                                        data={recortadas.all}
+                                        radicados={filteredData}
+                                        dataForCategorias={dataForCategorias}
                                         dataForDefectos={dataForDefectos}
                                         dataForResponsables={dataForResponsables}
                                         dataForCiudades={dataForCiudades}
@@ -918,7 +946,7 @@ export default function IndicadoresMacPage() {
                                         responsablesRef={responsablesRef}
                                     />
                                 )}
-                                {activeTab === 1 && <DetalleMac data={filteredData} dataForMesPresupuesto={dataForMesPresupuesto} dataForMesCreacion={dataForMesCreacion} dataForEstadoRiesgo={dataForEstadoRiesgo} dataForDiaCreacion={dataForDiaCreacion} prevData={data} filters={deferredFilters} setFilters={setFilters} onFilterToggle={handleFilterToggle} />}
+                                {activeTab === 1 && <DetalleMac data={recortadas.all} dataForMesPresupuesto={dataForMesPresupuesto} dataForMesCreacion={dataForMesDetalle} dataForEstadoRiesgo={dataForEstadoRiesgo} dataForDiaCreacion={dataForDiaCreacion} prevData={data} filters={deferredFilters} setFilters={setFilters} onFilterToggle={handleFilterToggle} />}
                                 {activeTab === 2 && <AgentesMac data={filteredData} prevData={data} filters={deferredFilters} setFilters={setFilters} onFilterToggle={handleFilterToggle} dataForAgente={dataForAgente} />}
                                 {activeTab === 5 && (qrrSource === 'local' || qrrSyncError) && (
                                     <div className="mb-4 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900">
@@ -942,7 +970,7 @@ export default function IndicadoresMacPage() {
                 <DetalleRadicadosModal
                     isOpen={isModalOpen}
                     onClose={() => setIsModalOpen(false)}
-                    data={filteredData}
+                    data={recortadas.all}
                 />
             )}
 

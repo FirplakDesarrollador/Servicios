@@ -77,7 +77,7 @@ export const grupoDeVenta = (v: { familia?: string | null; grupo_articulo?: stri
 export const CROSS_KEYS = [
     'estado', 'mercado', 'canalVenta', 'tipoSolicitud', 'agenteMac', 'ciudades', 'zonas', 'clientes',
     'mesPresupuesto', 'mesCreacion', 'estadoRiesgo', 'defectos', 'responsables', 'productos', 'plantas',
-    'fechaCompra', 'fechaFabricacion', 'diaCreacion', 'textoProducto',
+    'fechaCompra', 'fechaFabricacion', 'diaCreacion', 'textoProducto', 'categorias',
 ] as const;
 export type CrossKey = (typeof CROSS_KEYS)[number];
 
@@ -211,6 +211,7 @@ export function computeFilterViews(data: RegistroMAC[], filters: FilterState): F
     const compraF = filters.fechaCompra || [];
     const fabricacionF = filters.fechaFabricacion || [];
     const diaF = filters.diaCreacion || [];
+    const categoriasF = filters.categorias || [];
     const textoF = palabras((filters.textoProducto || [])[0] || '');
 
     const all: RegistroMAC[] = [];
@@ -227,6 +228,7 @@ export function computeFilterViews(data: RegistroMAC[], filters: FilterState): F
         if (filters.agenteMac.length > 0 && !filters.agenteMac.includes(d._agenteNombre || '')) fails |= BIT.agenteMac;
         if (filters.ciudades.length > 0 && !filters.ciudades.includes(d._ciudad || '')) fails |= BIT.ciudades;
         if (filters.zonas.length > 0 && !filters.zonas.includes(d._zona || '')) fails |= BIT.zonas;
+        if (categoriasF.length > 0 && !(d._categorias || []).some((c) => categoriasF.includes(c))) fails |= BIT.categorias;
         if (filters.clientes.length > 0 && !filters.clientes.includes(d._clientePrincipalFinal || '')) fails |= BIT.clientes;
         if (filters.mesPresupuesto.length > 0 && !filters.mesPresupuesto.includes(d._mesPresupuestoKey || '')) fails |= BIT.mesPresupuesto;
         if (filters.mesCreacion.length > 0 && !filters.mesCreacion.includes(d._mesCreacionKey || '')) fails |= BIT.mesCreacion;
@@ -257,3 +259,29 @@ export function computeFilterViews(data: RegistroMAC[], filters: FilterState): F
 
     return { all, except };
 }
+
+/** Un producto con novedad cumple el filtro de productos (nombre, código, `PL:` planta o `GF:` grupo). */
+export const productMatchesFilters = (p: any, filtersArr: string[] | undefined, filterTypeToIgnore?: 'PL' | 'GF') => {
+    if (!filtersArr || filtersArr.length === 0) return true;
+    const prodNombre = p.descripcion || p.nombre || p.sku || p.referencia || 'Desconocido';
+    const prodCodigo = p.codigo || p.referencia || p.sku || p.codigo_producto || p.cod_producto || p.cod || '';
+    const rawG = p.familia || '';
+    const prodGrupo = normalizeGrupo(rawG);
+    const rawP = p.planta || '';
+    const prodPlanta = normalizePlantaName(rawP);
+    
+    return filtersArr.some(f => {
+        const fUpper = f.toUpperCase().trim();
+        if (fUpper.startsWith('PL:')) {
+            if (filterTypeToIgnore === 'PL') return true;
+            const plantaFilter = normalizePlantaName(f.substring(3)).toUpperCase().trim();
+            return prodPlanta.toUpperCase().trim() === plantaFilter;
+        }
+        if (fUpper.startsWith('GF:')) {
+            if (filterTypeToIgnore === 'GF') return true;
+            const groupFilter = normalizeGrupo(f.substring(3)).toUpperCase().trim();
+            return prodGrupo.toUpperCase().trim() === groupFilter;
+        }
+        return f === prodNombre || (prodCodigo && f === prodCodigo);
+    });
+};
