@@ -39,16 +39,18 @@ interface Base {
     filtro: (l: LineaProblema) => boolean;
     vendidas: number;
     ventasTotales: number;
+    /** Problemas de la fila desplegada: si viene, la segunda columna es la parte de esa fila y no el % de casos */
+    parteDe?: number;
 }
 
 const ordenar = (m: Map<string, Resumen>) => [...m.entries()].sort((a, b) => b[1].unidades - a[1].unidades || b[1].problemas - a[1].problemas);
 
 /** Celdas alineadas con las columnas de la tabla: Problemas, % Casos, Unds Vend., Unds Nov., % Nov., % Inv., Var. */
-function Celdas({ r, vendidas, ventasTotales }: { r: Resumen; vendidas: number; ventasTotales: number }) {
+function Celdas({ r, vendidas, ventasTotales, parteDe }: { r: Resumen; vendidas: number; ventasTotales: number; parteDe?: number }) {
     return (
         <>
             <td className="px-3 py-2 text-right tabular-nums">{fmtN(r.problemas)}</td>
-            <td className="px-3 py-2 text-right tabular-nums text-stone-500">{fmtPct(vendidas > 0 ? (r.problemas / vendidas) * 100 : null)}</td>
+            <td className="px-3 py-2 text-right tabular-nums text-stone-500">{parteDe ? `${((r.problemas / parteDe) * 100).toFixed(1)}%` : fmtPct(vendidas > 0 ? (r.problemas / vendidas) * 100 : null)}</td>
             <td className="px-3 py-2" />
             <td className="px-3 py-2 text-right tabular-nums text-[var(--c-alerta)]">{fmtN(r.unidades)}</td>
             <td className="px-3 py-2 text-right tabular-nums font-semibold">{fmtPct(vendidas > 0 ? (r.unidades / vendidas) * 100 : null)}</td>
@@ -58,7 +60,7 @@ function Celdas({ r, vendidas, ventasTotales }: { r: Resumen; vendidas: number; 
     );
 }
 
-function FilasResponsables({ data, filtro, vendidas, ventasTotales, defecto }: Base & { defecto: string }) {
+function FilasResponsables({ data, filtro, vendidas, ventasTotales, parteDe, defecto }: Base & { defecto: string }) {
     const responsables = useMemo(
         () => ordenar(resumirPor(data, (l) => l.responsable, (l) => filtro(l) && l.defecto === defecto)),
         [data, filtro, defecto],
@@ -71,7 +73,7 @@ function FilasResponsables({ data, filtro, vendidas, ventasTotales, defecto }: B
                         <Rayitas nivel={2} />
                         {nombre}
                     </td>
-                    <Celdas r={r} vendidas={vendidas} ventasTotales={ventasTotales} />
+                    <Celdas r={r} vendidas={vendidas} ventasTotales={ventasTotales} parteDe={parteDe} />
                 </tr>
             ))}
         </>
@@ -79,7 +81,7 @@ function FilasResponsables({ data, filtro, vendidas, ventasTotales, defecto }: B
 }
 
 /** Defectos de un grupo o planta; cada defecto despliega sus responsables. */
-export function RamasDefectos({ data, filtro, vendidas, ventasTotales }: Base) {
+export function RamasDefectos({ data, filtro, vendidas, ventasTotales, parteDe }: Base) {
     const [abiertos, setAbiertos] = useState<Set<string>>(new Set());
     const defectos = useMemo(() => ordenar(resumirPor(data, (l) => l.defecto, filtro)), [data, filtro]);
     const alternar = (nombre: string) => setAbiertos((actual) => {
@@ -104,9 +106,9 @@ export function RamasDefectos({ data, filtro, vendidas, ventasTotales }: Base) {
                                 <span>{nombre}</span>
                             </div>
                         </td>
-                        <Celdas r={r} vendidas={vendidas} ventasTotales={ventasTotales} />
+                        <Celdas r={r} vendidas={vendidas} ventasTotales={ventasTotales} parteDe={parteDe} />
                     </tr>
-                    {abiertos.has(nombre) && <FilasResponsables data={data} filtro={filtro} vendidas={vendidas} ventasTotales={ventasTotales} defecto={nombre} />}
+                    {abiertos.has(nombre) && <FilasResponsables data={data} filtro={filtro} vendidas={vendidas} ventasTotales={ventasTotales} parteDe={parteDe} defecto={nombre} />}
                 </React.Fragment>
             ))}
         </>

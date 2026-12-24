@@ -14,8 +14,9 @@
 // El radicado no liga cada pieza a su producto de compra, así que para cada defecto se toma el menor
 // entre los productos con ese defecto y los productos comprados. Se cuentan productos distintos, no
 // unidades: una compra de 240 unidades con un defecto es un problema, no 240.
-import type { RegistroMAC } from '../types';
-import { EN_BLANCO, normalizeGrupo, normalizePlantaName } from './filterEngine';
+import type { FilterState, RegistroMAC } from '../types';
+import { categoriaDeProblema } from './categoriasProblema';
+import { EN_BLANCO, normalizeGrupo, normalizePlantaName, novedadCoincideTexto, productMatchesFilters, productoCoincideTexto } from './filterEngine';
 
 export interface ProblemaProducto {
     defecto: string;
@@ -88,6 +89,33 @@ export function lineasDeProblema(r: RegistroMAC): LineaProblema[] {
 
     cacheLineas.set(r, lineas);
     return lineas;
+}
+
+/** Líneas ya calculadas de una copia del radicado (utils/recorte). */
+export const guardarLineas = (r: RegistroMAC, lineas: LineaProblema[]) => { cacheLineas.set(r, lineas); };
+
+/** Inversión del radicado que le corresponde a uno de sus productos con novedad. */
+export const inversionDeProducto = (r: RegistroMAC, indiceProducto: number): number =>
+    lineasDeProblema(r).reduce((suma, l) => (l.indiceProducto === indiceProducto ? suma + l.inversion : suma), 0);
+
+/** ¿El problema cumple los filtros de producto, planta, defecto, responsable y categoría? El radicado ya los cumple. */
+export function filtroDeLineas(filters: FilterState): (l: LineaProblema) => boolean {
+    const productos = filters.productos || [];
+    const plantas = (filters.plantas || []).map((p) => normalizePlantaName(p).toUpperCase());
+    const texto = (filters.textoProducto || [])[0] || '';
+    const hayNombres = productos.some((p) => !/^(PL|GF):/i.test(p));
+    return (l) => {
+        if (filters.defectos?.length && !filters.defectos.includes(l.defecto)) return false;
+        if (filters.responsables?.length && !filters.responsables.includes(l.responsable)) return false;
+        if (filters.categorias?.length && !filters.categorias.includes(categoriaDeProblema(l))) return false;
+        if (plantas.length > 0 && !plantas.includes(l.planta.toUpperCase())) return false;
+        const novedad = l.r.productos_novedad || [];
+        const p = novedad[l.indiceProducto];
+        if (p && texto && novedadCoincideTexto(l.r, texto) && !productoCoincideTexto(p, texto)) return false;
+        if (productMatchesFilters(p || {}, productos)) return true;
+        // Se filtró por un producto comprado: ninguna pieza lleva ese nombre, así que cuentan todas las del radicado
+        return hayNombres && !novedad.some((x) => productMatchesFilters(x, productos));
+    };
 }
 
 export interface Resumen {

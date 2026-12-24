@@ -5,10 +5,12 @@ import { RamasDefectos, FlechaRama } from '../components/ArbolProblemas';
 import { ComparacionDetalle, ComparacionResumen, DecisionesRecomendadas, fmtVar, periodoAnteriorAutomatico, periodoDesdeFiltros } from '../components/ComparacionPeriodos';
 import { CargaEnLinea } from '@/components/casita/Casita';
 import PanoramaMetas from '../components/PanoramaMetas';
+import { CategoriasPorGrupo, type VentasDeGrupo } from '../components/CategoriasProblema';
 import { grupoDeVenta, normalizeGrupo, plantaDeVenta } from '../utils/filterEngine';
 import { META_CALIDAD, META_ECONOMICA, generarDecisiones, generarResumen, getMercadoVenta, indicadoresDe, normalizeCanalName, type Entidad } from '../utils/panorama';
 import { leerRadicados, type ComentarioHilo } from '../utils/temasComentarios';
-import { resumirPor, totalProblemas, type LineaProblema } from '../utils/conteoProblemas';
+import { inversionDeProducto, resumirPor, totalProblemas, type LineaProblema } from '../utils/conteoProblemas';
+import { categoriaDeProblema, type CategoriaId } from '../utils/categoriasProblema';
 import { buildMonthRangeFromKey, calculateVariation, filterByPeriod, getAvailableMonths, runFullAnalysis } from '../utils/analysisEngine';
 import { supabase } from '@/lib/supabase';
 import {
@@ -34,11 +36,13 @@ interface Props {
     dataForProductos?: RegistroMAC[];
     dataForPlantas?: RegistroMAC[];
     dataForMercado?: RegistroMAC[];
+    dataForCategorias?: RegistroMAC[];
     /** Registros con todos los filtros salvo el periodo: base de la comparación entre periodos */
     dataComparable: RegistroMAC[];
     /** Igual que dataComparable, sin el filtro de esa tabla (la tabla sigue mostrando las demás filas) */
     dataComparableProductos: RegistroMAC[];
     dataComparablePlantas: RegistroMAC[];
+    dataComparableCategorias: RegistroMAC[];
     onAddQRR: (rec: Partial<QRRRecord>) => void;
 }
 
@@ -140,7 +144,8 @@ function useSortable<T extends Record<string, any>>(data: T[], defaultKey: strin
 
 // ── Componente Principal ───────────────────────────────────────────────────
 const TAMANO_PAGINA = 1000;
-async function cargarVentas(desde: string, hasta: string): Promise<VentaRecord[]> {
+/** `sigue` corta la carga cuando ya no hace falta: se cambió de mes o se salió de la hoja. */
+async function cargarVentas(desde: string, hasta: string, sigue: () => boolean): Promise<VentaRecord[]> {
     const filas: VentaRecord[] = [];
     for (let inicio = 0; ; inicio += TAMANO_PAGINA) {
         const { data, error } = await supabase
@@ -152,7 +157,7 @@ async function cargarVentas(desde: string, hasta: string): Promise<VentaRecord[]
             .range(inicio, inicio + TAMANO_PAGINA - 1);
         if (error) throw error;
         filas.push(...((data || []) as VentaRecord[]));
-        if (!data || data.length < TAMANO_PAGINA) return filas;
+        if (!data || data.length < TAMANO_PAGINA || !sigue()) return filas;
     }
 }
 
@@ -170,7 +175,7 @@ async function cargarHilo(): Promise<ComentarioHilo[]> {
     }
 }
 
-export default function InformeMac({ data, prevData, filters, filtersComponent, onFilterToggle, dataForCanalVenta, dataForProductos, dataForPlantas, dataForMercado, dataComparable, dataComparableProductos, dataComparablePlantas, onAddQRR }: Props) {
+export default function InformeMac({ data, prevData, filters, filtersComponent, onFilterToggle, dataForCanalVenta, dataForProductos, dataForPlantas, dataForMercado, dataForCategorias, dataComparable, dataComparableProductos, dataComparablePlantas, dataComparableCategorias, onAddQRR }: Props) {
     // ── Comparación contra el periodo anterior ──────────────────────────────
     const [comparaCon, setComparaCon] = useState('auto');
     const periodoActual = useMemo(() => periodoDesdeFiltros(filters), [filters.mesCreacion, filters.fechaInicial, filters.fechaFinal]);
@@ -224,7 +229,7 @@ export default function InformeMac({ data, prevData, filters, filtersComponent, 
         let isMounted = true;
         if (!filters.fechaInicial || !filters.fechaFinal) return;
         setLoadingVentas(true);
-        cargarVentas(filters.fechaInicial, filters.fechaFinal)
+        cargarVentas(filters.fechaInicial, filters.fechaFinal, () => isMounted)
             .then((filas) => { if (isMounted) setVentas(filas); })
             .catch((err) => console.error('Error fetching ventas:', err))
             .finally(() => { if (isMounted) setLoadingVentas(false); });
@@ -235,7 +240,7 @@ export default function InformeMac({ data, prevData, filters, filtersComponent, 
     const [ventasPrevias, setVentasPrevias] = useState<VentaRecord[]>([]);
     useEffect(() => {
         let isMounted = true;
-        cargarVentas(periodoAnterior.start, periodoAnterior.end)
+        cargarVentas(periodoAnterior.start, periodoAnterior.end, () => isMounted)
             .then((filas) => { if (isMounted) setVentasPrevias(filas); })
             .catch((err) => console.error('Error fetching ventas previas:', err));
         return () => { isMounted = false; };
@@ -417,8 +422,9 @@ export default function InformeMac({ data, prevData, filters, filtersComponent, 
                 const seenGroups = new Set<string>();
                 const seenProducts = new Set<string>();
                 const seenPlants = new Set<string>();
-                novs.forEach((p: any) => {
+                novs.forEach((p: any, i: number) => {
                     const cant = p.cantidad || 1;
+                    const invProducto = inversionDeProducto(r, i);
                     unidadesNovedad += cant;
                     mObj.unidadesNovedad += cant;
                     zObj.unidadesNovedad += cant;
@@ -428,7 +434,7 @@ export default function InformeMac({ data, prevData, filters, filtersComponent, 
                     const respObj = getOrCreate(byResponsible, responsableProb);
                     respObj.unidadesNovedad += cant;
                     respObj.registros += 1;
-                    respObj.inversion += (inv / novs.length);
+                    respObj.inversion += invProducto;
 
                     const gKey = getGrupoFromProduct(p);
                     const pKey = `${p.codigo || 'N/A'} - ${p.descripcion || p.nombre || 'Sin Nombre'}`;
@@ -451,19 +457,19 @@ export default function InformeMac({ data, prevData, filters, filtersComponent, 
                         plObj.registros += 1;
                     }
                     plObj.unidadesNovedad += cant;
-                    plObj.inversion += (inv / novs.length);
+                    plObj.inversion += invProducto;
 
                     gObj.unidadesNovedad += cant;
-                    gObj.inversion += (inv / novs.length);
+                    gObj.inversion += invProducto;
                     prObj.unidadesNovedad += cant;
-                    prObj.inversion += (inv / novs.length);
+                    prObj.inversion += invProducto;
 
                     // TIPO DE PROBLEMA (Crucial)
                     const probName = String(p.defecto || p.tipo_problema_id || 'No Especificado');
                     const probObj = getOrCreate(byProblem, probName);
                     probObj.unidadesNovedad += cant;
                     probObj.registros += 1;
-                    probObj.inversion += (inv / novs.length);
+                    probObj.inversion += invProducto;
                     
                     // Evolución Mensual del Problema
                     const pme = problemMonthlyEvolution.get(mKey);
@@ -472,19 +478,19 @@ export default function InformeMac({ data, prevData, filters, filtersComponent, 
                     // Drill-Down: Productos dentro del problema
                     const probProd = getOrCreate(probObj.subProducts, pKey);
                     probProd.unidadesNovedad += cant;
-                    probProd.inversion += (inv / novs.length);
+                    probProd.inversion += invProducto;
                     probProd.registros += 1;
                     
                     // Drill-Down: Responsables dentro del problema
                     const probResp = getOrCreate(probObj.subResponsibles, responsableProb);
                     probResp.unidadesNovedad += cant;
-                    probResp.inversion += (inv / novs.length);
+                    probResp.inversion += invProducto;
                     probResp.registros += 1;
                     
                     // Drill-Down: Zonas/Ciudades dentro del problema
                     const probZoneCity = getOrCreate(probObj.subZones, `${zKey} - ${cKey}`);
                     probZoneCity.unidadesNovedad += cant;
-                    probZoneCity.inversion += (inv / novs.length);
+                    probZoneCity.inversion += invProducto;
                     probZoneCity.registros += 1;
                 });
             }
@@ -700,7 +706,8 @@ export default function InformeMac({ data, prevData, filters, filtersComponent, 
                 obj.inversion += inv;
             } else {
                 const seenGroups = new Set<string>();
-                novs.forEach((p: any) => {
+                novs.forEach((p: any, i: number) => {
+                    const invProducto = inversionDeProducto(r, i);
                     const rawP = p.planta || '';
                     const planta = normalizePlantaName(rawP);
                     if (filters.plantas && filters.plantas.length > 0 && !filters.plantas.map(x => normalizePlantaName(x).toUpperCase()).includes(planta.toUpperCase())) {
@@ -717,7 +724,7 @@ export default function InformeMac({ data, prevData, filters, filtersComponent, 
                         obj.registros += 1;
                     }
                     obj.unidadesNovedad += cant;
-                    obj.inversion += (inv / novs.length);
+                    obj.inversion += invProducto;
                 });
             }
         });
@@ -769,7 +776,8 @@ export default function InformeMac({ data, prevData, filters, filtersComponent, 
                 obj.inversion += inv;
             } else {
                 const seenPlants = new Set<string>();
-                novs.forEach((p: any) => {
+                novs.forEach((p: any, i: number) => {
+                    const invProducto = inversionDeProducto(r, i);
                     const rawG = p.familia || '';
                     const grupo = normalizeGrupoName(rawG);
                     if (gruposFiltrados.length > 0 && !gruposFiltrados.includes(grupo.toUpperCase())) {
@@ -786,7 +794,7 @@ export default function InformeMac({ data, prevData, filters, filtersComponent, 
                         obj.registros += 1;
                     }
                     obj.unidadesNovedad += cant;
-                    obj.inversion += (inv / novs.length);
+                    obj.inversion += invProducto;
                 });
             }
         });
@@ -863,6 +871,26 @@ La inversión total representó el **${fmtPct(kpis.pctInversion)}** de las venta
 
     const plantasDelFiltro = (filters.plantas || []).map((p) => normalizePlantaName(p).toUpperCase());
     const gruposDelFiltro = valoresConPrefijo(filters.productos || [], 'GF:').map((g) => normalizeGrupoName(g).toUpperCase());
+
+    // ── Calidad, entregas y pedidos por grupo ───────────────────────────────
+    const ventasPorGrupo = useMemo(() => {
+        // Con filtro solo de grupos, los demás grupos siguen en la tabla; con planta o referencia, lo vendido es solo eso
+        const soloGrupos = filters.productos.every((p) => p.toUpperCase().startsWith('GF:'));
+        const mapa = new Map<string, VentasDeGrupo>();
+        (soloGrupos ? ventasForProductos : filteredVentas).forEach((v) => {
+            const grupo = grupoDeVenta(v);
+            const actual = mapa.get(grupo) || { unidadesVendidas: 0, ventasTotales: 0 };
+            actual.unidadesVendidas += v.cantidad || 0;
+            actual.ventasTotales += v.valor_total || 0;
+            mapa.set(grupo, actual);
+        });
+        return mapa;
+    }, [ventasForProductos, filteredVentas, filters.productos]);
+    const variacionCategoria = useMemo(() => {
+        const deCategoria = variacionPor(dataComparableCategorias, categoriaDeProblema);
+        const deGrupo = variacionPor(dataComparable, (l: LineaProblema) => `${categoriaDeProblema(l)}|${l.grupo}`);
+        return (categoria: CategoriaId, grupo?: string) => (grupo === undefined ? deCategoria(categoria) : deGrupo(`${categoria}|${grupo}`));
+    }, [variacionPor, dataComparable, dataComparableCategorias]);
 
     // ── Panorama: metas, explicación, decisiones y resumen ──────────────────
     const lecturas = useMemo(() => leerRadicados(prevData, hilo), [prevData, hilo]);
@@ -1257,6 +1285,19 @@ La inversión total representó el **${fmtPct(kpis.pctInversion)}** de las venta
                     </div>
                 </div>
             </div>
+            {/* CALIDAD, ENTREGAS Y PEDIDOS POR GRUPO */}
+            <CategoriasPorGrupo
+                data={data}
+                dataCategorias={dataForCategorias || data}
+                gruposDelFiltro={gruposDelFiltro}
+                ventas={ventasPorGrupo}
+                variacion={variacionCategoria}
+                periodoAnterior={periodoAnterior.label}
+                filters={filters}
+                onFilterToggle={onFilterToggle}
+                fmtVar={fmtVar}
+            />
+
             {/* COMPORTAMIENTO MES A MES */}
             <div className="bg-white rounded-2xl border border-border shadow-sm overflow-hidden flex flex-col xl:flex-row">
                 <div className="flex-1 p-6 border-b xl:border-b-0 xl:border-r border-border">
