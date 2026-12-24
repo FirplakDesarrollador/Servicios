@@ -1,15 +1,17 @@
 'use client'
 
-// Disable caching for this page to prevent loading state issues
-export const dynamic = 'force-dynamic'
-export const revalidate = 0
 
 import { useEffect, useState, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
-import { ArrowLeft, RefreshCw, Eraser } from 'lucide-react'
+import { RefreshCw, Eraser, FileSpreadsheet } from 'lucide-react'
+import Encabezado from '@/components/Encabezado'
+import PanelFiltros from '@/components/PanelFiltros'
 import SalaCard from '@/components/exhibiciones/SalaCard'
+import { cargarSalas } from './cargarSalas'
 import { QueryUbicacionesRow } from '@/types/supabase'
+import { exportarInformeExhibiciones } from './exportarExhibiciones'
+import { CargaEnLinea } from '@/components/casita/Casita';
 
 interface Usuario {
     id: number
@@ -22,6 +24,7 @@ export default function ExhibicionesPage() {
 
     const [loading, setLoading] = useState(true)
     const [salas, setSalas] = useState<QueryUbicacionesRow[]>([])
+    const [errorCarga, setErrorCarga] = useState(false)
     const [asesores, setAsesores] = useState<Usuario[]>([])
 
     // User info
@@ -48,139 +51,94 @@ export default function ExhibicionesPage() {
         }
     }, [])
 
-    // Load user data and salas (only on mount)
+    // Load user data
     useEffect(() => {
         isMountedRef.current = true
 
-        async function loadData() {
+        async function loadProfile() {
             if (!isMountedRef.current) return
-
-            console.log('[Exhibiciones] Starting data load...')
-            if (isMountedRef.current) setLoading(true)
-
             try {
-                // Get session
-                const { data: { session }, error: sessionError } = await supabase.auth.getSession()
-                console.log('[Exhibiciones] Session check:', { hasSession: !!session, error: sessionError })
-
+                const { data: { session } } = await supabase.auth.getSession()
                 if (!session) {
-                    console.log('[Exhibiciones] No session, redirecting to login')
                     router.push('/login')
                     return
                 }
 
-                if (!isMountedRef.current) return
-
-                // Get user profile
-                console.log('[Exhibiciones] Fetching profile for uid:', session.user.id)
                 const { data: profile, error: profileError } = await supabase
                     .from('Usuarios')
                     .select('id, rol, id_colaboradores')
-                    .eq('uid', session.user.id)
+                    .eq('user_id', session.user.id)
                     .maybeSingle()
 
-                console.log('[Exhibiciones] Profile query result:', { profile, error: profileError })
-
-                if (profileError) {
-                    console.error('[Exhibiciones] Profile error details:', {
-                        message: profileError.message,
-                        details: profileError.details,
-                        hint: profileError.hint,
-                        code: profileError.code
-                    })
-                    if (isMountedRef.current) setLoading(false)
+                if (profileError || !profile) {
+                    console.error('[Exhibiciones] Profile error:', profileError)
                     return
                 }
 
-                if (!profile) {
-                    console.error('[Exhibiciones] No profile found for user')
-                    if (isMountedRef.current) setLoading(false)
-                    return
+                if (isMountedRef.current) {
+                    setUserId(profile.id)
+                    setUserRole(profile.rol)
+                    setUserColaboradores(profile.id_colaboradores || [])
                 }
+                
+                // Always load all advisors for everyone once
+                const { data: asesoresData } = await supabase
+                    .from('Usuarios')
+                    .select('id, display_name')
+                    .in('rol', ['comercial', 'mac', 'coordinador_comercial', 'director_comercial', 'ecommerce'])
+                    .order('display_name', { ascending: true })
 
-                if (!isMountedRef.current) return
-
-                console.log('[Exhibiciones] Profile loaded successfully:', { id: profile.id, rol: profile.rol })
-                setUserId(profile.id)
-                setUserRole(profile.rol)
-                setUserColaboradores(profile.id_colaboradores || [])
-
-                // Load ALL salas (we'll filter by estadoActivo in the UI)
-                console.log('[Exhibiciones] Loading all salas for userId:', profile.id, 'rol:', profile.rol)
-
-                let query = supabase
-                    .from('query_ubicaciones')
-                    .select('*')
-
-                // Role-based filtering
-                const rolesLimitados = ['comercial', 'promotor', 'asesor_tecnico']
-                if (rolesLimitados.includes(profile.rol)) {
-                    const asesorIds = [profile.id, ...(profile.id_colaboradores || [])]
-                    console.log('[Exhibiciones] Applying role-based filter for asesor_id:', asesorIds)
-                    query = query.in('asesor_id', asesorIds)
-                }
-
-                const { data: salasData, error: salasError } = await query
-
-                if (salasError) {
-                    console.error('[Exhibiciones] Error loading salas:', {
-                        message: salasError.message,
-                        details: salasError.details,
-                        hint: salasError.hint,
-                        code: salasError.code
-                    })
-                    if (isMountedRef.current) setLoading(false)
-                    return
-                }
-
-                if (!isMountedRef.current) return
-
-                console.log('[Exhibiciones] Salas loaded:', salasData?.length || 0)
-                if (salasData && salasData.length > 0) {
-                    console.log('[Exhibiciones] First sala sample:', salasData[0])
-                }
-                setSalas(salasData || [])
-
-                // Load asesores if needed
-                const rolesConFiltroAsesor = ['desarrollador', 'mac', 'coordinador_comercial', 'director_comercial', 'gerente']
-                if (rolesConFiltroAsesor.includes(profile.rol)) {
-                    const { data: asesoresData } = await supabase
-                        .from('Usuarios')
-                        .select('id, display_name')
-                        .in('rol', ['comercial', 'mac', 'coordinador_comercial', 'director_comercial', 'ecommerce'])
-                        .order('display_name', { ascending: true })
-
-                    if (asesoresData && isMountedRef.current) {
-                        setAsesores(asesoresData)
-                    }
+                if (asesoresData && isMountedRef.current) {
+                    setAsesores(asesoresData)
                 }
 
             } catch (error) {
-                console.error('[Exhibiciones] Unexpected error:', error)
-                if (isMountedRef.current) setLoading(false)
-            } finally {
-                if (isMountedRef.current) {
-                    console.log('[Exhibiciones] Setting loading to false')
-                    setLoading(false)
-                }
+                console.error('[Exhibiciones] Unexpected profile error:', error)
             }
         }
 
-        loadData()
+        loadProfile()
 
-        // Cleanup function
         return () => {
             isMountedRef.current = false
         }
-    }, []) // Only run on mount, not when estadoActivo changes
+    }, [router])
+
+    // Load salas when user or estadoActivo changes
+    useEffect(() => {
+        if (!userId || !userRole) return
+
+        let isActive = true
+        async function loadSalas() {
+            setLoading(true)
+            setErrorCarga(false)
+            try {
+                const soloSuyas = ['comercial', 'promotor', 'asesor_tecnico'].includes(userRole)
+                const asesorIds = soloSuyas ? [userId!, ...(userColaboradores || [])] : null
+                const salasData = await cargarSalas(estadoActivo, asesorIds)
+
+                if (isActive) setSalas(salasData)
+            } catch (error) {
+                console.error('[Exhibiciones] Error loading salas:', error)
+                if (isActive) {
+                    setSalas([])
+                    setErrorCarga(true)
+                }
+            } finally {
+                if (isActive) setLoading(false)
+            }
+        }
+
+        loadSalas()
+
+        return () => {
+            isActive = false
+        }
+    }, [userId, userRole, userColaboradores, estadoActivo])
 
     // Filter salas (now includes estadoActivo filter)
     const filteredSalas = useMemo(() => {
         return salas.filter(sala => {
-            // Filter by estadoActivo
-            if (sala.activo !== estadoActivo) {
-                return false
-            }
 
             // Búsqueda avanzada
             if (busqueda) {
@@ -238,55 +196,42 @@ export default function ExhibicionesPage() {
         window.location.reload()
     }
 
-    const rolesConFiltroAsesor = ['desarrollador', 'mac', 'coordinador_comercial', 'director_comercial', 'gerente']
+    const [exportando, setExportando] = useState(false)
+    const handleExportar = async () => {
+        if (filteredSalas.length === 0) {
+            alert('No hay salas para exportar con los filtros aplicados')
+            return
+        }
+        setExportando(true)
+        try {
+            await exportarInformeExhibiciones(filteredSalas)
+        } catch (error) {
+            console.error('[Exhibiciones] Error exportando informe:', error)
+            alert('Hubo un error al generar el informe de Excel.')
+        } finally {
+            setExportando(false)
+        }
+    }
+
+    const rolesConFiltroAsesor = ['everyone'] // Dummy value
+
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100">
+        <div className="min-h-screen ">
             {/* Header */}
-            <div className="bg-gradient-to-r from-[#254153] to-[#1a2f3d] text-white shadow-lg">
-                <div className="max-w-7xl mx-auto px-4 py-4">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-4">
-                            <button
-                                onClick={() => router.push('/')}
-                                className="p-2 hover:bg-white/10 rounded-lg transition-colors"
-                            >
-                                <ArrowLeft className="w-6 h-6" />
-                            </button>
-                            <h1 className="text-2xl font-semibold">Clientes y almacenes</h1>
-                        </div>
-                        <button
-                            onClick={handleRefresh}
-                            className="p-2 hover:bg-white/10 rounded-lg transition-colors"
-                        >
-                            <RefreshCw className="w-5 h-5" />
-                        </button>
-                    </div>
-                </div>
-            </div>
+            <Encabezado titulo="Clientes y almacenes" volver={() => router.push('/')} interior="max-w-7xl mx-auto px-3 md:px-4">
+                <button onClick={handleRefresh} aria-label="Actualizar" title="Actualizar" className="boton-icono rounded-full">
+                    <RefreshCw />
+                </button>
+            </Encabezado>
 
             {/* Filters */}
             <div className="max-w-7xl mx-auto px-4 py-6">
                 <div className="bg-white rounded-lg shadow-md p-4 mb-6">
                     <div className="flex flex-wrap gap-4 items-end">
-                        {/* Estado */}
-                        <div className="flex-shrink-0">
-                            <label className="block text-xs font-medium text-[#254153] mb-1">
-                                Estado del cliente
-                            </label>
-                            <select
-                                value={estadoActivo ? 'true' : 'false'}
-                                onChange={(e) => setEstadoActivo(e.target.value === 'true')}
-                                className="w-36 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#254153] focus:border-[#254153]"
-                            >
-                                <option value="true">Activo</option>
-                                <option value="false">Inactivo</option>
-                            </select>
-                        </div>
-
                         {/* Búsqueda */}
                         <div className="flex-grow min-w-[200px]">
-                            <label className="block text-xs font-medium text-[#254153] mb-1">
+                            <label className="block text-xs font-medium text-[var(--c-navy-texto)] mb-1">
                                 Búsqueda avanzada
                             </label>
                             <input
@@ -294,20 +239,42 @@ export default function ExhibicionesPage() {
                                 value={busqueda}
                                 onChange={(e) => setBusqueda(e.target.value)}
                                 placeholder="Ingrese texto a buscar..."
-                                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#254153] focus:border-[#254153]"
+                                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[var(--c-navy-texto)] focus:border-[var(--c-navy-texto)]"
                             />
                         </div>
 
-                        {/* Filtro por asesor */}
-                        {rolesConFiltroAsesor.includes(userRole) && (
+                        <PanelFiltros
+                            className="w-full md:contents"
+                            interior="flex flex-col gap-4 md:contents"
+                            activos={[!estadoActivo, asesorId, mantenimiento].filter(Boolean).length}
+                        >
+                        {/* Estado */}
+                        <div className="flex-shrink-0 md:-order-1">
+                            <label className="block text-xs font-medium text-brand mb-1">
+                                Estado del cliente
+                            </label>
+                            <select
+                                value={estadoActivo ? 'true' : 'false'}
+                                onChange={(e) => setEstadoActivo(e.target.value === 'true')}
+                                className="w-full md:w-36 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-brand"
+                            >
+                                <option value="true">Activo</option>
+                                <option value="false">Inactivo</option>
+                            </select>
+                        </div>
+
+
+                        {/* Filtro por asesor - Now for everyone */}
+                        {true && (
+
                             <div className="flex-shrink-0">
-                                <label className="block text-xs font-medium text-[#254153] mb-1">
+                                <label className="block text-xs font-medium text-[var(--c-navy-texto)] mb-1">
                                     Filtrar por asesor
                                 </label>
                                 <select
                                     value={asesorId || ''}
                                     onChange={(e) => setAsesorId(e.target.value ? parseInt(e.target.value) : null)}
-                                    className="w-56 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#254153] focus:border-[#254153]"
+                                    className="w-full md:w-56 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[var(--c-navy-texto)] focus:border-[var(--c-navy-texto)]"
                                 >
                                     <option value="">Todos los asesores...</option>
                                     {asesores.map(asesor => (
@@ -321,13 +288,13 @@ export default function ExhibicionesPage() {
 
                         {/* Último mantenimiento */}
                         <div className="flex-shrink-0">
-                            <label className="block text-xs font-medium text-[#254153] mb-1">
+                            <label className="block text-xs font-medium text-[var(--c-navy-texto)] mb-1">
                                 Último mantenimiento
                             </label>
                             <select
                                 value={mantenimiento}
                                 onChange={(e) => setMantenimiento(e.target.value)}
-                                className="w-56 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#254153] focus:border-[#254153]"
+                                className="w-full md:w-56 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[var(--c-navy-texto)] focus:border-[var(--c-navy-texto)]"
                             >
                                 <option value="">Todos...</option>
                                 <option value="No registra">No registra</option>
@@ -338,11 +305,14 @@ export default function ExhibicionesPage() {
                             </select>
                         </div>
 
+                        </PanelFiltros>
+
                         {/* Clear button */}
                         <button
                             onClick={handleClearFilters}
-                            className="p-2 text-[#254153] hover:bg-blue-50 rounded-lg transition-colors"
+                            className="p-2 text-brand hover:bg-brand/5 rounded-lg transition-colors"
                             title="Limpiar filtros"
+                            aria-label="Limpiar filtros"
                         >
                             <Eraser className="w-8 h-8" />
                         </button>
@@ -352,25 +322,47 @@ export default function ExhibicionesPage() {
                 {/* Results count */}
                 <div className="flex justify-between items-center mb-4">
                     <p className="text-sm text-gray-700">
-                        <span className="font-medium text-[#254153]">Salas encontradas: </span>
-                        <span className="text-sm">{filteredSalas.length}</span>
+                        <span className="font-medium text-[var(--c-navy-texto)]">Salas encontradas: </span>
+                        <span className="text-sm">{errorCarga ? '—' : filteredSalas.length}</span>
                     </p>
-                    {busqueda && (
-                        <p className="text-sm text-red-600">
-                            búsqueda aplicada: &quot;{busqueda}&quot;
-                        </p>
-                    )}
+                    <div className="flex items-center gap-4">
+                        {busqueda && (
+                            <p className="text-sm text-red-600">
+                                búsqueda aplicada: &quot;{busqueda}&quot;
+                            </p>
+                        )}
+                        <button
+                            onClick={handleExportar}
+                            disabled={exportando || loading || errorCarga}
+                            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                            title="Descarga clientes, salas y unidades en exhibición de las salas filtradas"
+                        >
+                            <FileSpreadsheet className="w-4 h-4" />
+                            {exportando ? 'Generando...' : 'Informe Excel'}
+                        </button>
+                    </div>
                 </div>
 
                 {/* Loading */}
                 {loading ? (
-                    <div className="flex justify-center items-center py-20">
-                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#254153]"></div>
-                    </div>
+                    <CargaEnLinea />
                 ) : (
                     /* Salas list */
                     <div className="space-y-3">
-                        {filteredSalas.length === 0 ? (
+                        {errorCarga ? (
+                            <div role="alert" className="text-center py-20 px-4">
+                                <p className="font-medium text-red-600">No se pudieron cargar las salas</p>
+                                <p className="mt-1 text-sm text-gray-600">
+                                    La consulta falló o tardó demasiado. Las salas siguen guardadas; intente de nuevo.
+                                </p>
+                                <button
+                                    onClick={handleRefresh}
+                                    className="boton mt-4"
+                                >
+                                    Reintentar
+                                </button>
+                            </div>
+                        ) : filteredSalas.length === 0 ? (
                             <div className="text-center py-20 text-gray-500">
                                 No se encontraron salas con los filtros aplicados
                             </div>

@@ -1,15 +1,10 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import { PanelApariencia } from '@/components/Apariencia';
 import { useRouter } from 'next/navigation';
-import {
-    Users,
-    ShieldCheck,
-    ArrowLeft,
-    ChevronRight,
-    Settings,
-    Lock
-} from 'lucide-react';
+import { Users, ShieldCheck, ChevronRight, Lock } from 'lucide-react';
+import Encabezado from '@/components/Encabezado';
 
 export default function ConfigurationPage() {
     const router = useRouter();
@@ -20,14 +15,15 @@ export default function ConfigurationPage() {
             description: 'Administrar roles, perfiles y contraseñas de los usuarios del sistema.',
             icon: Users,
             path: '/configuracion/usuarios',
-            color: 'bg-blue-500'
+            color: 'bg-brand'
         },
         {
             title: 'Gestión de Roles y Permisos',
-            description: 'Configurar qué módulos son visibles para cada rol de usuario.',
+            description: 'Configurar los módulos accesibles por defecto para cada rol del sistema.',
             icon: ShieldCheck,
             path: '/configuracion/roles',
-            color: 'bg-emerald-500'
+            color: 'bg-emerald-500',
+            disabled: false
         },
         {
             title: 'Seguridad y Auditoría',
@@ -40,21 +36,10 @@ export default function ConfigurationPage() {
     ];
 
     return (
-        <div className="min-h-screen bg-[#F1F5F9] text-slate-800 font-sans pb-10">
-            <header className="fixed top-0 left-0 w-full bg-brand text-white z-50 h-[3.5rem] flex items-center px-6 shadow-lg">
-                <button
-                    onClick={() => router.push('/')}
-                    className="mr-4 p-2 hover:bg-white/10 rounded-lg transition-colors"
-                >
-                    <ArrowLeft className="w-5 h-5" />
-                </button>
-                <div className="flex items-center gap-2">
-                    <Settings className="w-5 h-5 opacity-70" />
-                    <h1 className="font-black text-xl tracking-tight uppercase">Configuración</h1>
-                </div>
-            </header>
+        <div className="min-h-screen bg-[var(--c-suave)] text-slate-800 font-sans pb-10">
+            <Encabezado titulo="Configuración" volver={() => router.push('/')} />
 
-            <main className="pt-24 px-4 max-w-4xl mx-auto">
+            <main className="pt-6 px-4 max-w-4xl mx-auto">
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -63,6 +48,11 @@ export default function ConfigurationPage() {
                     <h2 className="text-3xl font-black text-brand tracking-tighter mb-2">Panel de Control</h2>
                     <p className="text-slate-500 font-medium italic">Administración centralizada de accesos y permisos de la plataforma.</p>
                 </motion.div>
+
+                <section className="bg-white rounded-2xl border border-border p-5 mb-6">
+                    <h3 className="text-base font-bold text-slate-900 mb-4">Apariencia</h3>
+                    <PanelApariencia />
+                </section>
 
                 <div className="grid gap-4">
                     {options.map((option, index) => (

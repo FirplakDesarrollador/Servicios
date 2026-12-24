@@ -3,8 +3,11 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Search, Calendar, X } from 'lucide-react'
+import { Search, Calendar, X } from 'lucide-react'
+import Encabezado from '@/components/Encabezado'
+import { CargaCasita } from '@/components/casita/Casita'
 import { useRouter } from 'next/navigation'
+import PanelFiltros from '@/components/PanelFiltros'
 import ApprovalServiceCard from '@/components/aprobaciones/ApprovalServiceCard'
 
 type ApprovalType = 'Director comercial' | 'Servicio al cliente' | 'Logistica'
@@ -164,10 +167,9 @@ export default function AprobacionesPage() {
                 }
             }
 
-            // Director comercial only sees open services
-            if (currentUser?.rol === 'director_comercial' && !service.estado) {
-                return false
-            }
+            // Everyone sees everything
+            return true
+
 
             return true
         })
@@ -178,48 +180,35 @@ export default function AprobacionesPage() {
         setDateTo('')
     }
 
-    const isMacOrDev = currentUser?.rol === 'mac' || currentUser?.correo === 'analista2.desarrollo@firplak.com'
+    const isMacOrDev = true // Everyone can see all asesores now
+
 
     if (loading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-            </div>
-        )
+        return <CargaCasita />;
     }
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
             {/* Header */}
-            <div className="bg-gradient-to-r from-[#254153] to-[#1a2f3d] text-white shadow-lg">
-                <div className="max-w-7xl mx-auto px-4 py-4 flex items-center gap-4">
-                    <button
-                        onClick={() => router.push('/')}
-                        className="p-2 hover:bg-white/10 rounded-lg transition-colors"
-                    >
-                        <ArrowLeft className="w-6 h-6" />
-                    </button>
-                    <h1 className="text-2xl font-bold">Aprobaciones</h1>
-                </div>
-            </div>
+            <Encabezado titulo="Aprobaciones" volver={() => router.push('/')} interior="max-w-7xl mx-auto px-3 md:px-4" />
 
             <div className="max-w-7xl mx-auto px-4 py-6">
                 {/* Filters */}
                 <motion.div
                     initial={{ opacity: 0, y: -20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="bg-white rounded-xl shadow-md p-6 mb-6"
+                    className="bg-white rounded-xl shadow-md p-4 md:p-6 mb-5 md:mb-6"
                 >
                     <div className="flex flex-wrap gap-4">
                         {/* Approval Type */}
                         <div className="flex-1 min-w-[200px]">
-                            <label className="block text-sm font-medium text-[#254153] mb-2">
+                            <label className="block text-sm font-medium text-brand mb-2">
                                 Aprobación
                             </label>
                             <select
                                 value={approvalType}
                                 onChange={(e) => setApprovalType(e.target.value as ApprovalType)}
-                                className="w-full px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-[#254153] focus:ring-2 focus:ring-[#254153]/20 outline-none transition-all text-slate-900 font-semibold"
+                                className="w-full px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-[var(--c-navy-texto)] focus:ring-2 focus:ring-[var(--c-navy-texto)]/20 outline-none transition-all text-slate-900 font-semibold"
                             >
                                 <option value="Director comercial">Director comercial</option>
                                 <option value="Servicio al cliente">Servicio al cliente</option>
@@ -229,7 +218,7 @@ export default function AprobacionesPage() {
 
                         {/* Search */}
                         <div className="flex-1 min-w-[220px]">
-                            <label className="block text-sm font-medium text-[#254153] mb-2">
+                            <label className="block text-sm font-medium text-brand mb-2">
                                 Buscar por consecutivo:
                             </label>
                             <div className="relative">
@@ -239,98 +228,99 @@ export default function AprobacionesPage() {
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
                                     placeholder="Consecutivo..."
-                                    className="w-full pl-10 pr-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-[#254153] focus:ring-2 focus:ring-[#254153]/20 outline-none transition-all text-slate-900 font-bold placeholder:text-slate-400"
+                                    className="w-full pl-10 pr-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-[var(--c-navy-texto)] focus:ring-2 focus:ring-[var(--c-navy-texto)]/20 outline-none transition-all text-slate-900 font-bold placeholder:text-slate-400"
                                 />
                             </div>
                         </div>
 
-                        {/* Service Status - Only for MAC */}
-                        {currentUser?.rol === 'mac' && (
+                        <PanelFiltros
+                            className="w-full md:contents"
+                            interior="flex flex-wrap gap-4 md:contents"
+                            activos={[serviceStatus !== 'Todos', selectedMac, dateFrom || dateTo].filter(Boolean).length}
+                        >
+                        {/* Service Status - Active for everyone */}
+                        <div className="flex-1 min-w-[200px]">
+                            <label className="block text-sm font-medium text-brand mb-2">
+                                Estado
+                            </label>
+                            <select
+                                value={serviceStatus}
+                                onChange={(e) => setServiceStatus(e.target.value as ServiceStatus)}
+                                className="w-full px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-[var(--c-navy-texto)] focus:ring-2 focus:ring-[var(--c-navy-texto)]/20 outline-none transition-all text-slate-900 font-semibold"
+                            >
+                                <option value="Abiertos">Abiertos</option>
+                                <option value="Cerrados">Cerrados</option>
+                                <option value="Todos">Todos</option>
+                            </select>
+                        </div>
+
+                        {/* MAC User Selector - Active for everyone */}
+                        <div className="flex-1 min-w-[200px]">
+                            <label className="block text-sm font-medium text-brand mb-2">
+                                Asesor MAC
+                            </label>
+                            <select
+                                value={selectedMac || ''}
+                                onChange={(e) => setSelectedMac(e.target.value ? Number(e.target.value) : null)}
+                                className="w-full px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-[var(--c-navy-texto)] focus:ring-2 focus:ring-[var(--c-navy-texto)]/20 outline-none transition-all text-slate-900 font-semibold"
+                            >
+                                <option value="">Seleccione</option>
+                                {macUsers.map(user => (
+                                    <option key={user.id} value={user.id}>
+                                        {user.display_name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        {/* Date Filters - Active for everyone */}
+                        <div className="flex flex-wrap gap-4">
                             <div className="flex-1 min-w-[200px]">
-                                <label className="block text-sm font-medium text-[#254153] mb-2">
-                                    Estado
+                                <label className="block text-sm font-medium text-brand mb-2">
+                                    Desde
                                 </label>
-                                <select
-                                    value={serviceStatus}
-                                    onChange={(e) => setServiceStatus(e.target.value as ServiceStatus)}
-                                    className="w-full px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-[#254153] focus:ring-2 focus:ring-[#254153]/20 outline-none transition-all text-slate-900 font-semibold"
-                                >
-                                    <option value="Abiertos">Abiertos</option>
-                                    <option value="Cerrados">Cerrados</option>
-                                    <option value="Todos">Todos</option>
-                                </select>
+                                <div className="relative">
+                                    <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                                    <input
+                                        type="date"
+                                        value={dateFrom}
+                                        onChange={(e) => setDateFrom(e.target.value)}
+                                        className="w-full pl-10 pr-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-[var(--c-navy-texto)] focus:ring-2 focus:ring-[var(--c-navy-texto)]/20 outline-none transition-all text-slate-900 font-semibold"
+                                    />
+                                </div>
                             </div>
-                        )}
 
-                        {/* MAC User Selector - Only for MAC or Developer */}
-                        {isMacOrDev && (
                             <div className="flex-1 min-w-[200px]">
-                                <label className="block text-sm font-medium text-[#254153] mb-2">
-                                    Asesor MAC
+                                <label className="block text-sm font-medium text-brand mb-2">
+                                    Hasta
                                 </label>
-                                <select
-                                    value={selectedMac || ''}
-                                    onChange={(e) => setSelectedMac(e.target.value ? Number(e.target.value) : null)}
-                                    className="w-full px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-[#254153] focus:ring-2 focus:ring-[#254153]/20 outline-none transition-all text-slate-900 font-semibold"
-                                >
-                                    <option value="">Seleccione</option>
-                                    {macUsers.map(user => (
-                                        <option key={user.id} value={user.id}>
-                                            {user.display_name}
-                                        </option>
-                                    ))}
-                                </select>
+                                <div className="relative">
+                                    <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                                    <input
+                                        type="date"
+                                        value={dateTo}
+                                        onChange={(e) => setDateTo(e.target.value)}
+                                        className="w-full pl-10 pr-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-[var(--c-navy-texto)] focus:ring-2 focus:ring-[var(--c-navy-texto)]/20 outline-none transition-all text-slate-900 font-semibold"
+                                    />
+                                </div>
                             </div>
-                        )}
 
-                        {/* Date Filters - Only for MAC */}
-                        {currentUser?.rol === 'mac' && (
-                            <>
-                                <div className="flex-1 min-w-[200px]">
-                                    <label className="block text-sm font-medium text-[#254153] mb-2">
-                                        Desde
-                                    </label>
-                                    <div className="relative">
-                                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                                        <input
-                                            type="date"
-                                            value={dateFrom}
-                                            onChange={(e) => setDateFrom(e.target.value)}
-                                            className="w-full pl-10 pr-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-[#254153] focus:ring-2 focus:ring-[#254153]/20 outline-none transition-all text-slate-900 font-semibold"
-                                        />
-                                    </div>
+                            {(dateFrom || dateTo) && (
+                                <div className="flex items-end">
+                                    <button
+                                        onClick={clearDates}
+                                        className="px-4 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors flex items-center gap-2"
+                                    >
+                                        <X className="w-5 h-5" />
+                                        Limpiar fechas
+                                    </button>
                                 </div>
-
-                                <div className="flex-1 min-w-[200px]">
-                                    <label className="block text-sm font-medium text-[#254153] mb-2">
-                                        Hasta
-                                    </label>
-                                    <div className="relative">
-                                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                                        <input
-                                            type="date"
-                                            value={dateTo}
-                                            onChange={(e) => setDateTo(e.target.value)}
-                                            className="w-full pl-10 pr-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-[#254153] focus:ring-2 focus:ring-[#254153]/20 outline-none transition-all text-slate-900 font-semibold"
-                                        />
-                                    </div>
-                                </div>
-
-                                {(dateFrom || dateTo) && (
-                                    <div className="flex items-end">
-                                        <button
-                                            onClick={clearDates}
-                                            className="px-4 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors flex items-center gap-2"
-                                        >
-                                            <X className="w-5 h-5" />
-                                            Limpiar fechas
-                                        </button>
-                                    </div>
-                                )}
-                            </>
-                        )}
+                            )}
+                        </div>
+                        </PanelFiltros>
                     </div>
                 </motion.div>
+
 
                 {/* Tabs */}
                 <div className="bg-white rounded-xl shadow-md overflow-hidden">
@@ -342,16 +332,16 @@ export default function AprobacionesPage() {
                                     <button
                                         key={tab}
                                         onClick={() => setActiveTab(tab)}
-                                        className={`flex-1 px-6 py-4 font-medium transition-all relative ${activeTab === tab
-                                            ? 'text-[#254153] bg-slate-50'
+                                        className={`flex-1 min-w-0 px-0.5 py-3 text-[13px] sm:text-sm md:px-6 md:py-4 md:text-base font-medium whitespace-nowrap transition-all relative ${activeTab === tab
+                                            ? 'text-brand bg-slate-50'
                                             : 'text-slate-600 hover:bg-slate-50'
                                             }`}
                                     >
-                                        {tab}s ({count})
+                                        {tab}s <span className="max-sm:block max-sm:text-xs">({count})</span>
                                         {activeTab === tab && (
                                             <motion.div
                                                 layoutId="activeTab"
-                                                className="absolute bottom-0 left-0 right-0 h-1 bg-[#254153]"
+                                                className="absolute bottom-0 left-0 right-0 h-1 bg-brand"
                                             />
                                         )}
                                     </button>
@@ -361,10 +351,10 @@ export default function AprobacionesPage() {
                     </div>
 
                     {/* Tab Content */}
-                    <div className="p-6">
+                    <div className="p-3 md:p-6">
                         <div className="mb-4">
                             <p className="text-sm">
-                                <span className="font-bold text-[#254153]">Servicios encontrados: </span>
+                                <span className="font-bold text-brand">Servicios encontrados: </span>
                                 <span className="text-emerald-600 font-semibold">
                                     {filterServices(activeTab).length}
                                 </span>

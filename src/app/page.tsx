@@ -1,30 +1,31 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import {
   LogOut as LogOutIcon,
-  Bell,
-  BellPlus,
-  Loader2,
-  Briefcase,
-  ClipboardList,
-  Search,
-  ClipboardCheck,
-  Calendar,
-  History,
-  HelpCircle,
-  ChefHat,
-  Database,
-  Warehouse,
-  BookOpen,
-  BarChart3,
   CheckCircle2,
-  Settings,
   Link
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { modulosVisibles, nombreDe, rutaDe } from '@/lib/modulos';
+import { borrarBorradores } from '@/lib/useBorrador';
+import BotonesNotificaciones from '@/components/notificaciones/BotonesNotificaciones';
+import { CargaCasita, CasitaGrande, CasitaPlana } from '@/components/casita/Casita';
+
+// Como en el Dock de Mac: los iconos cercanos al cursor crecen y se encienden (--k va de 0 a 1)
+const acercaIconos = (e: React.PointerEvent<HTMLElement>) => {
+  if (e.pointerType === 'touch') return;
+  const { clientX, clientY } = e;
+  e.currentTarget.querySelectorAll<HTMLElement>('.modulo').forEach(m => {
+    const r = m.getBoundingClientRect();
+    const d = Math.hypot(clientX - r.left - r.width / 2, (clientY - r.top - r.height / 2) * 1.3);
+    m.style.setProperty('--k', Math.exp(-((d / 110) ** 2)).toFixed(3));
+  });
+};
+const sueltaIconos = (e: React.PointerEvent<HTMLElement>) =>
+  e.currentTarget.querySelectorAll<HTMLElement>('.modulo').forEach(m => m.style.setProperty('--k', '0'));
 
 export default function Home() {
   const [user, setUser] = useState<any>(null);
@@ -34,8 +35,11 @@ export default function Home() {
   const router = useRouter();
   const [currentTime, setCurrentTime] = useState('');
   const [showToast, setShowToast] = useState(false);
+  const [portalType, setPortalType] = useState<string | null>(null);
+  const perfilPedido = useRef(false);
 
   useEffect(() => {
+    setPortalType(localStorage.getItem('portalType'));
     const timer = setInterval(() => {
       const now = new Date();
       setCurrentTime(now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
@@ -45,65 +49,83 @@ export default function Home() {
 
   useEffect(() => {
     const checkUser = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        router.push('/login');
-      } else {
+      // Security timeout to prevent getting stuck in loading state (5 seconds)
+      const timeoutId = setTimeout(() => {
+        setLoading(false);
+      }, 5000);
+
+      try {
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+
+        if (sessionError) throw sessionError;
+
+        if (!session) {
+          router.push('/login');
+          return;
+        }
+
         setUser(session.user);
-        const { data: userData, error } = await supabase
+
+        perfilPedido.current = true;
+        const { data: userData, error: profileError } = await supabase
           .from('Usuarios')
           .select('*')
           .eq('user_id', session.user.id)
           .single();
 
-        if (!error && userData) {
+        if (profileError && profileError.code !== 'PGRST116') {
+          console.error('Error fetching profile:', profileError.message);
+        }
+
+        if (userData) {
           setProfile(userData);
 
-          // Fetch Role Permissions (with fallback if table doesn't exist)
-          try {
-            const { data: perms, error: permsError } = await supabase
-              .from('PermisosModulos')
-              .select('nombre_modulo')
-              .eq('rol', userData.rol)
-              .eq('esta_habilitado', true);
-
-            if (!permsError && perms && perms.length > 0) {
-              setPermissions(perms.map(p => p.nombre_modulo));
-            } else {
-              // Default permissions if table doesn't exist or no permissions found
-              setPermissions(['Solicitar servicio', 'Servicios Abiertos', 'Buscar servicio cerrado', 'Aprobaciones', 'Mi agenda', 'Historial de servicios', 'Ayuda', 'Exhibiciones', 'Base de datos', 'Inventario Almacenes', 'Agenda Tecnicos', 'BI', 'Configuración']);
-            }
-          } catch (err) {
-            // Fallback to all permissions if PermisosModulos table doesn't exist
-            console.warn('PermisosModulos table not found, using default permissions:', err);
-            setPermissions(['Solicitar servicio', 'Servicios Abiertos', 'Buscar servicio cerrado', 'Aprobaciones', 'Mi agenda', 'Historial de servicios', 'Ayuda', 'Exhibiciones', 'Base de datos', 'Inventario Almacenes', 'Agenda Tecnicos', 'BI', 'Configuración']);
-          }
+          // Usar los permisos definidos en la base de datos para este usuario
+          setPermissions(userData.acceso_a_modulos || []);
         }
+      } catch (error) {
+        console.error('Auth verification failed:', error);
+        // On error, we still need to stop loading so the user isn't stuck
+        // They will likely be redirect by the auth listener if session is truly invalid
+      } finally {
+        clearTimeout(timeoutId);
+        setLoading(false);
       }
-      setLoading(false);
     };
 
     checkUser();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!session) {
         router.push('/login');
       } else {
         setUser(session.user);
-        const { data: userData } = await supabase
-          .from('Usuarios')
-          .select('*')
-          .eq('user_id', session.user.id)
-          .single();
-        if (userData) setProfile(userData);
+        // Only fetch profile if we don't have it yet to avoid redundant loads
+        if (!perfilPedido.current) {
+          perfilPedido.current = true;
+          supabase.from('Usuarios')
+            .select('*')
+            .eq('user_id', session.user.id)
+            .single()
+            .then(({ data }) => { 
+              if (data) {
+                setProfile(data);
+                setPermissions(data.acceso_a_modulos || []);
+              }
+            });
+        }
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      subscription.unsubscribe();
+    };
   }, [router]);
 
   const handleSignOut = async () => {
+    borrarBorradores();
     await supabase.auth.signOut();
+    localStorage.removeItem('portalType');
     router.push('/login');
   };
 
@@ -119,16 +141,7 @@ export default function Home() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
-        >
-          <Loader2 className="w-12 h-12 text-brand" />
-        </motion.div>
-      </div>
-    );
+    return <CargaCasita />;
   }
 
   if (!user) return null;
@@ -141,158 +154,82 @@ export default function Home() {
   const userPhoto = profile?.url_foto || null;
   const defaultPhoto = 'https://lnphhmowklqiomownurw.supabase.co/storage/v1/object/public/publico/fotos/withoutphoto.png';
 
-  const menuItems = [
-    { title: 'Solicitar servicio', icon: Briefcase, color: 'bg-blue-600' },
-    { title: 'Servicios Abiertos', icon: ClipboardList, color: 'bg-emerald-500' },
-    { title: 'Buscar servicio cerrado', icon: Search, color: 'bg-indigo-500' },
-    { title: 'Aprobaciones', icon: ClipboardCheck, color: 'bg-orange-500' },
-    { title: 'Mi agenda', icon: Calendar, color: 'bg-pink-600' },
-    { title: 'Historial de servicios', icon: History, color: 'bg-indigo-700' },
-    { title: 'Ayuda', icon: HelpCircle, color: 'bg-teal-600' },
-    { title: 'Exhibiciones', icon: ChefHat, color: 'bg-orange-600' },
-    { title: 'Base de datos', icon: Database, color: 'bg-blue-700' },
-    { title: 'Inventario Almacenes', icon: Warehouse, color: 'bg-lime-600' },
-    { title: 'Agenda Tecnicos', icon: BookOpen, color: 'bg-purple-600' },
-    { title: 'BI', icon: BarChart3, color: 'bg-blue-800' },
-    { title: 'Configuración', icon: Settings, color: 'bg-slate-700' },
-  ];
+  const isCliente = portalType === 'cliente';
 
-  // Filter based on role permissions
-  const filteredItems = menuItems.filter(item => {
-    // Config module is ONLY for desarrollador
-    if (item.title === 'Configuración') return profile?.rol === 'desarrollador';
-
-    // Check if module is enabled in permissions
-    return permissions.includes(item.title);
-  });
+  const modulos = modulosVisibles(permissions, isCliente);
 
   return (
-    <div className="min-h-screen bg-[#F1F5F9] text-slate-800 font-sans">
-      <header className="fixed top-0 left-0 w-full bg-brand text-white z-50 h-[3.5rem] flex items-center px-6 justify-between shadow-lg">
-        <div className="flex flex-col">
-          <span className="font-black text-xl tracking-tight leading-none">FIRPLAK</span>
-          <span className="text-[7px] italic opacity-60 font-medium tracking-widest">Inspirando hogares</span>
+    <div className="inicio">
+      <header className="inicio-cabeza">
+        <div className="flex items-center gap-2.5">
+          <CasitaPlana className="h-6 w-6 text-[var(--c-navy-texto)]" />
+          <span className="text-[15px] font-medium">FIRPLAK <span className="font-normal text-[var(--c-apagado)] max-sm:hidden">Servicios</span></span>
         </div>
-
-        <div className="absolute left-1/2 -translate-x-1/2 text-center">
-          <span className="text-xs font-bold text-white tabular-nums tracking-wide">{currentTime}</span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button className="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 transition-all shadow-sm">
-            <BellPlus className="w-4 h-4" />
-          </button>
-          <button className="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 transition-all shadow-sm">
-            <Bell className="w-4 h-4" />
-          </button>
-          <button
-            onClick={handleSignOut}
-            className="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 hover:bg-red-500 transition-all shadow-sm"
-          >
-            <LogOutIcon className="w-4 h-4" />
+        <span className="text-base font-medium tabular-nums">{currentTime}</span>
+        <div className="flex items-center justify-end gap-1">
+          <BotonesNotificaciones />
+          <button onClick={handleSignOut} aria-label="Cerrar sesión" className="w-11 h-11 flex items-center justify-center rounded-full">
+            <LogOutIcon className="w-[18px] h-[18px]" strokeWidth={1.6} />
           </button>
         </div>
       </header>
 
-      <main className="pt-20 pb-10 px-4 max-w-6xl mx-auto flex flex-col items-center">
-        {/* Compact Profile Card */}
-        <motion.section
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-2xl bg-white p-6 rounded-[2rem] shadow-xl shadow-slate-200/50 border border-white mb-10 flex items-center gap-6 relative overflow-hidden"
-        >
-          {/* Decorative Background Blob */}
-          <div className="absolute -top-10 -right-10 w-32 h-32 bg-brand/5 rounded-full blur-3xl" />
-
-          <div className="relative group shrink-0">
-            <div className="w-20 h-20 bg-slate-100 rounded-2xl flex items-center justify-center border-4 border-slate-50 shadow-inner overflow-hidden">
-              <img
-                src={userPhoto || defaultPhoto}
-                alt={fullName}
-                className="w-full h-full object-cover transition-transform group-hover:scale-110"
-                onError={(e: any) => { e.target.src = defaultPhoto; }}
-              />
-            </div>
-            <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-emerald-500 rounded-lg border-2 border-white flex items-center justify-center shadow-md">
-              <CheckCircle2 className="w-3.5 h-3.5 text-white" />
-            </div>
-          </div>
-
-          <div className="flex-1">
-            <h1 className="text-3xl font-black text-brand tracking-tighter mb-0.5 leading-none">¡Bienvenido!</h1>
-            <p className="text-lg font-bold text-slate-700 leading-tight mb-0.5">{fullName}</p>
-            <p className="text-xs font-medium text-slate-400 mb-2">{user.email}</p>
-            <span className="inline-block px-4 py-0.5 bg-brand text-white text-[9px] font-black uppercase tracking-[0.15em] rounded-full shadow-md">
-              {userRole}
-            </span>
-          </div>
-        </motion.section>
-
-        {/* Share Form Button */}
-        <motion.button
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={copyFormLink}
-          className="w-full max-w-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white p-4 rounded-2xl shadow-xl hover:shadow-2xl transition-all mb-10 flex items-center justify-center gap-3 group"
-        >
-          <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center group-hover:rotate-12 transition-transform">
-            <Link className="w-5 h-5" />
-          </div>
-          <div className="text-left">
-            <div className="font-bold text-lg">Compartir Formulario de Cliente</div>
-            <div className="text-xs text-white/80">Copiar enlace para enviar a clientes</div>
-          </div>
-        </motion.button>
-
-        {/* Compact Action Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-3 w-full">
-          {filteredItems.map((item, index) => (
-            <motion.button
-              key={item.title}
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: index * 0.03 }}
-              whileHover={{ y: -5, scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => {
-                if (item.title === 'Configuración') {
-                  router.push('/configuracion');
-                } else if (item.title === 'Solicitar servicio') {
-                  router.push('/solicitar-servicio');
-                } else if (item.title === 'Servicios Abiertos') {
-                  router.push('/servicios-abiertos');
-                } else if (item.title === 'Buscar servicio cerrado') {
-                  router.push('/servicios-cerrados');
-                } else if (item.title === 'Aprobaciones') {
-                  router.push('/aprobaciones');
-                } else if (item.title === 'Mi agenda') {
-                  router.push('/mi-agenda');
-                } else if (item.title === 'Historial de servicios') {
-                  router.push('/historial-servicios');
-                } else if (item.title === 'Ayuda') {
-                  router.push('/ayuda');
-                } else if (item.title === 'Exhibiciones') {
-                  router.push('/exhibiciones');
-                }
-              }}
-              className="group flex flex-col items-center p-3 bg-white border border-white rounded-3xl shadow-lg shadow-slate-200/30 hover:shadow-2xl hover:shadow-brand/20 transition-all aspect-[5/6] relative overflow-hidden"
-            >
-              {/* Decorative Corner Circle */}
-              <div className="absolute top-[-20px] right-[-20px] w-16 h-16 bg-slate-50 rounded-full group-hover:bg-brand/5 transition-colors" />
-
-              <div className={`mt-2 mb-3 p-3 rounded-2xl ${item.color} text-white shadow-lg transition-transform group-hover:rotate-6`}>
-                <item.icon className="w-6 h-6" strokeWidth={2.5} />
-              </div>
-
-              <span className="text-[10px] font-extrabold text-slate-600 text-center uppercase tracking-tight leading-tight px-1 group-hover:text-brand transition-colors relative z-10 h-8 flex items-center">
-                {item.title}
+      <main className="inicio-cuerpo">
+        <div className="inicio-escena">
+          <CasitaGrande className="inicio-casita" escala={.67} centro={.58} />
+          <motion.section
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}
+            className="inicio-hola"
+          >
+            <h1>{isCliente ? '¡Bienvenido Cliente Firplak!' : '¡Bienvenido!'}</h1>
+            <div className="inicio-perfil">
+              <span className="relative shrink-0">
+                <img
+                  src={userPhoto || defaultPhoto}
+                  alt={fullName}
+                  className="w-12 h-12 rounded-full object-cover"
+                  onError={(e: any) => { e.target.src = defaultPhoto; }}
+                />
+                <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[var(--e-progreso)] ring-2 ring-[var(--lienzo)]" />
               </span>
+              <span className="min-w-0 text-left">
+                <span className="block text-base font-medium truncate">{fullName}</span>
+                <span className="block text-sm text-[var(--c-apagado)] truncate">{user.email}</span>
+                <span className="inicio-rol">{userRole.replace(/_/g, ' ').toLowerCase()}</span>
+              </span>
+            </div>
+
+            {/* El enlace del formulario no aplica para clientes */}
+            {!isCliente && (
+              <button onClick={copyFormLink} className="boton" title="Copiar enlace para enviar a clientes">
+                <Link aria-hidden /> Copiar enlace del formulario de cliente
+              </button>
+            )}
+          </motion.section>
+        </div>
+
+        <nav className="inicio-modulos" aria-label="Módulos" onPointerMove={acercaIconos} onPointerLeave={sueltaIconos}>
+          {modulos.map((modulo, index) => (
+            <motion.button
+              key={modulo.titulo}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.25 + index * 0.025, duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}
+              onClick={() => router.push(rutaDe(modulo, isCliente))}
+              className="modulo rounded-2xl"
+            >
+              <span className="modulo-icono" aria-hidden="true">
+                <modulo.icono strokeWidth={1.5} />
+              </span>
+              <span>{nombreDe(modulo, isCliente)}</span>
             </motion.button>
           ))}
-        </div>
-      </main >
+        </nav>
+
+        <footer className="inicio-pie">FIRPLAK S.A. &copy; 2026</footer>
+      </main>
 
       {/* Toast Notification */}
       <AnimatePresence>
@@ -301,19 +238,14 @@ export default function Home() {
             initial={{ opacity: 0, y: 50 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 50 }}
-            className="fixed bottom-8 right-8 bg-emerald-500 text-white px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 z-50"
+            role="status"
+            className="fixed bottom-8 right-8 z-50 flex items-center gap-2.5 px-5 py-3.5 rounded-full bg-brand text-white text-[15px] font-medium shadow-[0_0_40px_-8px_var(--luz)]"
           >
-            <CheckCircle2 className="w-5 h-5" />
-            <span className="font-semibold">¡Enlace copiado al portapapeles!</span>
+            <CheckCircle2 className="w-[18px] h-[18px]" />
+            <span>¡Enlace copiado al portapapeles!</span>
           </motion.div>
         )}
       </AnimatePresence>
-
-      <footer className="mt-auto py-4 text-center">
-        <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.3em]">
-          FIRPLAK S.A. &copy; 2026
-        </p>
-      </footer>
-    </div >
+    </div>
   );
 }

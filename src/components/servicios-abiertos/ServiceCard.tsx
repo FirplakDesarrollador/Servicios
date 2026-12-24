@@ -1,218 +1,237 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import {
-    Calendar,
-    User,
-    MapPin,
-    ChevronRight,
-    Tag,
-    Clock,
-    CheckCircle2,
-    AlertCircle,
-    Package,
-    Settings,
-    Lock,
-    Unlock,
-    Copy,
-    Eye,
-    Trash2,
-    Phone,
-    CreditCard,
-    Map,
-    Briefcase,
-    Headset
-} from 'lucide-react';
+import { Briefcase, Calendar, CheckCircle2, Eye, Headset, MapPin, Share2, Trash2, User } from 'lucide-react';
+import { parseLocalTimestamp } from '@/lib/dateUtils';
+
+const COLOR_ESTADO: Record<string, string> = {
+    'agendado': 'var(--e-agendado)',
+    'sin agendar': 'var(--e-sin)',
+    'terminado': 'var(--e-terminado)',
+    'con pendientes': 'var(--e-pendientes)',
+    'cancelado': 'var(--e-cancelado)',
+    'preagendado': 'var(--e-pre)',
+    'en progreso': 'var(--e-progreso)',
+};
+
+/** "garantia_con_repuesto_kit" → "Garantía con repuesto kit" */
+const enFrase = (codigo: string) => {
+    const s = codigo.replace(/_/g, ' ').trim().replace(/garantia/gi, 'garantía').replace(/instalacion/gi, 'instalación').replace(/capacitacion/gi, 'capacitación').replace(/visita tecnica/gi, 'visita técnica').toLowerCase();
+    return s.charAt(0).toUpperCase() + s.slice(1);
+};
 
 interface ServiceCardProps {
     service: any;
     onClick: (service: any) => void;
     onDelete?: (service: any) => void;
     onAssignMac?: (service: any) => void;
+    onCerrarService?: (service: any) => void;
+    onDownloadPdf?: (service: any) => void;
     currentUserRole?: string;
 }
 
-export default function ServiceCard({ service, onClick, onDelete, onAssignMac, currentUserRole }: ServiceCardProps) {
+export default function ServiceCard({ service, onClick, onDelete, onAssignMac, onCerrarService, onDownloadPdf, currentUserRole }: ServiceCardProps) {
     // Normalization helper
     const getVal = (snake: string, camel: string) => service[snake] || service[camel];
 
     const estadoAgendamiento = getVal('estado_agendamiento', 'estadoAgendamiento');
-    const tipoDeServicio = getVal('tipo_de_servicio', 'tipoDeServicio');
-    const consecutivo = getVal('consecutivo', 'consecutivo');
-    const createdAt = getVal('created_at', 'createdAt');
-    const asesorMacNombre = getVal('asesor_mac_nombre', 'asesorMacNombre');
-    const numeroDePedido = getVal('numero_de_pedido', 'numeroDePedido');
-    const canalDeVenta = getVal('canal_de_venta', 'canalDeVenta');
-    const asesorNombre = getVal('asesor_nombre', 'asesorNombre');
-    const tecnicoNombre = getVal('tecnico_nombre', 'tecnicoNombre');
+    const tipoDeServicio     = getVal('tipo_de_servicio', 'tipoDeServicio');
+    const consecutivo        = getVal('consecutivo', 'consecutivo');
+    const createdAt          = getVal('created_at', 'createdAt');
+    const asesorMacNombre    = getVal('asesor_mac_nombre', 'asesorMacNombre');
+    const numeroDePedido     = getVal('numero_de_pedido', 'numeroDePedido');
+    const asesorNombre       = getVal('asesor_nombre', 'asesorNombre');
+    const tecnicoNombre      = getVal('tecnico_nombre', 'tecnicoNombre');
 
-    const ubicacionNombre = getVal('ubicacion_nombre', 'ubicacionNombre');
-    const ubicacionCiudad = getVal('ubicacion_ciudad', 'ubicacionCiudad');
-    const ubicacionDepto = getVal('ubicacion_departamento', 'ubicacionDepartamento');
-    const ubicacionDireccion = getVal('ubicacion_direccion', 'ubicacionDireccion');
+    const ubicacionNombre  = getVal('ubicacion_nombre', 'ubicacionNombre');
+    const ubicacionCiudad  = getVal('ubicacion_ciudad', 'ubicacionCiudad');
 
     const consumidorContacto = getVal('consumidor_contacto', 'consumidorContacto');
     const consumidorTelefono = getVal('consumidor_telefono', 'consumidorTelefono');
-    const consumidorCiudad = getVal('consumidor_ciudad', 'consumidorCiudad');
-    const consumidorDepto = getVal('consumidor_departamento', 'consumidorDepartamento');
     const consumidorDireccion = getVal('consumidor_direccion', 'consumidorDireccion');
+    const consumidorCiudad    = getVal('consumidor_ciudad', 'consumidorCiudad');
+    const consumidorDetalleDir = getVal('consumidor_descripcion_direccion', 'consumidorDescripcionDireccion');
 
-    const getStatusColor = (status: string) => {
-        switch (status?.toLowerCase()) {
-            case 'agendado': return '#53B2EA';
-            case 'sin agendar': return '#94A3B8';
-            case 'terminado': return '#10B981';
-            case 'con pendientes': return '#F59E0B';
-            case 'cancelado': return '#EF4444';
-            case 'preagendado': return '#3C26F3';
-            case 'en progreso': return '#5B693B';
-            default: return '#94A3B8';
-        }
-    };
+    const displayCiudad = consumidorCiudad || ubicacionCiudad;
+
+    // Cada estado tiene su color de luz (--e-* en globals.css)
+    const estadoLegible = estadoAgendamiento || 'Sin agendar';
+    const colorEstado = COLOR_ESTADO[estadoLegible.toLowerCase()] || COLOR_ESTADO['sin agendar'];
+    const sinAgendar = colorEstado === COLOR_ESTADO['sin agendar'];
+    const tipoLegible = tipoDeServicio ? enFrase(String(tipoDeServicio)) : '';
+    const puedeEliminar = !!onDelete && currentUserRole !== 'comercial';
 
     const copyToClipboard = (text: string) => {
-        if (!text) return;
-        navigator.clipboard.writeText(text);
+        navigator.clipboard.writeText(text).catch(() => {});
     };
 
-    const isConstructor = canalDeVenta === 'canal_constructor';
-    const displayCiudad = (consumidorCiudad && !isConstructor) ? consumidorCiudad : ubicacionCiudad;
-    const displayDepto = (consumidorDepto && !isConstructor) ? consumidorDepto : ubicacionDepto;
-    const displayDireccion = (consumidorDireccion && !isConstructor) ? consumidorDireccion : ubicacionDireccion;
+    const copyPublicLink = () => {
+        const url = `${window.location.origin}/consultar-estado/${consecutivo}`;
+        copyToClipboard(url);
+    };
 
-    const statusColor = getStatusColor(estadoAgendamiento);
+    // Additional fields from the screenshot/DB
+    const ubicacionContacto    = getVal('ubicacion_contacto', 'ubicacionContacto');
+    const consumidorDepartamento = getVal('consumidor_departamento', 'consumidorDepartamento');
+    const consumidorCedula      = getVal('consumidor_cedula', 'consumidorCedula');
+    const tecnicoCedula         = getVal('tecnico_cedula', 'tecnicoCedula');
+
+    const citaTexto = service.visita_fecha_hora_inicio
+        ? parseLocalTimestamp(service.visita_fecha_hora_inicio)?.toLocaleString('es-CO', { day: '2-digit', month: 'long', hour: '2-digit', minute: '2-digit' })
+        : 'Pendiente por agendar';
 
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 5 }}
+        <motion.article
+            layout="position"
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white rounded-lg p-3 shadow-sm border border-[#D3D3D3] hover:border-brand/30 transition-all flex flex-col gap-3 group/card overflow-hidden"
+            transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
+            data-servicio={service.id}
+            className="servicio tarjeta-luz"
+            style={{ '--e': colorEstado } as React.CSSProperties}
         >
-            {/* Top Row: Lock, Consecutivo, Fecha, MAC, Actions */}
-            <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                    <div className="flex items-center">
-                        {service.estado ? (
-                            <Unlock className="w-3.5 h-3.5 text-emerald-500" />
-                        ) : (
-                            <Lock className="w-3.5 h-3.5 text-rose-500" />
-                        )}
+            {/* Celular: solo lo esencial y las acciones; el resto está en el detalle */}
+            <div className="md:hidden flex flex-col gap-3 p-4">
+                <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                        <p className="servicio-os">{consecutivo || 'SC-0000'}</p>
+                        <p className="text-sm text-[var(--c-apagado)]">{tipoLegible || 'Sin tipo de servicio'}</p>
                     </div>
+                    <span className={`estado-luz shrink-0 pt-1 text-sm font-medium ${sinAgendar ? 'vacio' : ''}`}>{estadoLegible}</span>
+                </div>
+
+                <dl className="flex flex-col gap-2 text-sm">
+                    <DatoMovil icono={User} nombre="Cliente" valor={consumidorContacto || ubicacionNombre} />
+                    <DatoMovil icono={MapPin} nombre="Ciudad" valor={displayCiudad} />
+                    <DatoMovil icono={Calendar} nombre="Cita" valor={citaTexto} />
+                    <DatoMovil icono={Briefcase} nombre="Técnico" valor={tecnicoNombre || 'Sin asignar'} />
+                </dl>
+
+                {(onAssignMac || asesorMacNombre) && (
+                    <button
+                        type="button"
+                        onClick={() => onAssignMac?.(service)}
+                        disabled={!onAssignMac}
+                        className={`servicio-mac rounded-full ${asesorMacNombre ? '' : 'vacio'}`}
+                    >
+                        <Headset aria-hidden />
+                        <span>{asesorMacNombre ? `MAC: ${asesorMacNombre}` : 'Asignar asesor MAC'}</span>
+                    </button>
+                )}
+
+                <div className="flex items-center gap-2 pt-1">
+                    <button type="button" onClick={() => onClick(service)} className="boton flex-1">
+                        <Eye aria-hidden /> Ver detalle
+                    </button>
+                    <button type="button" onClick={copyPublicLink} aria-label="Copiar enlace para el cliente" className="boton-icono rounded-full">
+                        <Share2 aria-hidden />
+                    </button>
+                    {onCerrarService && (
+                        <button type="button" onClick={() => onCerrarService(service)} aria-label="Cerrar servicio" className="boton-icono rounded-full">
+                            <CheckCircle2 aria-hidden />
+                        </button>
+                    )}
+                    {puedeEliminar && (
+                        <button type="button" onClick={() => onDelete(service)} aria-label="Eliminar servicio" className="boton-icono rounded-full">
+                            <Trash2 aria-hidden />
+                        </button>
+                    )}
+                </div>
+            </div>
+
+            {/* Tableta y computador */}
+            <div className="hidden md:block">
+                <div className="servicio-fila">
+                    <span className="servicio-id">
+                        <span className="servicio-os">{consecutivo || 'SC-0000'}</span>
+                        <span className={`estado-luz ${sinAgendar ? 'vacio' : ''}`}>{estadoLegible}</span>
+                    </span>
 
                     <button
-                        onClick={() => copyToClipboard(consecutivo)}
-                        style={{ backgroundColor: statusColor }}
-                        className="px-3 py-1.5 rounded-md text-[13px] font-medium text-white flex items-center gap-2 active:scale-95 transition-all shadow-sm"
+                        type="button"
+                        onClick={() => onAssignMac?.(service)}
+                        disabled={!onAssignMac}
+                        className={`servicio-mac rounded-full ${asesorMacNombre ? '' : 'vacio'}`}
+                        title={onAssignMac ? 'Asignar Asesor MAC' : ''}
                     >
-                        {consecutivo || 'SC-0000'}
+                        <Headset aria-hidden />
+                        <span>{asesorMacNombre || 'Sin MAC'}</span>
                     </button>
 
-                    <div className="flex flex-col gap-1">
-                        <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: statusColor }} />
-                            <span className="text-[11px] font-black uppercase tracking-widest" style={{ color: statusColor }}>
-                                {estadoAgendamiento}
-                            </span>
-                        </div>
-                        <div className="flex flex-col">
-                            <span className="text-[9px] font-bold text-slate-400 uppercase leading-none mb-0.5">Solicitud</span>
-                            <span className="text-[11px] font-medium text-slate-500 italic leading-none">
-                                {createdAt ? new Date(createdAt).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }) : 'N/A'}
-                            </span>
-                        </div>
+                    <span className="text-sm text-[var(--c-apagado)] whitespace-nowrap">
+                        Creado {createdAt ? new Date(createdAt).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }) : '---'}
+                    </span>
+
+                    <div className="servicio-acciones">
+                        <button type="button" onClick={copyPublicLink} className="boton-icono rounded-full" title="Copiar Link" aria-label="Copiar Link">
+                            <Share2 />
+                        </button>
+                        {puedeEliminar && (
+                            <button type="button" onClick={() => onDelete(service)} className="boton-icono rounded-full" title="Eliminar servicio" aria-label="Eliminar servicio">
+                                <Trash2 />
+                            </button>
+                        )}
+                        {onCerrarService && (
+                            <button type="button" onClick={() => onCerrarService(service)} className="boton-icono rounded-full" title="Cerrar Servicio" aria-label="Cerrar Servicio">
+                                <CheckCircle2 />
+                            </button>
+                        )}
+                        <button type="button" onClick={() => onClick(service)} className="boton-icono principal rounded-full" title="Ver detalles" aria-label="Ver detalles">
+                            <Eye />
+                        </button>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-6">
-                    <div className="hidden lg:flex items-center gap-2">
-                        <span className="text-[12px] text-slate-600">
-                            {asesorMacNombre || 'sin asignar'}
-                        </span>
-                        {(service.estado === true) && (currentUserRole === 'desarrollador' || currentUserRole === 'mac') && (
-                            <Headset
-                                className={`w-5 h-5 cursor-pointer transition-colors ${asesorMacNombre ? 'text-emerald-500' : 'text-slate-300'}`}
-                            />
-                        )}
-                    </div>
-
-                    <div className="flex items-center gap-4">
-                        {onDelete && (currentUserRole === 'desarrollador' || service.creado_por_email === 'mayerly.marin@firplak.com' || service.creado_por_email === 'isabel.jaramillo@firplak.com') && (
-                            <Trash2
-                                onClick={() => onDelete(service)}
-                                className="w-5 h-5 text-rose-400 cursor-pointer hover:text-rose-600 transition-colors"
-                            />
-                        )}
-                        <Eye
-                            onClick={() => onClick(service)}
-                            className="w-5 h-5 text-brand cursor-pointer hover:text-brand-light transition-colors"
-                        />
-                    </div>
+                <div className="servicio-bloques">
+                    <Bloque titulo="Información del Servicio" valor={tipoLegible}>
+                        <Dato nombre="Número de pedido" valor={numeroDePedido} />
+                        <Dato nombre="Canal / Distribuidor" valor={ubicacionNombre} />
+                        <Dato nombre="Contacto Canal" valor={ubicacionContacto} />
+                    </Bloque>
+                    <Bloque titulo="Datos del Cliente" valor={consumidorContacto}>
+                        <Dato nombre="Cédula cliente" valor={consumidorCedula} />
+                        <Dato nombre="Teléfono" valor={consumidorTelefono} />
+                    </Bloque>
+                    <Bloque titulo="Ubicación de Visita" valor={displayCiudad}>
+                        <Dato nombre="Departamento" valor={consumidorDepartamento} />
+                        <Dato nombre="Dirección exacta" valor={consumidorDireccion} detalle={consumidorDetalleDir} />
+                        <Dato nombre="Asesor comercial" valor={asesorNombre} />
+                    </Bloque>
+                    <Bloque titulo="Fecha y Hora de Cita" valor={citaTexto} tenue={!service.visita_fecha_hora_inicio}>
+                        <Dato nombre="Técnico asignado" valor={tecnicoNombre} />
+                        <Dato nombre="Cédula técnico" valor={tecnicoCedula} />
+                    </Bloque>
                 </div>
             </div>
-
-            {/* Bottom Grid: All the details in multiple rows/columns for density */}
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 gap-y-3 gap-x-4 border-t border-slate-50 pt-3">
-                <DetailItem label="Tipo de servicio" value={tipoDeServicio} />
-                <DetailItem label="Asesor comercial" value={asesorNombre} />
-
-                <div className="flex flex-col">
-                    <span className="text-[12px] font-medium text-slate-800 leading-none mb-1">{canalDeVenta || 'Canal'}</span>
-                    <span className="text-[11px] font-light text-slate-400 truncate">{ubicacionNombre || '---'}</span>
-                </div>
-
-                <DetailItem
-                    label={canalDeVenta === 'canal_constructor' ? 'Contacto Obra' : 'Contacto Canal'}
-                    value={getVal('ubicacion_contacto', 'ubicacionContacto')}
-                />
-
-                <DetailItem
-                    label={canalDeVenta === 'canal_constructor' ? 'Departamento obra' : (consumidorDepto ? 'Departamento cliente final' : 'Departamento canal')}
-                    value={displayDepto}
-                />
-
-                <DetailItem
-                    label={canalDeVenta === 'canal_constructor' ? 'Ciudad obra' : (consumidorCiudad ? 'Ciudad cliente final' : 'Ciudad canal')}
-                    value={displayCiudad}
-                />
-
-                <DetailItem
-                    label={canalDeVenta === 'canal_constructor' ? 'Direccion obra' : (consumidorDireccion ? 'Direccion cliente final' : 'Direccion canal')}
-                    value={displayDireccion}
-                />
-
-                <DetailItem label="Cédula cliente final" value={getVal('consumidor_cedula', 'consumidorCedula')} />
-                <DetailItem label="Cliente final" value={consumidorContacto} />
-                <DetailItem label="Telefono cliente final" value={consumidorTelefono} />
-
-                <DetailItem label="Tecnico asignado" value={tecnicoNombre} />
-                <DetailItem label="Cédula técnico" value={getVal('tecnico_cedula', 'tecnicoCedula')} />
-
-                <div className="flex flex-col min-w-0">
-                    <span className="text-[11px] font-medium text-slate-800 leading-none mb-1">Estado</span>
-                    <div className="flex items-center gap-1.5">
-                        <div className="w-2 h-2 rounded-full" style={{ backgroundColor: statusColor }} />
-                        <span className="text-[11px] font-light text-slate-400 truncate">
-                            {estadoAgendamiento}
-                        </span>
-                    </div>
-                </div>
-                <DetailItem
-                    label="Fecha programada"
-                    value={service.visitaFechaHoraInicio ? new Date(service.visitaFechaHoraInicio).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Null'}
-                />
-                <DetailItem label="Numero de pedido" value={numeroDePedido} />
-            </div>
-        </motion.div>
+        </motion.article>
     );
 }
 
-function DetailItem({ label, value, className = "" }: { label: string, value: string | null | undefined, className?: string }) {
+function DatoMovil({ icono: Icono, nombre, valor }: { icono: React.ElementType, nombre: string, valor?: string | null }) {
     return (
-        <div className={`flex flex-col min-w-0 ${className}`}>
-            <span className="text-[11px] font-medium text-slate-800 leading-none mb-1">{label}</span>
-            <span className="text-[11px] font-light text-slate-400 truncate">
-                {value || 'Null'}
-            </span>
+        <div className="flex items-start gap-2">
+            <Icono className="w-4 h-4 mt-0.5 shrink-0 text-[var(--c-apagado)]" aria-hidden />
+            <dt className="w-16 shrink-0 text-[var(--c-apagado)]">{nombre}</dt>
+            <dd className="min-w-0 font-medium break-words">{valor || 'Sin dato'}</dd>
+        </div>
+    );
+}
+
+function Bloque({ titulo, valor, tenue, children }: { titulo: string, valor?: string | null, tenue?: boolean, children: React.ReactNode }) {
+    return (
+        <section>
+            <h3>{titulo}</h3>
+            <strong className={tenue || !valor ? 'tenue' : ''}>{valor || '---'}</strong>
+            <dl>{children}</dl>
+        </section>
+    );
+}
+
+function Dato({ nombre, valor, detalle }: { nombre: string, valor?: string | null, detalle?: string | null }) {
+    return (
+        <div>
+            <dt>{nombre}</dt>
+            <dd>{valor || '---'}{detalle && <small>{detalle}</small>}</dd>
         </div>
     );
 }
