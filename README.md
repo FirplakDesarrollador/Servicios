@@ -193,6 +193,13 @@ API_SAP_URL=https://api.firplak.com/sap
 API_SAP_KEY=tu_api_key
 
 # -----------------------------------------------------------------------------
+# REPORTING API (crons sync-ventas y sync-productos). La misma de Indicadores Firplak
+# Solo servidor, sin prefijo NEXT_PUBLIC_
+# -----------------------------------------------------------------------------
+REPORTING_API_URL=https://reportes.example.test
+REPORTING_API_TOKEN=tu_token
+
+# -----------------------------------------------------------------------------
 # MICROSOFT 365 (hoja Ofertas: lee los Enviados de cotizaciones@ desde el navegador)
 # App registrada en Azure como "Aplicación de página única" con redirección
 # https://<dominio>/auth/microsoft y permiso delegado Mail.Read. No lleva secreto.
