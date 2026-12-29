@@ -1,6 +1,6 @@
 import {
     Wrench, FolderOpen, SearchCheck, BadgeCheck, CalendarCheck, History, LifeBuoy, Store, Database,
-    Warehouse, UserCog, ChartLine, SlidersHorizontal, Inbox, FilePen, Gauge, ScanSearch, type LucideIcon,
+    Warehouse, UserCog, ChartLine, SlidersHorizontal, Inbox, FilePen, Gauge, ScanSearch, PackageSearch, type LucideIcon,
 } from 'lucide-react';
 
 /**
@@ -31,6 +31,7 @@ export const MODULOS: Modulo[] = [
     { titulo: 'Base de datos', corto: 'Datos', icono: Database, ruta: '/base-de-datos' },
     { titulo: 'Inventario Almacenes', corto: 'Inventario', icono: Warehouse, ruta: '/inventario' },
     { titulo: 'Agenda Tecnicos', corto: 'Técnicos', icono: UserCog, ruta: '/agenda-tecnicos' },
+    { titulo: 'Inventario Técnicos', corto: 'Inv. Téc.', icono: PackageSearch, ruta: '/inventario-tecnicos' },
     { titulo: 'Solicitudes Clientes', corto: 'Clientes', icono: Inbox, ruta: '/solicitudes-clientes' },
     { titulo: 'BI', corto: 'BI', icono: ChartLine, ruta: '/bi' },
     { titulo: 'Indicadores MAC', corto: 'Indicadores', icono: Gauge, ruta: '/indicadores-mac' },

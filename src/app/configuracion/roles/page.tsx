@@ -21,6 +21,7 @@ const ALL_MODULES = [
     'Base de datos',
     'Inventario Almacenes',
     'Agenda Tecnicos',
+    'Inventario Técnicos',
     'BI',
     'Indicadores MAC',
     'Registro Solicitudes',
