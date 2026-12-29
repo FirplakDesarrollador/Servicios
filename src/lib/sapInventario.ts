@@ -523,3 +523,25 @@ export async function obtenerArticulosBodega(bodega: string): Promise<ArticuloBo
   // Primero lo que hay en existencia
   return filas.sort((a, b) => Number(b.enStock > 0) - Number(a.enStock > 0) || a.codigo.localeCompare(b.codigo));
 }
+
+/** Existencia (OnHand) de un artículo en una bodega. Solo lectura. Devuelve null si el artículo no existe. */
+export async function obtenerStockArticuloBodega(
+  codigo: string,
+  bodega: string,
+): Promise<{ codigo: string; nombre: string; unidad: string | null; enStock: number } | null> {
+  let raw: { ItemCode?: string; ItemName?: string; InventoryUOM?: unknown; ItemWarehouseInfoCollection?: Array<{ WarehouseCode?: unknown; InStock?: unknown }> };
+  try {
+    raw = await sapGet(`Items(${odata(codigo)})?$select=ItemCode,ItemName,InventoryUOM,ItemWarehouseInfoCollection`);
+  } catch (err) {
+    if (err instanceof SapRequestError && err.status === 404) return null;
+    throw err;
+  }
+  if (!raw?.ItemCode) return null;
+  const almacen = (raw.ItemWarehouseInfoCollection || []).find((a) => String(a.WarehouseCode) === bodega);
+  return {
+    codigo: raw.ItemCode,
+    nombre: raw.ItemName || '',
+    unidad: texto(raw.InventoryUOM),
+    enStock: almacen ? numero(almacen.InStock) : 0,
+  };
+}
