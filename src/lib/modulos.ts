@@ -2,7 +2,7 @@ import {
     Wrench, FolderOpen, SearchCheck, BadgeCheck, CalendarCheck, History, LifeBuoy, Store, Database,
     Warehouse, UserCog, ChartLine, SlidersHorizontal, Inbox, FilePen, Gauge, ScanSearch, PackageSearch, type LucideIcon,
 } from 'lucide-react';
-import { MODULO_INVENTARIO_TECNICOS, esDesarrollador } from '@/lib/inventarioTecnicos';
+import { MODULO_INVENTARIO_TECNICOS, rolPuedeVerInventarioTecnicos } from '@/lib/inventarioTecnicos';
 
 /**
  * Módulos de la app: única lista para el inicio y para el menú inferior del celular.
@@ -45,11 +45,11 @@ const MODULOS_CLIENTE = ['Solicitar servicio', 'Servicios Abiertos', 'Buscar ser
 
 /**
  * Módulos que puede ver el usuario. En el portal de clientes son siempre los mismos tres.
- * "Inventario Técnicos" no depende de acceso_a_modulos: por ahora solo lo ve el rol desarrollador.
+ * "Inventario Técnicos" no depende de acceso_a_modulos: lo ven los roles desarrollador y mac.
  */
 export function modulosVisibles(permisos: string[], esCliente: boolean, rol: string | null | undefined = ''): Modulo[] {
     return MODULOS.filter(m => m.titulo === MODULO_INVENTARIO_TECNICOS
-        ? !esCliente && esDesarrollador(rol)
+        ? !esCliente && rolPuedeVerInventarioTecnicos(rol)
         : (esCliente ? MODULOS_CLIENTE : permisos).includes(m.titulo));
 }
 
