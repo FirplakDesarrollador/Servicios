@@ -59,7 +59,7 @@ export default function NavMovil() {
         return () => document.documentElement.removeAttribute('data-nav-movil');
     }, [visible]);
 
-    const visibles = useMemo(() => modulosVisibles(permisos, esCliente), [permisos, esCliente]);
+    const visibles = useMemo(() => modulosVisibles(permisos, esCliente, rol), [permisos, esCliente, rol]);
     const principales = useMemo(() => modulosPrincipales(visibles, rol), [visibles, rol]);
 
     if (!visible) return null;

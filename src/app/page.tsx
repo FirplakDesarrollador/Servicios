@@ -156,7 +156,7 @@ export default function Home() {
 
   const isCliente = portalType === 'cliente';
 
-  const modulos = modulosVisibles(permissions, isCliente);
+  const modulos = modulosVisibles(permissions, isCliente, profile?.rol);
 
   return (
     <div className="inicio">

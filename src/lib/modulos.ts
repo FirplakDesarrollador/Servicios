@@ -1,7 +1,8 @@
 import {
     Wrench, FolderOpen, SearchCheck, BadgeCheck, CalendarCheck, History, LifeBuoy, Store, Database,
-    Warehouse, UserCog, ChartLine, SlidersHorizontal, Inbox, FilePen, Gauge, ScanSearch, type LucideIcon,
+    Warehouse, UserCog, ChartLine, SlidersHorizontal, Inbox, FilePen, Gauge, ScanSearch, PackageSearch, type LucideIcon,
 } from 'lucide-react';
+import { MODULO_INVENTARIO_TECNICOS, esDesarrollador } from '@/lib/inventarioTecnicos';
 
 /**
  * Módulos de la app: única lista para el inicio y para el menú inferior del celular.
@@ -31,6 +32,7 @@ export const MODULOS: Modulo[] = [
     { titulo: 'Base de datos', corto: 'Datos', icono: Database, ruta: '/base-de-datos' },
     { titulo: 'Inventario Almacenes', corto: 'Inventario', icono: Warehouse, ruta: '/inventario' },
     { titulo: 'Agenda Tecnicos', corto: 'Técnicos', icono: UserCog, ruta: '/agenda-tecnicos' },
+    { titulo: 'Inventario Técnicos', corto: 'Inv. Téc.', icono: PackageSearch, ruta: '/inventario-tecnicos' },
     { titulo: 'Solicitudes Clientes', corto: 'Clientes', icono: Inbox, ruta: '/solicitudes-clientes' },
     { titulo: 'BI', corto: 'BI', icono: ChartLine, ruta: '/bi' },
     { titulo: 'Indicadores MAC', corto: 'Indicadores', icono: Gauge, ruta: '/indicadores-mac' },
@@ -41,9 +43,14 @@ export const MODULOS: Modulo[] = [
 
 const MODULOS_CLIENTE = ['Solicitar servicio', 'Servicios Abiertos', 'Buscar servicio cerrado'];
 
-/** Módulos que puede ver el usuario. En el portal de clientes son siempre los mismos tres. */
-export function modulosVisibles(permisos: string[], esCliente: boolean): Modulo[] {
-    return MODULOS.filter(m => (esCliente ? MODULOS_CLIENTE : permisos).includes(m.titulo));
+/**
+ * Módulos que puede ver el usuario. En el portal de clientes son siempre los mismos tres.
+ * "Inventario Técnicos" no depende de acceso_a_modulos: por ahora solo lo ve el rol desarrollador.
+ */
+export function modulosVisibles(permisos: string[], esCliente: boolean, rol: string | null | undefined = ''): Modulo[] {
+    return MODULOS.filter(m => m.titulo === MODULO_INVENTARIO_TECNICOS
+        ? !esCliente && esDesarrollador(rol)
+        : (esCliente ? MODULOS_CLIENTE : permisos).includes(m.titulo));
 }
 
 export const rutaDe = (m: Modulo, esCliente: boolean) => (esCliente && m.rutaCliente) || m.ruta;
