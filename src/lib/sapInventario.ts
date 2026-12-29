@@ -472,3 +472,51 @@ export async function obtenerArticulo(codigo: string): Promise<ArticuloDetalle |
     propiedades,
   };
 }
+
+// ── Artículos de una bodega ────────────────────────────────────────────
+export interface ArticuloBodega {
+  codigo: string;
+  nombre: string;
+  unidad: string | null;
+  enStock: number;
+  comprometido: number;
+  pedido: number;
+  disponible: number;
+}
+
+/** Artículos de una bodega con existencias, comprometido o pedido. Los que están todo en cero no se traen. */
+export async function obtenerArticulosBodega(bodega: string): Promise<ArticuloBodega[]> {
+  const W = 'Items/ItemWarehouseInfoCollection';
+  const primera =
+    `$crossjoin(Items,${W})` +
+    `?$expand=Items($select=ItemCode,ItemName,InventoryUOM),${W}($select=WarehouseCode,InStock,Committed,Ordered)` +
+    `&$filter=Items/ItemCode eq ${W}/ItemCode and ${W}/WarehouseCode eq ${odata(bodega)}` +
+    ` and (${W}/InStock ne 0 or ${W}/Committed ne 0 or ${W}/Ordered ne 0)`;
+
+  const filas: ArticuloBodega[] = [];
+  let ruta: string | null = encodeURI(primera).replace(/'/g, '%27');
+  while (ruta) {
+    const datos: any = await sapGet(ruta, { maxPageSize: 5000, timeoutMs: 55000 });
+    for (const fila of datos.value || []) {
+      const item = fila.Items;
+      const stock = fila[W];
+      if (!item?.ItemCode || !stock) continue;
+      const enStock = numero(stock.InStock);
+      const comprometido = numero(stock.Committed);
+      const pedido = numero(stock.Ordered);
+      filas.push({
+        codigo: item.ItemCode,
+        nombre: item.ItemName || '',
+        unidad: texto(item.InventoryUOM),
+        enStock,
+        comprometido,
+        pedido,
+        disponible: enStock - comprometido + pedido,
+      });
+    }
+    const siguiente: string | undefined = datos['odata.nextLink'] || datos['@odata.nextLink'];
+    ruta = siguiente ? siguiente.replace(/^.*\/b1s\/v[12]\//, '') : null;
+  }
+  // Primero lo que hay en existencia
+  return filas.sort((a, b) => Number(b.enStock > 0) - Number(a.enStock > 0) || a.codigo.localeCompare(b.codigo));
+}
