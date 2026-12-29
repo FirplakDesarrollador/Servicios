@@ -256,7 +256,7 @@ export default function InventarioTecnicosPage() {
                 <Encabezado titulo="Inventario Técnicos" volver={() => router.push('/')} interior="max-w-6xl mx-auto px-4" />
                 <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-16 flex flex-col items-center gap-3 text-center">
                     <ShieldAlert className="w-10 h-10 text-slate-400" aria-hidden />
-                    <p className="text-slate-700 font-medium">Este módulo por ahora solo está disponible para el desarrollador.</p>
+                    <p className="text-slate-700 font-medium">No tienes permiso para ver este módulo.</p>
                     <button type="button" onClick={() => router.push('/')} className="boton-2">Volver al inicio</button>
                 </main>
             </div>
