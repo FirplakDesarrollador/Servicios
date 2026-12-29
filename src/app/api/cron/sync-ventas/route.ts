@@ -1,68 +1,43 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { fetchApiSap } from '@/lib/apiSap';
+import { fetchVentasDetalle } from '@/lib/reportingApi';
+import { filasVenta, grupoConocido } from '@/lib/ventasSap';
+
+// Origen: Reporting API /api/v1/ventas-detalle (tabla Informe_ventas, que se carga desde SAP cada 15 minutos).
+// ?dry=1 lee y compara contra lo cargado, sin escribir.
 
 const BATCH_SIZE = 500;
+// Primer día que guarda la tabla Ventas.
+const VENTAS_DESDE = '2026-01-01';
+// Si más de esta parte de las líneas trae un grupo de artículo sin regla, cambió la fuente: no se escribe.
+const MAX_SIN_REGLA = 0.05;
 
-// Descarga ~60MB e inserta ~46k filas: tarda ~75s.
 export const maxDuration = 300;
 
-function toNumber(v: any): number | null {
-  if (v === null || v === undefined || v === '') return null;
-  const n = Number(v);
-  return Number.isNaN(n) ? null : n;
+type TotalMes = { filas: number; valor: number };
+
+function sumarMes(meses: Record<string, TotalMes>, fecha: string | null, valor: number | null) {
+  const mes = String(fecha ?? '').slice(0, 7) || '(sin fecha)';
+  const total = (meses[mes] ??= { filas: 0, valor: 0 });
+  total.filas++;
+  total.valor += Number(valor ?? 0);
 }
 
-function toDate(v: any): string | null {
-  if (!v) return null;
-  return String(v).split('T')[0];
-}
-
-function mapRow(row: any) {
-  return {
-    tipo_documento: row['Tipo Documento'],
-    fecha_contabilizacion: toDate(row['Fecha contabilización']),
-    num_documento: toNumber(row['Num Documento']),
-    vendedor_senior: row['Vendedor Senior'],
-    vendedor_junior: row['Vendedor Junior'],
-    tipo_venta: row['Tipo Venta'],
-    zona: row['Zona'],
-    territorio: row['Territorio'],
-    grupo_cliente: row['Grupo de Cliente'],
-    subgrupo_cliente: row['Subgrupo de Cliente'],
-    cod_cliente: row['Cod Cliente'],
-    nombre_cliente: row['Nombre Cliente'],
-    codigo_punto_venta: row['Código Punto de Venta'],
-    descripcion_punto_venta: row['Descripción Punto de Venta'],
-    centro_costos: row['Centro de Costos'],
-    grupo_articulo: row['Grupo de Articulo'],
-    familia: row['Familia'],
-    codigo_articulo: row['Codigo Articulo'],
-    descripcion_articulo: row['Descripcion de Articulo'],
-    planta: row['Planta'],
-    componente_kit: row['Componente KIT'],
-    cantidad: toNumber(row['Cantidad']),
-    precio_venta: toNumber(row['Precio de venta']),
-    descuento_pct: toNumber(row['% Descuento']),
-    precio_tras_descuento: toNumber(row['Precio tras el descuento']),
-    valor_total: toNumber(row['Valor Total']),
-    costo: toNumber(row['Costo']),
-    costo_total: toNumber(row['Costo total']),
-    contribucion_bruta: toNumber(row['Contribucion Bruta']),
-    margen_bruta: toNumber(row['Margen Bruta']),
-    obra: row['Obra'],
-    ciudad: row['Ciudad'],
-    telefono: row['Teléfono'],
-    fecha_fin_novedad: toDate(row['Fecha Fin Novedad']),
-    segmento_cliente: row['Segmento del cliente'],
-    estrategia_cliente: row['Estrategia Cliente'],
-    tipo_cliente: row['Tipo Cliente'],
-    codigo_tipo_nc: row['Codigo del Tipo NC'],
-    tipos_nc: row['TiposNC'],
-    codigo_concepto_nc: row['Codigo Concepto Nc'],
-    conceptos_notas_credito: row['Conceptos Notas Crédito'],
-    comentarios: row['Comentarios'],
-  };
+async function mesesCargados() {
+  const meses: Record<string, TotalMes> = {};
+  let ultimoId = 0;
+  for (;;) {
+    const { data, error } = await getSupabaseAdmin()
+      .from('Ventas')
+      .select('id, fecha_contabilizacion, valor_total')
+      .gt('id', ultimoId)
+      .order('id', { ascending: true })
+      .limit(1000);
+    if (error) throw new Error(`Error leyendo Ventas: ${error.message}`);
+    if (!data?.length) return meses;
+    for (const r of data) sumarMes(meses, r.fecha_contabilizacion, r.valor_total);
+    ultimoId = data[data.length - 1].id;
+  }
 }
 
 export async function GET(request: Request) {
@@ -75,42 +50,84 @@ export async function GET(request: Request) {
   const startTime = Date.now();
 
   try {
-    const rows = await fetchApiSap('/ventasmac');
+    const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
+    const { filas: lineas, cargadoEn } = await fetchVentasDetalle(VENTAS_DESDE, hoy);
+
+    // Una respuesta vacía casi seguro es una falla de la fuente: no se toca la tabla.
+    if (lineas.length === 0) {
+      throw new Error('ventas-detalle devolvió 0 líneas; no se reemplaza la tabla Ventas');
+    }
+
+    const gruposSinRegla: Record<string, number> = {};
+    for (const l of lineas) {
+      if (grupoConocido(l.itemGroup)) continue;
+      const grupo = l.itemGroup ?? '(vacío)';
+      gruposSinRegla[grupo] = (gruposSinRegla[grupo] ?? 0) + 1;
+    }
+    const sinRegla = Object.values(gruposSinRegla).reduce((a, b) => a + b, 0);
+    const filas = lineas.flatMap(filasVenta);
 
     const { searchParams } = new URL(request.url);
     if (searchParams.get('dry') === '1') {
-      return NextResponse.json({ success: true, total: rows.length, sample: rows[0] ?? null });
+      const nuevo: Record<string, TotalMes> = {};
+      for (const f of filas) sumarMes(nuevo, f.fecha_contabilizacion, f.valor_total);
+      return NextResponse.json({
+        success: true,
+        lineas: lineas.length,
+        filas: filas.length,
+        fuente_cargada_en: cargadoEn,
+        grupos_sin_regla: gruposSinRegla,
+        por_mes: { nuevo, cargado: await mesesCargados() },
+        sample: filas[0],
+      });
     }
 
-    // Una respuesta vacía casi seguro es una falla de la API: no se borra la tabla.
-    if (rows.length === 0) {
-      throw new Error('ventasmac devolvió 0 filas; no se reemplaza la tabla Ventas');
+    if (sinRegla > lineas.length * MAX_SIN_REGLA) {
+      throw new Error(`${sinRegla} de ${lineas.length} líneas traen un grupo de artículo sin regla; no se reemplaza la tabla Ventas`);
     }
 
-    const mapped = rows.map(mapRow);
+    // Primero se inserta lo nuevo y al final se borra lo anterior: si algo falla, queda lo que había.
+    const supabase = getSupabaseAdmin();
+    const { data: ultima, error: idError } = await supabase
+      .from('Ventas').select('id').order('id', { ascending: false }).limit(1).maybeSingle();
+    if (idError) throw new Error(`Error leyendo Ventas: ${idError.message}`);
+    const ultimoIdAnterior: number = ultima?.id ?? 0;
 
-    // Reemplaza toda la tabla: borra todo e inserta lo fresco del endpoint.
-    const { error: deleteError } = await getSupabaseAdmin().from('Ventas').delete().gte('id', 0);
-    if (deleteError) throw new Error(`Error borrando Ventas: ${deleteError.message}`);
-
-    let inserted = 0;
-    for (let i = 0; i < mapped.length; i += BATCH_SIZE) {
-      const batch = mapped.slice(i, i + BATCH_SIZE);
-      const { error } = await getSupabaseAdmin().from('Ventas').insert(batch);
+    for (let i = 0; i < filas.length; i += BATCH_SIZE) {
+      const { error } = await supabase.from('Ventas').insert(filas.slice(i, i + BATCH_SIZE));
       if (error) {
-        console.error(`[sync-ventas] Error en insert (batch ${i}):`, error.message);
-      } else {
-        inserted += batch.length;
+        const { error: undoError } = await supabase.from('Ventas').delete().gt('id', ultimoIdAnterior);
+        throw new Error(
+          `Error insertando Ventas (fila ${i}): ${error.message}. ` +
+          (undoError ? `No se pudo deshacer: ${undoError.message}` : 'Se conservan las ventas anteriores'),
+        );
       }
     }
 
-    const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
-    const result = { success: true, total: rows.length, inserted, elapsed_seconds: elapsed };
+    const { error: deleteError } = await supabase.from('Ventas').delete().lte('id', ultimoIdAnterior);
+    if (deleteError) {
+      // Sin este borrado las ventas quedarían dobles: se quita lo recién insertado.
+      const { error: undoError } = await supabase.from('Ventas').delete().gt('id', ultimoIdAnterior);
+      throw new Error(
+        `Error borrando las ventas anteriores: ${deleteError.message}. ` +
+        (undoError ? `Las ventas quedaron duplicadas: ${undoError.message}` : 'Se conservan las ventas anteriores'),
+      );
+    }
+
+    const result = {
+      success: true,
+      lineas: lineas.length,
+      inserted: filas.length,
+      fuente_cargada_en: cargadoEn,
+      grupos_sin_regla: gruposSinRegla,
+      elapsed_seconds: ((Date.now() - startTime) / 1000).toFixed(1),
+    };
     console.log('[sync-ventas] Completado:', JSON.stringify(result));
 
     return NextResponse.json(result);
-  } catch (error: any) {
-    console.error('[sync-ventas] Error:', error.message);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('[sync-ventas] Error:', message);
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }

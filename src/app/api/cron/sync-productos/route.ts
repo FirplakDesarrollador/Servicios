@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { fetchApiSap } from '@/lib/apiSap';
+import { fetchProductos } from '@/lib/reportingApi';
 
 const BATCH_SIZE = 500;
 
@@ -31,6 +31,7 @@ function normalizeGrupo(value: unknown): string {
 
 type ProductoRow = { sku: string; nombre: string; grupo: string; planta?: string };
 
+// Origen: Reporting API /api/v1/productos (tabla Informe_productos, que se carga desde SAP cada día a las 5:00).
 // Solo se sincronizan sku, nombre, grupo y planta. El resto de columnas de Productos
 // (precio, código de barras, colores, diseños, medidas) no se tocan.
 export async function GET(request: Request) {
@@ -43,33 +44,33 @@ export async function GET(request: Request) {
   const startTime = Date.now();
 
   try {
-    const rows = await fetchApiSap('/productos_mac');
+    const { filas: rows, loadedAt } = await fetchProductos();
     console.log(`[sync-productos] Filas recibidas: ${rows.length}`);
 
     if (rows.length === 0) {
-      throw new Error('productos_mac devolvió 0 filas; no se actualiza nada');
+      throw new Error('La Reporting API devolvió 0 productos; no se actualiza nada');
     }
 
     // Si el endpoint cambia de columnas, abortar en vez de escribir basura.
-    const faltantes = ['sku', 'nombre', 'grupo', 'planta'].filter(c => !(c in rows[0]));
+    const faltantes = ['itemCode', 'itemDescription', 'group', 'plant'].filter(c => !(c in rows[0]));
     if (faltantes.length) {
-      throw new Error(`productos_mac no trae las columnas: ${faltantes.join(', ')}`);
+      throw new Error(`La Reporting API no trae las columnas: ${faltantes.join(', ')}`);
     }
 
     // Deduplica por SKU (quitando espacios) y separa filas con grupo desconocido.
     const porSku = new Map<string, ProductoRow>();
     const gruposDesconocidos: Record<string, number> = {};
     for (const r of rows) {
-      const sku = String(r.sku ?? '').trim();
+      const sku = String(r.itemCode ?? '').trim();
       if (!sku) continue;
-      const grupo = normalizeGrupo(r.grupo);
+      const grupo = normalizeGrupo(r.group);
       if (!GRUPOS_VALIDOS.has(grupo)) {
         const k = grupo || '(vacío)';
         gruposDesconocidos[k] = (gruposDesconocidos[k] ?? 0) + 1;
         continue;
       }
-      const planta = String(r.planta ?? '').trim();
-      porSku.set(sku, { sku, nombre: String(r.nombre ?? '').trim(), grupo, ...(planta ? { planta } : {}) });
+      const planta = String(r.plant ?? '').trim();
+      porSku.set(sku, { sku, nombre: String(r.itemDescription ?? '').trim(), grupo, ...(planta ? { planta } : {}) });
     }
     const productos = Array.from(porSku.values());
 
@@ -78,6 +79,7 @@ export async function GET(request: Request) {
       return NextResponse.json({
         success: true,
         recibidas: rows.length,
+        fuente_cargada_en: loadedAt,
         a_sincronizar: productos.length,
         grupos_desconocidos: gruposDesconocidos,
         sample: productos[0] ?? null,
@@ -109,6 +111,7 @@ export async function GET(request: Request) {
     const result = {
       success: errores.length === 0,
       recibidas: rows.length,
+      fuente_cargada_en: loadedAt,
       upserted,
       sin_planta: sinPlanta.length,
       grupos_desconocidos: gruposDesconocidos,
