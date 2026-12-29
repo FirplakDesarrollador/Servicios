@@ -494,13 +494,16 @@ export async function obtenerArticulosBodega(bodega: string): Promise<ArticuloBo
     ` and (${W}/InStock ne 0 or ${W}/Committed ne 0 or ${W}/Ordered ne 0)`;
 
   const filas: ArticuloBodega[] = [];
+  // El crossjoin puede repetir un artículo entre páginas: se deja una sola fila por código
+  const vistos = new Set<string>();
   let ruta: string | null = encodeURI(primera).replace(/'/g, '%27');
   while (ruta) {
     const datos: any = await sapGet(ruta, { maxPageSize: 5000, timeoutMs: 55000 });
     for (const fila of datos.value || []) {
       const item = fila.Items;
       const stock = fila[W];
-      if (!item?.ItemCode || !stock) continue;
+      if (!item?.ItemCode || !stock || vistos.has(item.ItemCode)) continue;
+      vistos.add(item.ItemCode);
       const enStock = numero(stock.InStock);
       const comprometido = numero(stock.Committed);
       const pedido = numero(stock.Ordered);
