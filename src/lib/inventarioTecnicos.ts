@@ -26,7 +26,31 @@ export function rolEsTecnico(rol: string | null | undefined): boolean {
 export interface TecnicoInventario {
     id: number;
     nombre: string;
-    correo: string | null;
     rol: string;
-    zonas: string[];
 }
+
+/** Artículo de MP-07 con lo ya asignado a técnicos. */
+export interface ArticuloInventarioTecnicos {
+    codigo: string;
+    nombre: string;
+    unidad: string | null;
+    enStock: number;
+    comprometido: number;
+    pedido: number;
+    disponible: number;
+    /** Suma de asignaciones activas a técnicos. */
+    asignado: number;
+    /** enStock - asignado (nunca se deja asignar por encima de esto). */
+    disponibleAsignar: number;
+}
+
+/** Lo que un técnico tiene asignado de una referencia. */
+export interface AsignacionTecnico {
+    codigo: string;
+    nombre: string;
+    unidad: string | null;
+    cantidad: number;
+    ultimaAsignacion: string;
+}
+
+export const BODEGA_TECNICOS = 'MP-07';
