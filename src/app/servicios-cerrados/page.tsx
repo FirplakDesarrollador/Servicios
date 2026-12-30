@@ -9,6 +9,7 @@ import Encabezado from '@/components/Encabezado';
 import { CasitaGrande } from '@/components/casita/Casita';
 import ServiceCard from '@/components/servicios-abiertos/ServiceCard';
 import { generateConsecutivoPDF } from '@/lib/pdfGenerator';
+import { aplicarVisibilidadComercial, salasVisiblesParaComercial } from '@/lib/serviciosComercial';
 
 export default function ServiciosCerradosPage() {
     const router = useRouter();
@@ -39,11 +40,13 @@ export default function ServiciosCerradosPage() {
             if (profileData?.rol === 'comercial') {
                 // Auto-load their closed services
                 setSearching(true);
-                const { data: directSearchData, error: directSearchError } = await supabase
+                const salaIds = await salasVisiblesParaComercial(profileData.id);
+                let cerradosQuery = supabase
                     .from('query_servicios')
                     .select('*')
-                    .eq('estado', false)
-                    .eq('comercial_id', profileData.id)
+                    .eq('estado', false);
+                cerradosQuery = aplicarVisibilidadComercial(cerradosQuery, profileData.id, salaIds);
+                const { data: directSearchData, error: directSearchError } = await cerradosQuery
                     .order('created_at', { ascending: false })
                     .limit(50);
 
@@ -111,7 +114,8 @@ export default function ServiciosCerradosPage() {
                 .or(`consecutivo.ilike.%${lowerSearch}%,numero_de_pedido.ilike.%${lowerSearch}%,cliente_nombre.ilike.%${lowerSearch}%,consumidor_contacto.ilike.%${lowerSearch}%,consumidor_cedula.ilike.%${lowerSearch}%,ubicacion_nit.ilike.%${lowerSearch}%,ubicacion_telefono.ilike.%${lowerSearch}%,consumidor_telefono.ilike.%${lowerSearch}%,consecutivo_sap.ilike.%${lowerSearch}%`);
                 
             if (profile?.rol === 'comercial') {
-                query = query.eq('comercial_id', profile.id);
+                const salaIds = await salasVisiblesParaComercial(profile.id);
+                query = aplicarVisibilidadComercial(query, profile.id, salaIds);
             }
 
             const { data: directSearchData, error: directSearchError } = await query

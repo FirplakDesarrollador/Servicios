@@ -3,10 +3,11 @@
 import { useEffect, useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
-import { Save, ShoppingCart, Image as ImageIcon, Camera, Share2, Briefcase, Trash2 } from 'lucide-react'
+import { Save, ShoppingCart, Share2, Briefcase, Trash2 } from 'lucide-react'
 import Encabezado from '@/components/Encabezado'
 import { CargaCasita } from '@/components/casita/Casita'
 import BuscadorProductos from '@/components/solicitar-servicio/BuscadorProductos'
+import FotosSala from '@/components/exhibiciones/FotosSala'
 
 // Main component wrapped in Suspense
 export default function SalaDetailsPage() {
@@ -432,15 +433,11 @@ function SalaDetailsContent() {
                             </div>
 
                             <div className="flex flex-wrap justify-between items-center gap-4">
-                                <div className="flex items-center gap-3">
-                                    <span className="text-sm text-gray-600">Fotos o videos cargados: {sala?.fotos?.length || 0}</span>
-                                    <button className="p-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-gray-600 transition-colors">
-                                        <Camera className="w-5 h-5" />
-                                    </button>
-                                    <button className="p-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-gray-600 transition-colors">
-                                        <ImageIcon className="w-5 h-5" />
-                                    </button>
-                                </div>
+                                <FotosSala
+                                    salaId={Number(id)}
+                                    fotos={Array.isArray(sala?.fotos) ? sala.fotos : []}
+                                    onCambio={(fotos) => setSala((prev: typeof sala) => prev ? { ...prev, fotos } : prev)}
+                                />
                                 <button 
                                     onClick={() => {
                                         const hasInvalidSku = productos.some(p => !p.producto_sku || p.producto_sku === '');

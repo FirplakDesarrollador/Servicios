@@ -15,6 +15,7 @@ import ModalExportarCSV from '@/components/servicios-abiertos/ModalExportarCSV';
 import { generateConsecutivoPDF } from '@/lib/pdfGenerator';
 import { aplicarDireccionesAServicios } from '@/lib/direccionesCliente';
 import { crearFiltroServicios } from '@/lib/busquedaServicios';
+import { aplicarVisibilidadComercial, salasVisiblesParaComercial } from '@/lib/serviciosComercial';
 
 export default function ServiciosAbiertosPage() {
     return (
@@ -96,7 +97,8 @@ function ServiciosAbiertosContent() {
                 let servicesQuery = supabase.from('query_servicios').select('*').eq('estado', true).order('created_at', { ascending: false });
                 
                 if (profileRes.data && profileRes.data.rol === 'comercial') {
-                    servicesQuery = servicesQuery.eq('comercial_id', profileRes.data.id);
+                    const salaIds = await salasVisiblesParaComercial(profileRes.data.id);
+                    servicesQuery = aplicarVisibilidadComercial(servicesQuery, profileRes.data.id, salaIds);
                 }
 
                 // Parallel fetch for services, techs and macs
