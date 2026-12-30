@@ -4,20 +4,14 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
-import {
-    Users,
-    ArrowLeft,
-    Search,
-    UserCircle,
-    MoreVertical,
-    Key,
-    Shield,
-    Loader2,
-    Check,
-    X,
-    UserPlus,
-    RefreshCw
-} from 'lucide-react';
+import { Users, Search, UserCircle, MoreVertical, Key, Shield, Loader2, Check, X, UserPlus, UserCheck, UserX, RefreshCw } from 'lucide-react';
+import Encabezado from '@/components/Encabezado';
+import ModalCrearUsuario from '@/components/usuarios/ModalCrearUsuario';
+import { fetchConSesion } from '@/lib/fetchConSesion';
+import ModalEditarUsuario, { type PerfilUsuario } from '@/components/usuarios/ModalEditarUsuario';
+import ModalEstadoUsuario from '@/components/usuarios/ModalEstadoUsuario';
+import { ROLES } from '@/lib/roles';
+import { CargaEnLinea } from '@/components/casita/Casita';
 
 export default function UsuariosPage() {
     const [users, setUsers] = useState<any[]>([]);
@@ -25,36 +19,15 @@ export default function UsuariosPage() {
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedUser, setSelectedUser] = useState<any>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [creando, setCreando] = useState(false);
+    const [editando, setEditando] = useState<PerfilUsuario | null>(null);
+    const [cambiandoEstado, setCambiandoEstado] = useState<(typeof users)[number] | null>(null);
+    const [verInactivos, setVerInactivos] = useState(false);
     const [newRole, setNewRole] = useState('');
     const [isSaving, setIsSaving] = useState(false);
+    const [enviandoA, setEnviandoA] = useState<string | number | null>(null);
     const [error, setError] = useState<string | null>(null);
     const router = useRouter();
-
-    const ROLES = [
-        'desarrollador',
-        'gerente',
-        'mac',
-        'comercial',
-        'coordinador_servicio',
-        'coordinador_comercial',
-        'tecnico',
-        'director_comercial',
-        'auxiliar_pedidos',
-        'auxiliar_novedades',
-        'visitante',
-        'administrador_canal',
-        'ecommerce',
-        'coordinador_tecnico',
-        'promotor',
-        'asesor_tecnico',
-        'calidad',
-        'promotor_tecnico',
-        'promotor_tecnico_comercial',
-        'promotor_tecnico_exhibiciones',
-        'supervisor_externo',
-        'tecnico_externo',
-        'distribuidores'
-    ];
 
     useEffect(() => {
         fetchUsers();
@@ -83,53 +56,75 @@ export default function UsuariosPage() {
         }
     };
 
-    const handleUpdateRole = async (userId: string, currentRole: string) => {
-        setSelectedUser(users.find(u => u.user_id === userId));
-        setNewRole(currentRole);
+    const handleUpdateRole = (user: (typeof users)[number]) => {
+        setSelectedUser(user);
+        setNewRole(user.rol);
         setIsModalOpen(true);
     };
 
     const saveRoleUpdate = async () => {
         if (!selectedUser) return;
         setIsSaving(true);
-        const { error } = await supabase
-            .from('Usuarios')
-            .update({ rol: newRole })
-            .eq('user_id', selectedUser.user_id);
-
-        if (!error) {
-            await fetchUsers();
-            setIsModalOpen(false);
+        try {
+            const res = await fetchConSesion('/api/usuarios', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: selectedUser.id, rol: newRole }),
+            });
+            if (res.ok) {
+                await fetchUsers();
+                setIsModalOpen(false);
+            } else {
+                const datos = await res.json().catch(() => null);
+                alert(datos?.error || 'No se pudo cambiar el rol');
+            }
+        } catch {
+            alert('No se pudo cambiar el rol. Revisa la conexión');
+        } finally {
+            setIsSaving(false);
         }
-        setIsSaving(false);
     };
 
-    const filteredUsers = users.filter(user =>
+    // El servidor busca el correo de la cuenta, que en algunos usuarios no es el mismo de `correo`
+    const enviarRestablecimiento = async (user: any) => {
+        if (!user.user_id) {
+            alert('Este usuario no tiene cuenta para iniciar sesión. Créala con "Nuevo usuario" y el correo ' + (user.correo || 'de la persona'));
+            return;
+        }
+        setEnviandoA(user.id);
+        try {
+            const res = await fetchConSesion('/api/usuarios/restablecer', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ user_id: user.user_id }),
+            });
+            const respuesta = await res.json();
+            alert(res.ok
+                ? 'Correo de restablecimiento enviado a ' + respuesta.correo
+                : 'Error: ' + (respuesta.error || 'No se pudo enviar el correo'));
+        } catch {
+            alert('No hay conexión. Revisa tu internet e intenta de nuevo');
+        } finally {
+            setEnviandoA(null);
+        }
+    };
+
+    const inactivos = users.filter(user => !user.activo).length;
+    const filteredUsers = users.filter(user => user.activo !== verInactivos && (
         `${user.nombres} ${user.apellidos}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
         user.display_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         user.rol?.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    ));
 
     return (
-        <div className="min-h-screen bg-[#F1F5F9] text-slate-800 font-sans pb-10">
-            <header className="fixed top-0 left-0 w-full bg-brand text-white z-50 h-[3.5rem] flex items-center px-6 shadow-lg">
-                <button
-                    onClick={() => router.push('/configuracion')}
-                    className="mr-4 p-2 hover:bg-white/10 rounded-lg transition-colors"
-                >
-                    <ArrowLeft className="w-5 h-5" />
-                </button>
-                <div className="flex items-center gap-2">
-                    <Users className="w-5 h-5 opacity-70" />
-                    <h1 className="font-black text-xl tracking-tight uppercase">Gestión de Usuarios</h1>
-                </div>
-            </header>
+        <div className="min-h-screen bg-[var(--c-suave)] text-slate-800 font-sans pb-10">
+            <Encabezado titulo="Gestión de Usuarios" volver={() => router.push('/configuracion')} etiquetaVolver="Volver" />
 
-            <main className="pt-24 px-4 max-w-6xl mx-auto">
+            <main className="pt-6 px-4 max-w-6xl mx-auto">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
                     <div>
                         <h2 className="text-3xl font-black text-brand tracking-tighter">Usuarios</h2>
-                        <p className="text-slate-500 font-medium italic">Hay {users.length} usuarios registrados.</p>
+                        <p className="text-slate-500 font-medium italic">Hay {users.length - inactivos} usuarios activos.</p>
                     </div>
 
                     <div className="flex gap-2">
@@ -143,17 +138,29 @@ export default function UsuariosPage() {
                                 className="pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all w-full md:w-64 shadow-sm"
                             />
                         </div>
-                        <button className="bg-brand text-white p-2 rounded-xl hover:bg-brand/90 transition-all shadow-md group">
-                            <UserPlus className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                        <button type="button" onClick={() => setCreando(true)} className="boton shrink-0">
+                            <UserPlus />
+                            Nuevo usuario
                         </button>
                     </div>
                 </div>
 
+                <div role="group" aria-label="Estado de los usuarios" className="mb-5 flex gap-2">
+                    {[false, true].map(inactivo => (
+                        <button
+                            key={String(inactivo)}
+                            type="button"
+                            aria-pressed={verInactivos === inactivo}
+                            onClick={() => setVerInactivos(inactivo)}
+                            className={verInactivos === inactivo ? 'boton' : 'boton-2'}
+                        >
+                            {inactivo ? `Inactivos (${inactivos})` : `Activos (${users.length - inactivos})`}
+                        </button>
+                    ))}
+                </div>
+
                 {loading ? (
-                    <div className="flex flex-col items-center justify-center py-20">
-                        <Loader2 className="w-12 h-12 text-brand animate-spin mb-4" />
-                        <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">Cargando Usuarios...</p>
-                    </div>
+                    <CargaEnLinea texto="Cargando usuarios..." />
                 ) : error ? (
                     <div className="flex flex-col items-center justify-center py-20 bg-white rounded-[2rem] border-2 border-dashed border-red-100 p-10 shadow-xl shadow-red-50">
                         <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mb-4">
@@ -169,6 +176,12 @@ export default function UsuariosPage() {
                             Reintentar
                         </button>
                     </div>
+                ) : users.length > 0 && filteredUsers.length === 0 ? (
+                    <p className="py-16 text-center text-slate-500">
+                        {searchTerm
+                            ? `No hay usuarios ${verInactivos ? 'inactivos' : 'activos'} con esa búsqueda.`
+                            : `No hay usuarios ${verInactivos ? 'inactivos' : 'activos'}.`}
+                    </p>
                 ) : users.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-20 bg-white rounded-[2rem] border-2 border-dashed border-slate-100 p-10">
                         <Users className="w-16 h-16 text-slate-200 mb-4" />
@@ -185,7 +198,7 @@ export default function UsuariosPage() {
                                 className="bg-white p-5 rounded-[2rem] border border-white shadow-xl shadow-slate-200/50 flex items-start gap-4 relative overflow-hidden group"
                             >
                                 <div className="absolute top-0 right-0 p-4 opacity-0 group-hover:opacity-100 transition-opacity">
-                                    <button onClick={() => handleUpdateRole(user.user_id, user.rol)} className="text-slate-400 hover:text-brand p-1">
+                                    <button onClick={() => handleUpdateRole(user)} className="text-slate-400 hover:text-brand p-1">
                                         <MoreVertical className="w-5 h-5" />
                                     </button>
                                 </div>
@@ -210,26 +223,31 @@ export default function UsuariosPage() {
                                             {user.rol || 'USUARIO'}
                                         </span>
                                         <button
-                                            onClick={() => handleUpdateRole(user.user_id, user.rol)}
+                                            onClick={() => setEditando(user)}
+                                            className="px-3 py-1 bg-brand/5 text-brand hover:bg-brand hover:text-white text-[10px] font-black uppercase rounded-full transition-all border border-brand/10 shadow-sm"
+                                        >
+                                            EDITAR PERFIL
+                                        </button>
+                                        <button
+                                            onClick={() => handleUpdateRole(user)}
                                             className="px-3 py-1 bg-brand/5 text-brand hover:bg-brand hover:text-white text-[10px] font-black uppercase rounded-full transition-all border border-brand/10 shadow-sm"
                                         >
                                             EDITAR ROL
                                         </button>
                                         <button
-                                            onClick={async () => {
-                                                const { error } = await supabase.auth.resetPasswordForEmail(user.email, {
-                                                    redirectTo: `${window.location.origin}/login`,
-                                                });
-                                                if (error) {
-                                                    alert('Error: ' + error.message);
-                                                } else {
-                                                    alert('Correo de restablecimiento enviado a ' + user.email);
-                                                }
-                                            }}
+                                            onClick={() => enviarRestablecimiento(user)}
+                                            disabled={enviandoA !== null || !user.activo}
+                                            className="px-3 py-1 bg-slate-100 text-slate-500 hover:bg-slate-200 text-[10px] font-black uppercase rounded-full transition-all border border-slate-200 shadow-sm flex items-center gap-1 disabled:opacity-50"
+                                        >
+                                            {enviandoA === user.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Key className="w-3 h-3" />}
+                                            RESET PASS
+                                        </button>
+                                        <button
+                                            onClick={() => setCambiandoEstado(user)}
                                             className="px-3 py-1 bg-slate-100 text-slate-500 hover:bg-slate-200 text-[10px] font-black uppercase rounded-full transition-all border border-slate-200 shadow-sm flex items-center gap-1"
                                         >
-                                            <Key className="w-3 h-3" />
-                                            RESET PASS
+                                            {user.activo ? <UserX className="w-3 h-3" /> : <UserCheck className="w-3 h-3" />}
+                                            {user.activo ? 'INACTIVAR' : 'REACTIVAR'}
                                         </button>
                                     </div>
                                 </div>
@@ -238,6 +256,12 @@ export default function UsuariosPage() {
                     </div>
                 )}
             </main>
+
+            {creando && <ModalCrearUsuario onCerrar={() => setCreando(false)} onCreado={fetchUsers} />}
+
+            {editando && <ModalEditarUsuario key={editando.id} usuario={editando} onCerrar={() => setEditando(null)} onGuardado={fetchUsers} />}
+
+            {cambiandoEstado && <ModalEstadoUsuario key={cambiandoEstado.id} usuario={cambiandoEstado} onCerrar={() => setCambiandoEstado(null)} onGuardado={fetchUsers} />}
 
             {/* Role Management Modal */}
             <AnimatePresence>

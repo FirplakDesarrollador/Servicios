@@ -3,7 +3,9 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Calendar as CalendarIcon, Plus } from 'lucide-react'
+import { Calendar as CalendarIcon, Plus } from 'lucide-react'
+import Encabezado from '@/components/Encabezado'
+import { CargaCasita } from '@/components/casita/Casita'
 import { useRouter } from 'next/navigation'
 import { format, startOfWeek, addDays, subDays } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -75,7 +77,6 @@ export default function MiAgendaPage() {
                 .from('Visitas')
                 .select('id, nombre, fecha_hora_inicio, fecha_hora_fin, recurrente, dia_recurrente, personal, reagendado, ocurriendo, entrega_parcial, tecnico_id, servicio_id, estado')
                 .eq('tecnico_id', userId)
-                .eq('estado', true)
                 .neq('nombre', 'Preagendado')
                 .or(`fecha_hora_inicio.gte.${startDate.toISOString()},recurrente.eq.true`)
                 .lte('fecha_hora_inicio', endDate.toISOString())
@@ -115,52 +116,29 @@ export default function MiAgendaPage() {
     }, [])
 
     if (loading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#254153] mx-auto mb-4"></div>
-                    <p className="text-slate-600">Cargando agenda...</p>
-                </div>
-            </div>
-        )
+        return <CargaCasita texto="Cargando agenda..." />;
     }
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
             {/* Header */}
-            <div className="bg-gradient-to-r from-[#254153] to-[#1a2f3d] text-white shadow-lg">
-                <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <button
-                            onClick={() => router.push('/')}
-                            className="p-2 hover:bg-white/10 rounded-lg transition-colors"
-                            aria-label="Volver"
-                        >
-                            <ArrowLeft className="w-6 h-6" />
-                        </button>
-                        <h1 className="text-2xl font-bold">Mi Agenda</h1>
-                    </div>
-
-                    <button
-                        onClick={() => {/* TODO: Abrir modal crear evento */ }}
-                        className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors"
-                    >
-                        <Plus className="w-5 h-5" />
-                        <span className="hidden sm:inline">Agregar evento</span>
-                    </button>
-                </div>
-            </div>
+            <Encabezado titulo="Mi Agenda" volver={() => router.push('/')} interior="max-w-7xl mx-auto px-3 md:px-4">
+                <button onClick={() => {/* TODO: Abrir modal crear evento */ }} aria-label="Agregar evento" className="boton-2 max-sm:w-11 max-sm:!p-0">
+                    <Plus />
+                    <span className="hidden sm:inline">Agregar evento</span>
+                </button>
+            </Encabezado>
 
             <div className="max-w-7xl mx-auto px-4 py-6">
                 {/* Calendar Section */}
                 <motion.div
                     initial={{ opacity: 0, y: -20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="bg-white rounded-xl shadow-md p-6 mb-6"
+                    className="bg-white rounded-xl shadow-md p-3 md:p-6 mb-5 md:mb-6"
                 >
                     <div className="flex items-center gap-2 mb-4">
-                        <CalendarIcon className="w-5 h-5 text-[#254153]" />
-                        <h2 className="text-lg font-bold text-[#254153]">Calendario</h2>
+                        <CalendarIcon className="w-5 h-5 text-[var(--c-navy-texto)]" />
+                        <h2 className="text-lg font-bold text-[var(--c-navy-texto)]">Calendario</h2>
                     </div>
 
                     {/* Simple Week Selector */}
@@ -173,7 +151,7 @@ export default function MiAgendaPage() {
                         </button>
                         <button
                             onClick={goToToday}
-                            className="px-4 py-2 bg-[#254153] text-white hover:bg-[#1a2f3d] rounded-lg transition-colors text-sm sm:text-base"
+                            className="px-4 py-2 bg-[var(--c-navy)] text-white hover:bg-[var(--c-navy-hondo)] rounded-lg transition-colors text-sm sm:text-base"
                         >
                             Hoy
                         </button>
@@ -186,7 +164,7 @@ export default function MiAgendaPage() {
                     </div>
 
                     {/* Week View */}
-                    <div className="grid grid-cols-7 gap-2">
+                    <div className="grid grid-cols-7 gap-1 md:gap-2">
                         {weekDays.map((day, index) => {
                             const eventCount = countVisitasByDate(visitas, day)
                             const isToday = format(day, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd')
@@ -196,8 +174,8 @@ export default function MiAgendaPage() {
                                 <button
                                     key={index}
                                     onClick={() => setSelectedDate(day)}
-                                    className={`p-2 sm:p-3 rounded-lg border-2 transition-all ${isSelected
-                                        ? 'border-[#254153] bg-[#254153] text-white'
+                                    className={`px-0.5 py-2 sm:p-3 rounded-lg border-2 transition-all ${isSelected
+                                        ? 'border-[var(--c-navy-texto)] bg-[var(--c-navy)] text-white'
                                         : isToday
                                             ? 'border-emerald-600 bg-emerald-50 text-emerald-900 font-bold'
                                             : 'border-slate-300 bg-white hover:border-slate-400 text-slate-800 font-semibold'
@@ -210,7 +188,7 @@ export default function MiAgendaPage() {
                                         {format(day, 'd')}
                                     </div>
                                     {eventCount > 0 && (
-                                        <div className={`text-xs font-semibold ${isSelected ? 'text-white' : 'text-[#254153]'}`}>
+                                        <div className={`text-xs font-semibold ${isSelected ? 'text-white' : 'text-[var(--c-navy-texto)]'}`}>
                                             {eventCount}
                                         </div>
                                     )}
@@ -224,9 +202,9 @@ export default function MiAgendaPage() {
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="bg-white rounded-xl shadow-md p-6"
+                    className="bg-white rounded-xl shadow-md p-4 md:p-6"
                 >
-                    <h2 className="text-lg font-bold text-[#254153] mb-4">
+                    <h2 className="text-lg font-bold text-[var(--c-navy-texto)] mb-4">
                         {formatDateES(selectedDate, 'EEEE, d MMMM yyyy')}
                     </h2>
 
